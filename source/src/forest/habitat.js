@@ -119,7 +119,7 @@ function excluded(x, z) {
   return false;
 }
 
-function makeCell(ix, iz, seed) {
+function makeCell(ix, iz, seed, clearance) {
   const trees = [];
   const originX = ix * CELL_SIZE;
   const originZ = iz * CELL_SIZE;
@@ -130,7 +130,7 @@ function makeCell(ix, iz, seed) {
       const rz = randomAt(ix * COLUMNS + column, iz * ROWS + row, seed, 2);
       const x = originX + (column + 0.5 + (rx - 0.5) * 0.72) * (CELL_SIZE / COLUMNS);
       const z = originZ + (row + 0.5 + (rz - 0.5) * 0.72) * (CELL_SIZE / ROWS);
-      if (excluded(x, z)) continue;
+      if (clearance ? clearance(x,z) : excluded(x, z)) continue;
       // Clearings surround the authored route. Vary density along the outer ridges.
       if (Math.hypot(x, z + 30) < 250 && randomAt(ix, iz, seed, id + 803) > 0.125) continue;
 
@@ -168,7 +168,7 @@ function makeCell(ix, iz, seed) {
 }
 
 /** Deterministic, bounded-memory streamed forest ecology. */
-export function createHabitat(seed = 73) {
+export function createHabitat(seed = 73, clearance) {
   if (!Number.isFinite(seed)) throw new TypeError('Habitat seed must be finite.');
   const worldSeed = seed | 0;
   const cells = new Map();
@@ -194,7 +194,7 @@ export function createHabitat(seed = 73) {
         const key = `${ix},${iz}`;
         let cell = cells.get(key);
         if (!cell) {
-          cell = makeCell(ix, iz, worldSeed);
+          cell = makeCell(ix, iz, worldSeed, clearance);
           cells.set(key, cell);
         }
         active.push(cell);

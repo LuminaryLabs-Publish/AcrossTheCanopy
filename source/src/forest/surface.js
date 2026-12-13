@@ -49,7 +49,7 @@ in vec3 vWorld; in vec3 vNormal; in vec2 vUv;
 flat in float vMaterial; in float vShade; in float vTint; in float vHeight;
 uniform sampler2D spray; uniform sampler2D barkMap; uniform sampler2D barkNormal;
 uniform sampler2D leafMap; uniform sampler2D leafNormal;
-uniform vec3 eye; uniform float time;
+uniform vec3 eye; uniform float time; uniform vec3 rider;
 out vec4 outColor;
 vec3 srgbToLinear(vec3 c){return mix(c/12.92,pow((c+.055)/1.055,vec3(2.4)),step(vec3(.04045),c));}
 vec3 linearToSrgb(vec3 c){c=max(c,vec3(0.0));return mix(c*12.92,1.055*pow(c,vec3(1.0/2.4))-.055,step(vec3(.0031308),c));}
@@ -62,10 +62,48 @@ void main(){
     vec3 lit=a.rgb*(.56+.38*vTint+.18*smoothstep(20.,105.,vWorld.y));
     outColor=vec4(mix(lit,vec3(.61,.74,.73),fogAmount(vWorld)*.85),1.);return;
   }
+  if(id>9.5){
+    vec2 centre=64.*round((vWorld.xz+vec2(0.,8.))/64.)-vec2(0.,8.);
+    vec2 p=vWorld.xz-centre;
+    float r=length(p);
+    float t=clamp((vWorld.y-38.)/88.,0.,1.);
+    vec2 uv=vec2(p.x,p.y+.09*sin(.71*p.x+.39*p.y));
+    vec2 board=uv*vec2(.235,2.35);
+    board.x+=floor(board.y)*.43;
+    vec2 edge=abs(fract(board)-.5);
+    float joint=smoothstep(.465,.493,edge.y)+smoothstep(.491,.5,edge.x);
+    float grain=texture(barkMap,uv.yx*vec2(.07,.023)).r;
+    float variety=fract(sin(dot(floor(board),vec2(11.1,83.)))*581.2);
+    vec3 wood=mix(vec3(.34,.155,.073),vec3(.49,.31,.145),t);
+    wood*=.6+.24*variety+grain*1.95;
+    wood*=1.-.55*clamp(joint,0.,1.);
+    float ring=min(abs(r-5.),min(abs(r-5.30),abs(r-10.9)));
+    float stripe=abs(min(abs(p.x),abs(p.y))-1.79);
+    float line=1.-smoothstep(.026,.068,min(ring,stripe));
+    wood=mix(wood,vec3(.81,.55,.19),line*.8);
+    float dapple=.85+.09*sin(1.1*p.x+sin(p.y*2.3)+time*.17)+.07*cos(p.y*1.87+.5*sin(p.x*4.));
+    float shade=length((vWorld.xz-rider.xz-vec2(.14,-.08))*vec2(1.,1.45))+abs(vWorld.y-rider.y)*.18;
+    shade=min(shade,min(length(p-vec2(-3.,-3.)),length(p-vec2(3.,-3.))));
+    shade=min(shade,min(length(p-vec2(-7.,2.)),length(p-vec2(7.,4.))));
+    shade=min(shade,length(p-vec2(0.,-8.)));
+    wood*=dapple*(.3+.7*smoothstep(0.,.8,shade));
+    outColor=vec4(linearToSrgb(mix(wood,vec3(.34,.51,.49),fogAmount(vWorld))),1.);
+    return;
+  }
   if(id>6.5){
     vec3 displayColor=srgbToLinear(vec3(vUv,clamp(vShade,0.0,1.0)));
-    if(id>=7.5){outColor=vec4(vec3(vUv,vShade)*(.78+.22*abs(normalize(vNormal).y)),1.);return;}
+    if(id>=7.5){
+      vec3 n=normalize(vNormal),l=normalize(vec3(-.42,.82,.31));
+      vec3 h=normalize(l+normalize(eye-vWorld));
+      float ndl=max(0.,dot(n,l)),shine=pow(max(0.,dot(n,h)),48.);
+      float metal=step(8.5,id);
+      vec3 radiance=displayColor*(vec3(.39,.42,.43)+vec3(1.,.9,.64)*ndl)
+        +shine*mix(vec3(.05),displayColor*1.25,metal);
+      outColor=vec4(linearToSrgb(mix(radiance,vec3(.34,.51,.49),fogAmount(vWorld))),1.);
+      return;
+    }
     vec3 n=normalize(vNormal), l=normalize(vec3(-.42,.82,.31));
+    if(dot(n,eye-vWorld)<0.)n=-n;
     float d=max(dot(n,l),0.0);
     vec3 lit=displayColor*(vec3(.24,.36,.36)+vec3(1.18,.91,.58)*d);
     if(d>.70){

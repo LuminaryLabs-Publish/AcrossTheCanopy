@@ -1,0 +1,260 @@
+{
+  "url": "http://127.0.0.1:8850/AcrossTheCanopy/",
+  "errors": [],
+  "move": {
+    "x": 0,
+    "y": 39.35,
+    "z": 58.18761999832535,
+    "vx": 0,
+    "vy": -0.899999999999997,
+    "vz": -1.1899750435420742,
+    "grounded": false,
+    "gliding": true,
+    "respawn": 0,
+    "_jumpDown": false
+  },
+  "perf": {
+    "forest": {
+      "totalTrees": 46503,
+      "visibleTrees": 845,
+      "visibleCells": 32,
+      "culledCells": 329,
+      "triangles": 7398,
+      "triangleLimit": 120000,
+      "budgetDowngrades": 0,
+      "lodCounts": [
+        0,
+        0,
+        11,
+        45,
+        789
+      ],
+      "sectorTrees": 9450,
+      "submitted": 85,
+      "submittedTriangles": 46764,
+      "bakedPopulation": 34674,
+      "software": true,
+      "cardCount": 74,
+      "drawCount": 14,
+      "heroTriangles": 29212
+    },
+    "frame": 100,
+    "completed": {
+      "frame": 100,
+      "presented": true,
+      "presentedAt": 40596.699999999255,
+      "renderWidth": 800,
+      "renderHeight": 450,
+      "measuredFps": 6,
+      "submissionMs": 0.6999999992549419
+    },
+    "measuredFps": 6,
+    "lastRenderDurationMs": 0.6999999992549419
+  },
+  "state": {
+    "version": 1,
+    "p": {
+      "x": 0,
+      "y": 126,
+      "z": -67,
+      "vx": 0,
+      "vy": 0,
+      "vz": 0,
+      "grounded": true,
+      "gliding": false,
+      "respawn": 4,
+      "_jumpDown": false
+    },
+    "pack": {
+      "items": {
+        "fiber": {
+          "name": "Forest fiber",
+          "category": "material",
+          "price": 2,
+          "source": "salvage",
+          "weight": 0.2,
+          "maxStack": 99,
+          "count": 2
+        },
+        "stone": {
+          "name": "Canopy stone",
+          "category": "material",
+          "price": 3,
+          "source": "salvage",
+          "weight": 1,
+          "maxStack": 99,
+          "count": 0
+        },
+        "fruit": {
+          "name": "Sunfruit",
+          "category": "food",
+          "price": 5,
+          "source": "cultivation",
+          "weight": 0.5,
+          "maxStack": 20,
+          "heal": 18,
+          "count": 0
+        },
+        "resin": {
+          "name": "Amber resin",
+          "category": "material",
+          "price": 5,
+          "source": "cultivation",
+          "weight": 0.4,
+          "maxStack": 99,
+          "count": 2
+        },
+        "ore": {
+          "name": "Brass ore",
+          "category": "material",
+          "price": 7,
+          "source": "mills",
+          "weight": 1.2,
+          "maxStack": 99,
+          "count": 1
+        },
+        "cloth": {
+          "name": "Liftcloth",
+          "category": "material",
+          "price": 7,
+          "source": "cultivation",
+          "weight": 0.5,
+          "maxStack": 99,
+          "count": 3
+        },
+        "gear": {
+          "name": "Counterweight gear",
+          "category": "material",
+          "price": 10,
+          "source": "mills",
+          "weight": 1.5,
+          "maxStack": 99,
+          "count": 2
+        },
+        "lens": {
+          "name": "Signal lens",
+          "category": "material",
+          "price": 12,
+          "source": "charter",
+          "weight": 0.3,
+          "maxStack": 99,
+          "count": 1
+        },
+        "wood": {
+          "name": "Branchwood",
+          "category": "material",
+          "price": 3,
+          "source": "salvage",
+          "weight": 1,
+          "maxStack": 99,
+          "count": 0
+        },
+        "rope": {
+          "name": "Braided rope",
+          "category": "material",
+          "price": 6,
+          "source": "cultivation",
+          "weight": 0.6,
+          "maxStack": 99,
+          "count": 1
+        },
+        "salt": {
+          "name": "Vent salt",
+          "category": "material",
+          "price": 6,
+          "source": "steam",
+          "weight": 0.25,
+          "maxStack": 40,
+          "count": 0
+        },
+        "lift_kit": {
+          "name": "Common lift kit",
+          "category": "quest",
+          "price": 0,
+          "source": "craft",
+          "maxStack": 9,
+          "count": 0
+        },
+        "wind_charm": {
+          "name": "Wind charm",
+          "category": "gear",
+          "price": 0,
+          "source": "craft",
+          "maxStack": 1,
+          "slot": "charm",
+          "bonus": {
+            "glide": 1.18
+          },
+          "count": 0
+        },
+        "canopy_boots": {
+          "name": "Canopy boots",
+          "category": "gear",
+          "price": 0,
+          "source": "craft",
+          "maxStack": 1,
+          "slot": "boots",
+          "bonus": {
+            "speed": 1.12,
+            "jump": 1.08
+          },
+          "count": 0
+        }
+      },
+      "coins": 58,
+      "xp": 206,
+      "level": 3,
+      "points": 1,
+      "skills": [
+        "sure_footing"
+      ],
+      "equipment": {},
+      "health": 100,
+      "maxHealth": 100
+    },
+    "campaign": {
+      "done": [
+        "common-lift-01",
+        "common-lift-02",
+        "common-lift-03",
+        "common-lift-04",
+        "common-lift-05",
+        "common-lift-06",
+        "common-lift-07",
+        "common-lift-08",
+        "common-lift-09",
+        "common-lift-10",
+        "common-lift-11"
+      ],
+      "ending": "commons"
+    },
+    "seen": [
+      0,
+      1,
+      2,
+      3,
+      4
+    ],
+    "met": {
+      "resident:0:0": 1,
+      "resident:0:3": 1,
+      "resident:1:0": 1,
+      "resident:1:1": 1,
+      "resident:2:1": 1,
+      "resident:2:0": 1,
+      "resident:3:0": 1,
+      "resident:3:1": 1,
+      "resident:4:0": 1,
+      "resident:4:1": 1,
+      "resident:4:2": 1
+    },
+    "runs": 0,
+    "job": null,
+    "phase": 0,
+    "facing": 0,
+    "day": 1,
+    "works": [],
+    "flightTime": 1.0333333333333345,
+    "firstFlight": true
+  }
+}

@@ -1,0 +1,1247 @@
+{
+  "definition": {
+    "id": "common-lift",
+    "rootGoal": "LW",
+    "goals": [
+      {
+        "id": "LW",
+        "dependsOn": [
+          "LW1",
+          "LW2",
+          "LW3",
+          "LW4",
+          "LW5",
+          "LW6",
+          "LW7",
+          "LW8",
+          "LW9",
+          "LW10"
+        ],
+        "outcome": "Connect five settlements with playable quests, trade, gliding and persistent progression",
+        "work": [
+          {
+            "id": "inspect",
+            "items": [
+              {
+                "version": 1,
+                "id": "check-LW",
+                "intent": "observe",
+                "target": "forest",
+                "steps": [
+                  {
+                    "id": "check",
+                    "op": "measure",
+                    "args": {
+                      "value": "candidate"
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "LW1",
+        "dependsOn": [],
+        "outcome": "economy in source/src/world/economy.js",
+        "work": [
+          {
+            "id": "inspect",
+            "items": [
+              {
+                "version": 1,
+                "id": "check-LW1",
+                "intent": "observe",
+                "target": "forest",
+                "steps": [
+                  {
+                    "id": "check",
+                    "op": "measure",
+                    "args": {
+                      "value": "candidate"
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "LW2",
+        "dependsOn": [],
+        "outcome": "people in source/src/world/people.js",
+        "work": [
+          {
+            "id": "inspect",
+            "items": [
+              {
+                "version": 1,
+                "id": "check-LW2",
+                "intent": "observe",
+                "target": "forest",
+                "steps": [
+                  {
+                    "id": "check",
+                    "op": "measure",
+                    "args": {
+                      "value": "candidate"
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "LW3",
+        "dependsOn": [],
+        "outcome": "village in source/src/world/village.js",
+        "work": [
+          {
+            "id": "inspect",
+            "items": [
+              {
+                "version": 1,
+                "id": "check-LW3",
+                "intent": "observe",
+                "target": "forest",
+                "steps": [
+                  {
+                    "id": "check",
+                    "op": "measure",
+                    "args": {
+                      "value": "candidate"
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "LW4",
+        "dependsOn": [],
+        "outcome": "actors in source/src/world/actors.js",
+        "work": [
+          {
+            "id": "inspect",
+            "items": [
+              {
+                "version": 1,
+                "id": "check-LW4",
+                "intent": "observe",
+                "target": "forest",
+                "steps": [
+                  {
+                    "id": "check",
+                    "op": "measure",
+                    "args": {
+                      "value": "candidate"
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "LW5",
+        "dependsOn": [],
+        "outcome": "flight in source/src/world/flight.js",
+        "work": [
+          {
+            "id": "inspect",
+            "items": [
+              {
+                "version": 1,
+                "id": "check-LW5",
+                "intent": "observe",
+                "target": "forest",
+                "steps": [
+                  {
+                    "id": "check",
+                    "op": "measure",
+                    "args": {
+                      "value": "candidate"
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "LW6",
+        "dependsOn": [],
+        "outcome": "campaign in source/src/world/campaign.js",
+        "work": [
+          {
+            "id": "inspect",
+            "items": [
+              {
+                "version": 1,
+                "id": "check-LW6",
+                "intent": "observe",
+                "target": "forest",
+                "steps": [
+                  {
+                    "id": "check",
+                    "op": "measure",
+                    "args": {
+                      "value": "candidate"
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "LW7",
+        "dependsOn": [],
+        "outcome": "tree in source/src/world/tree.js",
+        "work": [
+          {
+            "id": "inspect",
+            "items": [
+              {
+                "version": 1,
+                "id": "check-LW7",
+                "intent": "observe",
+                "target": "forest",
+                "steps": [
+                  {
+                    "id": "check",
+                    "op": "measure",
+                    "args": {
+                      "value": "candidate"
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "LW8",
+        "dependsOn": [],
+        "outcome": "cohesion in source/src/world/cohesion.js",
+        "work": [
+          {
+            "id": "inspect",
+            "items": [
+              {
+                "version": 1,
+                "id": "check-LW8",
+                "intent": "observe",
+                "target": "forest",
+                "steps": [
+                  {
+                    "id": "check",
+                    "op": "measure",
+                    "args": {
+                      "value": "candidate"
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "LW9",
+        "dependsOn": [],
+        "outcome": "review in source/src/world/review.js",
+        "work": [
+          {
+            "id": "inspect",
+            "items": [
+              {
+                "version": 1,
+                "id": "check-LW9",
+                "intent": "observe",
+                "target": "forest",
+                "steps": [
+                  {
+                    "id": "check",
+                    "op": "measure",
+                    "args": {
+                      "value": "candidate"
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "LW10",
+        "dependsOn": [],
+        "outcome": "acceptance in source/src/world/acceptance.js",
+        "work": [
+          {
+            "id": "inspect",
+            "items": [
+              {
+                "version": 1,
+                "id": "check-LW10",
+                "intent": "observe",
+                "target": "forest",
+                "steps": [
+                  {
+                    "id": "check",
+                    "op": "measure",
+                    "args": {
+                      "value": "candidate"
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "work": {
+    "LW1": [
+      {
+        "workId": "inspect",
+        "nodeId": "work-a82621411da5cfb6d36ba04c"
+      }
+    ],
+    "LW2": [
+      {
+        "workId": "inspect",
+        "nodeId": "work-fac7887c268be7855ed036a5"
+      }
+    ],
+    "LW3": [
+      {
+        "workId": "inspect",
+        "nodeId": "work-8595ee6570f0f0b12f28b963"
+      }
+    ],
+    "LW4": [
+      {
+        "workId": "inspect",
+        "nodeId": "work-58e850723ec4a0a2f8ff92ae"
+      }
+    ],
+    "LW5": [
+      {
+        "workId": "inspect",
+        "nodeId": "work-f1006bb8408c726a869f413d"
+      }
+    ],
+    "LW6": [
+      {
+        "workId": "inspect",
+        "nodeId": "work-be533e6e55391deb73299ed0"
+      }
+    ],
+    "LW7": [
+      {
+        "workId": "inspect",
+        "nodeId": "work-b3f50e6a5217c25e885761ce"
+      }
+    ],
+    "LW8": [
+      {
+        "workId": "inspect",
+        "nodeId": "work-ac1d1be5f2fed261f6f6d342"
+      }
+    ],
+    "LW9": [
+      {
+        "workId": "inspect",
+        "nodeId": "work-e4bf067b0c587fe785510085"
+      }
+    ],
+    "LW10": [
+      {
+        "workId": "inspect",
+        "nodeId": "work-25a0ec60a2e1cbdfdc8e8b5a"
+      }
+    ],
+    "LW": [
+      {
+        "workId": "inspect",
+        "nodeId": "work-c7066cdbddcd32807eede55f"
+      }
+    ]
+  },
+  "snapshot": {
+    "schema": "nexusengine.agent.graph/1",
+    "id": "nex-common-lift",
+    "revision": 22,
+    "nodes": [
+      {
+        "id": "work-a82621411da5cfb6d36ba04c",
+        "type": "goal",
+        "data": {
+          "constraints": [],
+          "requirementRef": null,
+          "outcome": "Accepted work inspect",
+          "origin": "user",
+          "version": 1,
+          "sourceRevision": "nex:99f416f672f73b073163f4947565695a6b1134f8b2c2c9856b2c55faca601059",
+          "targets": [],
+          "gates": [
+            {
+              "id": "accepted-work",
+              "check": "nex-work",
+              "when": {
+                "kind": "always"
+              }
+            }
+          ],
+          "disposition": "active",
+          "implementation": null,
+          "evidence": [],
+          "history": []
+        },
+        "retired": false
+      },
+      {
+        "id": "LW1",
+        "type": "goal",
+        "data": {
+          "constraints": [],
+          "requirementRef": null,
+          "outcome": "economy in source/src/world/economy.js",
+          "origin": "user",
+          "version": 1,
+          "sourceRevision": "nex:99f416f672f73b073163f4947565695a6b1134f8b2c2c9856b2c55faca601059",
+          "targets": [],
+          "gates": [
+            {
+              "id": "accepted-outcome",
+              "check": "nex-outcome",
+              "when": {
+                "kind": "always"
+              }
+            }
+          ],
+          "disposition": "active",
+          "implementation": null,
+          "evidence": [],
+          "history": []
+        },
+        "retired": false
+      },
+      {
+        "id": "work-fac7887c268be7855ed036a5",
+        "type": "goal",
+        "data": {
+          "constraints": [],
+          "requirementRef": null,
+          "outcome": "Accepted work inspect",
+          "origin": "user",
+          "version": 1,
+          "sourceRevision": "nex:99f416f672f73b073163f4947565695a6b1134f8b2c2c9856b2c55faca601059",
+          "targets": [],
+          "gates": [
+            {
+              "id": "accepted-work",
+              "check": "nex-work",
+              "when": {
+                "kind": "always"
+              }
+            }
+          ],
+          "disposition": "active",
+          "implementation": null,
+          "evidence": [],
+          "history": []
+        },
+        "retired": false
+      },
+      {
+        "id": "LW2",
+        "type": "goal",
+        "data": {
+          "constraints": [],
+          "requirementRef": null,
+          "outcome": "people in source/src/world/people.js",
+          "origin": "user",
+          "version": 1,
+          "sourceRevision": "nex:99f416f672f73b073163f4947565695a6b1134f8b2c2c9856b2c55faca601059",
+          "targets": [],
+          "gates": [
+            {
+              "id": "accepted-outcome",
+              "check": "nex-outcome",
+              "when": {
+                "kind": "always"
+              }
+            }
+          ],
+          "disposition": "active",
+          "implementation": null,
+          "evidence": [],
+          "history": []
+        },
+        "retired": false
+      },
+      {
+        "id": "work-8595ee6570f0f0b12f28b963",
+        "type": "goal",
+        "data": {
+          "constraints": [],
+          "requirementRef": null,
+          "outcome": "Accepted work inspect",
+          "origin": "user",
+          "version": 1,
+          "sourceRevision": "nex:99f416f672f73b073163f4947565695a6b1134f8b2c2c9856b2c55faca601059",
+          "targets": [],
+          "gates": [
+            {
+              "id": "accepted-work",
+              "check": "nex-work",
+              "when": {
+                "kind": "always"
+              }
+            }
+          ],
+          "disposition": "active",
+          "implementation": null,
+          "evidence": [],
+          "history": []
+        },
+        "retired": false
+      },
+      {
+        "id": "LW3",
+        "type": "goal",
+        "data": {
+          "constraints": [],
+          "requirementRef": null,
+          "outcome": "village in source/src/world/village.js",
+          "origin": "user",
+          "version": 1,
+          "sourceRevision": "nex:99f416f672f73b073163f4947565695a6b1134f8b2c2c9856b2c55faca601059",
+          "targets": [],
+          "gates": [
+            {
+              "id": "accepted-outcome",
+              "check": "nex-outcome",
+              "when": {
+                "kind": "always"
+              }
+            }
+          ],
+          "disposition": "active",
+          "implementation": null,
+          "evidence": [],
+          "history": []
+        },
+        "retired": false
+      },
+      {
+        "id": "work-58e850723ec4a0a2f8ff92ae",
+        "type": "goal",
+        "data": {
+          "constraints": [],
+          "requirementRef": null,
+          "outcome": "Accepted work inspect",
+          "origin": "user",
+          "version": 1,
+          "sourceRevision": "nex:99f416f672f73b073163f4947565695a6b1134f8b2c2c9856b2c55faca601059",
+          "targets": [],
+          "gates": [
+            {
+              "id": "accepted-work",
+              "check": "nex-work",
+              "when": {
+                "kind": "always"
+              }
+            }
+          ],
+          "disposition": "active",
+          "implementation": null,
+          "evidence": [],
+          "history": []
+        },
+        "retired": false
+      },
+      {
+        "id": "LW4",
+        "type": "goal",
+        "data": {
+          "constraints": [],
+          "requirementRef": null,
+          "outcome": "actors in source/src/world/actors.js",
+          "origin": "user",
+          "version": 1,
+          "sourceRevision": "nex:99f416f672f73b073163f4947565695a6b1134f8b2c2c9856b2c55faca601059",
+          "targets": [],
+          "gates": [
+            {
+              "id": "accepted-outcome",
+              "check": "nex-outcome",
+              "when": {
+                "kind": "always"
+              }
+            }
+          ],
+          "disposition": "active",
+          "implementation": null,
+          "evidence": [],
+          "history": []
+        },
+        "retired": false
+      },
+      {
+        "id": "work-f1006bb8408c726a869f413d",
+        "type": "goal",
+        "data": {
+          "constraints": [],
+          "requirementRef": null,
+          "outcome": "Accepted work inspect",
+          "origin": "user",
+          "version": 1,
+          "sourceRevision": "nex:99f416f672f73b073163f4947565695a6b1134f8b2c2c9856b2c55faca601059",
+          "targets": [],
+          "gates": [
+            {
+              "id": "accepted-work",
+              "check": "nex-work",
+              "when": {
+                "kind": "always"
+              }
+            }
+          ],
+          "disposition": "active",
+          "implementation": null,
+          "evidence": [],
+          "history": []
+        },
+        "retired": false
+      },
+      {
+        "id": "LW5",
+        "type": "goal",
+        "data": {
+          "constraints": [],
+          "requirementRef": null,
+          "outcome": "flight in source/src/world/flight.js",
+          "origin": "user",
+          "version": 1,
+          "sourceRevision": "nex:99f416f672f73b073163f4947565695a6b1134f8b2c2c9856b2c55faca601059",
+          "targets": [],
+          "gates": [
+            {
+              "id": "accepted-outcome",
+              "check": "nex-outcome",
+              "when": {
+                "kind": "always"
+              }
+            }
+          ],
+          "disposition": "active",
+          "implementation": null,
+          "evidence": [],
+          "history": []
+        },
+        "retired": false
+      },
+      {
+        "id": "work-be533e6e55391deb73299ed0",
+        "type": "goal",
+        "data": {
+          "constraints": [],
+          "requirementRef": null,
+          "outcome": "Accepted work inspect",
+          "origin": "user",
+          "version": 1,
+          "sourceRevision": "nex:99f416f672f73b073163f4947565695a6b1134f8b2c2c9856b2c55faca601059",
+          "targets": [],
+          "gates": [
+            {
+              "id": "accepted-work",
+              "check": "nex-work",
+              "when": {
+                "kind": "always"
+              }
+            }
+          ],
+          "disposition": "active",
+          "implementation": null,
+          "evidence": [],
+          "history": []
+        },
+        "retired": false
+      },
+      {
+        "id": "LW6",
+        "type": "goal",
+        "data": {
+          "constraints": [],
+          "requirementRef": null,
+          "outcome": "campaign in source/src/world/campaign.js",
+          "origin": "user",
+          "version": 1,
+          "sourceRevision": "nex:99f416f672f73b073163f4947565695a6b1134f8b2c2c9856b2c55faca601059",
+          "targets": [],
+          "gates": [
+            {
+              "id": "accepted-outcome",
+              "check": "nex-outcome",
+              "when": {
+                "kind": "always"
+              }
+            }
+          ],
+          "disposition": "active",
+          "implementation": null,
+          "evidence": [],
+          "history": []
+        },
+        "retired": false
+      },
+      {
+        "id": "work-b3f50e6a5217c25e885761ce",
+        "type": "goal",
+        "data": {
+          "constraints": [],
+          "requirementRef": null,
+          "outcome": "Accepted work inspect",
+          "origin": "user",
+          "version": 1,
+          "sourceRevision": "nex:99f416f672f73b073163f4947565695a6b1134f8b2c2c9856b2c55faca601059",
+          "targets": [],
+          "gates": [
+            {
+              "id": "accepted-work",
+              "check": "nex-work",
+              "when": {
+                "kind": "always"
+              }
+            }
+          ],
+          "disposition": "active",
+          "implementation": null,
+          "evidence": [],
+          "history": []
+        },
+        "retired": false
+      },
+      {
+        "id": "LW7",
+        "type": "goal",
+        "data": {
+          "constraints": [],
+          "requirementRef": null,
+          "outcome": "tree in source/src/world/tree.js",
+          "origin": "user",
+          "version": 1,
+          "sourceRevision": "nex:99f416f672f73b073163f4947565695a6b1134f8b2c2c9856b2c55faca601059",
+          "targets": [],
+          "gates": [
+            {
+              "id": "accepted-outcome",
+              "check": "nex-outcome",
+              "when": {
+                "kind": "always"
+              }
+            }
+          ],
+          "disposition": "active",
+          "implementation": null,
+          "evidence": [],
+          "history": []
+        },
+        "retired": false
+      },
+      {
+        "id": "work-ac1d1be5f2fed261f6f6d342",
+        "type": "goal",
+        "data": {
+          "constraints": [],
+          "requirementRef": null,
+          "outcome": "Accepted work inspect",
+          "origin": "user",
+          "version": 1,
+          "sourceRevision": "nex:99f416f672f73b073163f4947565695a6b1134f8b2c2c9856b2c55faca601059",
+          "targets": [],
+          "gates": [
+            {
+              "id": "accepted-work",
+              "check": "nex-work",
+              "when": {
+                "kind": "always"
+              }
+            }
+          ],
+          "disposition": "active",
+          "implementation": null,
+          "evidence": [],
+          "history": []
+        },
+        "retired": false
+      },
+      {
+        "id": "LW8",
+        "type": "goal",
+        "data": {
+          "constraints": [],
+          "requirementRef": null,
+          "outcome": "cohesion in source/src/world/cohesion.js",
+          "origin": "user",
+          "version": 1,
+          "sourceRevision": "nex:99f416f672f73b073163f4947565695a6b1134f8b2c2c9856b2c55faca601059",
+          "targets": [],
+          "gates": [
+            {
+              "id": "accepted-outcome",
+              "check": "nex-outcome",
+              "when": {
+                "kind": "always"
+              }
+            }
+          ],
+          "disposition": "active",
+          "implementation": null,
+          "evidence": [],
+          "history": []
+        },
+        "retired": false
+      },
+      {
+        "id": "work-e4bf067b0c587fe785510085",
+        "type": "goal",
+        "data": {
+          "constraints": [],
+          "requirementRef": null,
+          "outcome": "Accepted work inspect",
+          "origin": "user",
+          "version": 1,
+          "sourceRevision": "nex:99f416f672f73b073163f4947565695a6b1134f8b2c2c9856b2c55faca601059",
+          "targets": [],
+          "gates": [
+            {
+              "id": "accepted-work",
+              "check": "nex-work",
+              "when": {
+                "kind": "always"
+              }
+            }
+          ],
+          "disposition": "active",
+          "implementation": null,
+          "evidence": [],
+          "history": []
+        },
+        "retired": false
+      },
+      {
+        "id": "LW9",
+        "type": "goal",
+        "data": {
+          "constraints": [],
+          "requirementRef": null,
+          "outcome": "review in source/src/world/review.js",
+          "origin": "user",
+          "version": 1,
+          "sourceRevision": "nex:99f416f672f73b073163f4947565695a6b1134f8b2c2c9856b2c55faca601059",
+          "targets": [],
+          "gates": [
+            {
+              "id": "accepted-outcome",
+              "check": "nex-outcome",
+              "when": {
+                "kind": "always"
+              }
+            }
+          ],
+          "disposition": "active",
+          "implementation": null,
+          "evidence": [],
+          "history": []
+        },
+        "retired": false
+      },
+      {
+        "id": "work-25a0ec60a2e1cbdfdc8e8b5a",
+        "type": "goal",
+        "data": {
+          "constraints": [],
+          "requirementRef": null,
+          "outcome": "Accepted work inspect",
+          "origin": "user",
+          "version": 1,
+          "sourceRevision": "nex:99f416f672f73b073163f4947565695a6b1134f8b2c2c9856b2c55faca601059",
+          "targets": [],
+          "gates": [
+            {
+              "id": "accepted-work",
+              "check": "nex-work",
+              "when": {
+                "kind": "always"
+              }
+            }
+          ],
+          "disposition": "active",
+          "implementation": null,
+          "evidence": [],
+          "history": []
+        },
+        "retired": false
+      },
+      {
+        "id": "LW10",
+        "type": "goal",
+        "data": {
+          "constraints": [],
+          "requirementRef": null,
+          "outcome": "acceptance in source/src/world/acceptance.js",
+          "origin": "user",
+          "version": 1,
+          "sourceRevision": "nex:99f416f672f73b073163f4947565695a6b1134f8b2c2c9856b2c55faca601059",
+          "targets": [],
+          "gates": [
+            {
+              "id": "accepted-outcome",
+              "check": "nex-outcome",
+              "when": {
+                "kind": "always"
+              }
+            }
+          ],
+          "disposition": "active",
+          "implementation": null,
+          "evidence": [],
+          "history": []
+        },
+        "retired": false
+      },
+      {
+        "id": "work-c7066cdbddcd32807eede55f",
+        "type": "goal",
+        "data": {
+          "constraints": [],
+          "requirementRef": null,
+          "outcome": "Accepted work inspect",
+          "origin": "user",
+          "version": 1,
+          "sourceRevision": "nex:99f416f672f73b073163f4947565695a6b1134f8b2c2c9856b2c55faca601059",
+          "targets": [],
+          "gates": [
+            {
+              "id": "accepted-work",
+              "check": "nex-work",
+              "when": {
+                "kind": "always"
+              }
+            }
+          ],
+          "disposition": "active",
+          "implementation": null,
+          "evidence": [],
+          "history": []
+        },
+        "retired": false
+      },
+      {
+        "id": "LW",
+        "type": "goal",
+        "data": {
+          "constraints": [],
+          "requirementRef": null,
+          "outcome": "Connect five settlements with playable quests, trade, gliding and persistent progression",
+          "origin": "user",
+          "version": 1,
+          "sourceRevision": "nex:99f416f672f73b073163f4947565695a6b1134f8b2c2c9856b2c55faca601059",
+          "targets": [],
+          "gates": [
+            {
+              "id": "accepted-outcome",
+              "check": "nex-outcome",
+              "when": {
+                "kind": "always"
+              }
+            }
+          ],
+          "disposition": "active",
+          "implementation": null,
+          "evidence": [],
+          "history": []
+        },
+        "retired": false
+      }
+    ],
+    "edges": [
+      {
+        "id": "LW1:requires:work-a82621411da5cfb6d36ba04c",
+        "type": "requires",
+        "from": "LW1",
+        "to": "work-a82621411da5cfb6d36ba04c"
+      },
+      {
+        "id": "LW2:requires:work-fac7887c268be7855ed036a5",
+        "type": "requires",
+        "from": "LW2",
+        "to": "work-fac7887c268be7855ed036a5"
+      },
+      {
+        "id": "LW3:requires:work-8595ee6570f0f0b12f28b963",
+        "type": "requires",
+        "from": "LW3",
+        "to": "work-8595ee6570f0f0b12f28b963"
+      },
+      {
+        "id": "LW4:requires:work-58e850723ec4a0a2f8ff92ae",
+        "type": "requires",
+        "from": "LW4",
+        "to": "work-58e850723ec4a0a2f8ff92ae"
+      },
+      {
+        "id": "LW5:requires:work-f1006bb8408c726a869f413d",
+        "type": "requires",
+        "from": "LW5",
+        "to": "work-f1006bb8408c726a869f413d"
+      },
+      {
+        "id": "LW6:requires:work-be533e6e55391deb73299ed0",
+        "type": "requires",
+        "from": "LW6",
+        "to": "work-be533e6e55391deb73299ed0"
+      },
+      {
+        "id": "LW7:requires:work-b3f50e6a5217c25e885761ce",
+        "type": "requires",
+        "from": "LW7",
+        "to": "work-b3f50e6a5217c25e885761ce"
+      },
+      {
+        "id": "LW8:requires:work-ac1d1be5f2fed261f6f6d342",
+        "type": "requires",
+        "from": "LW8",
+        "to": "work-ac1d1be5f2fed261f6f6d342"
+      },
+      {
+        "id": "LW9:requires:work-e4bf067b0c587fe785510085",
+        "type": "requires",
+        "from": "LW9",
+        "to": "work-e4bf067b0c587fe785510085"
+      },
+      {
+        "id": "LW10:requires:work-25a0ec60a2e1cbdfdc8e8b5a",
+        "type": "requires",
+        "from": "LW10",
+        "to": "work-25a0ec60a2e1cbdfdc8e8b5a"
+      },
+      {
+        "id": "work-c7066cdbddcd32807eede55f:requires:LW1",
+        "type": "requires",
+        "from": "work-c7066cdbddcd32807eede55f",
+        "to": "LW1"
+      },
+      {
+        "id": "work-c7066cdbddcd32807eede55f:requires:LW2",
+        "type": "requires",
+        "from": "work-c7066cdbddcd32807eede55f",
+        "to": "LW2"
+      },
+      {
+        "id": "work-c7066cdbddcd32807eede55f:requires:LW3",
+        "type": "requires",
+        "from": "work-c7066cdbddcd32807eede55f",
+        "to": "LW3"
+      },
+      {
+        "id": "work-c7066cdbddcd32807eede55f:requires:LW4",
+        "type": "requires",
+        "from": "work-c7066cdbddcd32807eede55f",
+        "to": "LW4"
+      },
+      {
+        "id": "work-c7066cdbddcd32807eede55f:requires:LW5",
+        "type": "requires",
+        "from": "work-c7066cdbddcd32807eede55f",
+        "to": "LW5"
+      },
+      {
+        "id": "work-c7066cdbddcd32807eede55f:requires:LW6",
+        "type": "requires",
+        "from": "work-c7066cdbddcd32807eede55f",
+        "to": "LW6"
+      },
+      {
+        "id": "work-c7066cdbddcd32807eede55f:requires:LW7",
+        "type": "requires",
+        "from": "work-c7066cdbddcd32807eede55f",
+        "to": "LW7"
+      },
+      {
+        "id": "work-c7066cdbddcd32807eede55f:requires:LW8",
+        "type": "requires",
+        "from": "work-c7066cdbddcd32807eede55f",
+        "to": "LW8"
+      },
+      {
+        "id": "work-c7066cdbddcd32807eede55f:requires:LW9",
+        "type": "requires",
+        "from": "work-c7066cdbddcd32807eede55f",
+        "to": "LW9"
+      },
+      {
+        "id": "work-c7066cdbddcd32807eede55f:requires:LW10",
+        "type": "requires",
+        "from": "work-c7066cdbddcd32807eede55f",
+        "to": "LW10"
+      },
+      {
+        "id": "LW:requires:work-c7066cdbddcd32807eede55f",
+        "type": "requires",
+        "from": "LW",
+        "to": "work-c7066cdbddcd32807eede55f"
+      }
+    ],
+    "operations": [
+      {
+        "operationId": "nex:6c95c5a3c879bf58a512ab3ae71e8ec02e3124512a3f0c2b1ccc384c52247c78",
+        "requestHash": "sha256:3b9eb65c96fb224a1357cb1ac9977a257c3ae57429520baa0620e737ccc63e41",
+        "revision": 1,
+        "commandHash": "sha256:e667c5f25d1edd4f80b45320d4c8a05cebf135e4b1d299d19a4d6f2974043068"
+      },
+      {
+        "operationId": "nex:f5fe98e43a501b23847ccc5561bf60d2019a71ddbe97e082da3d7fb99c791611",
+        "requestHash": "sha256:f740cacfbc63f579c173cde8cfb1feb0b5a24e9a32f7cdf52484e8800b0eb71d",
+        "revision": 2,
+        "commandHash": "sha256:280d0f8e6597d96be32455d0723ba30586363ea7d27c70aa25237301598bc382"
+      },
+      {
+        "operationId": "nex:30a3bd0a04307f014a0fb73547fb7bae437f8d20f15c7a828cd50b23c461f4f7",
+        "requestHash": "sha256:877cdfbae9b106762e80f8f5373708df42fb5105cbb1baa81777846729e87ade",
+        "revision": 3,
+        "commandHash": "sha256:571ea80d05780fdf07aec1b9dc5f24aeb3d6e36a9742f36be9f1cb2d0faa688d"
+      },
+      {
+        "operationId": "nex:eeaad182112b20d13c3ec101bc999ecc9039496e592b7955cad00799def5679f",
+        "requestHash": "sha256:96bde849e8c8c6aa0f8c50017bb22fa732f7f2e64e7df8b393d6d11cdc25dff7",
+        "revision": 4,
+        "commandHash": "sha256:056531e2f24e0ab302836b7a276f8280682616b61c891a58de4aee20c8541b5b"
+      },
+      {
+        "operationId": "nex:cd908a6689baa4734df80865e9468e1b3312341810e4c7ad3a597bb81443decc",
+        "requestHash": "sha256:61ac69d912dfd5b9aa579d264a1ae01d5de7db0766578a05b41e21137ab36aeb",
+        "revision": 5,
+        "commandHash": "sha256:1aa6cba2dbf143f70ad66ac7228354cbeb39d065eb6c57eb82d90977ebf8fd1c"
+      },
+      {
+        "operationId": "nex:9d04807ae2f5842d38aaaa4b58db845c4629b1d82eceb5085e850d7bfc713240",
+        "requestHash": "sha256:5d2e740223fbe220db092dab0ffbc9b079b98da37203e20c671c18a97ac6efb8",
+        "revision": 6,
+        "commandHash": "sha256:17df02196d999ffc2f7dd9d90bac57b8b0ca14daf37b31f4d9eccdc80e3bdb47"
+      },
+      {
+        "operationId": "nex:e1c32a122c9bb365022e989922f8577b09fff74f5edca17012a62dba442f460a",
+        "requestHash": "sha256:02b131cceb3e006752ba890b6067b66bf4d8b8bfb4007aa135dfc53d2bb105ba",
+        "revision": 7,
+        "commandHash": "sha256:87fae7f20e1d6e8f177a6bda4c0326f97228b860e62d1aaff849131248cc91f1"
+      },
+      {
+        "operationId": "nex:e18785c8ba7a5bfbcd0a1141b68903699246bde5d45cd8edc0d4e9f8018be5d0",
+        "requestHash": "sha256:803f79e6cc00a383860c51447c4b1275efdbde0f438f527b7856767e257e8758",
+        "revision": 8,
+        "commandHash": "sha256:65883b3c9291082753f7eaa48f58a809f14e05c61906ffbabc36d0fabc3c76e9"
+      },
+      {
+        "operationId": "nex:21ce059c1787c81230b229997edf546e012fe53bfb06aeaf5a611503053f2450",
+        "requestHash": "sha256:b5ddb1d0d8b6caf60cd085cbdb4b7e5e868b5f1f369647a14ad2a9f03ba57e47",
+        "revision": 9,
+        "commandHash": "sha256:61c21da731fa0e25ebdbb4855f5d29448d1848fcbe0f2fa5e8863feb8d4de5f4"
+      },
+      {
+        "operationId": "nex:d4c000a6ffd19dd2484609a0bd5b12c96cb8eab3fd5ddd77e179c4ef85db3d73",
+        "requestHash": "sha256:652c3e84233765bccd4fdb699df058e3e064a9dc3e2665086aee4fdf24b71ebb",
+        "revision": 10,
+        "commandHash": "sha256:73797936024601f899ba2b9d2e44c9db3e6f982a751fb5a01f456c225ec05166"
+      },
+      {
+        "operationId": "nex:d9050d746ad83e80528cb20e80df92c644b6f75a1218359a0366893b7c8fdf7b",
+        "requestHash": "sha256:05a637ef9e4a562e98f87e2de7b02b5ff08fc1f0217ea95121938dd0f33060c6",
+        "revision": 11,
+        "commandHash": "sha256:89b12d7bc41215bfa02c13ddd26bae66167002b4a4a490e1f8ad9afe69532468"
+      },
+      {
+        "operationId": "nex:b5ae9855c11adec4107f7236b368c162833c576dd04dc2d3e9ae8dfe81600f2c",
+        "requestHash": "sha256:d3ffb66e6168cea8ac9d1b229905db5900f19fce1106ec768c7f180195e4e14d",
+        "revision": 12,
+        "commandHash": "sha256:8969cd6427524e951ff647d52fbbc4720f37de8c4b8dfc87d347f119d66e4132"
+      },
+      {
+        "operationId": "nex:6b24b7fee97f34de8c8b29d491a59871b3b1ab23c0f74f0c3af3015ac9c17c96",
+        "requestHash": "sha256:baf35a910c67230b2b2fa1ab8430ca6120e83c28426327c4419837ba179975d0",
+        "revision": 13,
+        "commandHash": "sha256:8ac52d57c013058bc1a2d4896dce6f677201e58e6d04bde43b7dc338bb293254"
+      },
+      {
+        "operationId": "nex:4f2d4fbb85838b15bb8dc2329478fd71046e0628f77cbeb324b5954f6139780c",
+        "requestHash": "sha256:47ba28836d6299c4ed0d5a8a1268257d4567da7686ade0d6f987199da4f51b21",
+        "revision": 14,
+        "commandHash": "sha256:31ede8dfdab851d1da564b655c5754306d7f868e8c332a8e557b637f89bff399"
+      },
+      {
+        "operationId": "nex:f2400cdfd5d795dcea8fe946ee9f4db1359ecc2063b3a65e5b99aaa3ffb78000",
+        "requestHash": "sha256:8eaa90e85a66cd9890bd2b24ea3714974594bc7405f430b4ff68a35062c64289",
+        "revision": 15,
+        "commandHash": "sha256:50557ce3329bee22a9e2676e5313d2f957e3a8fd6f6521902a052fbd9677d51e"
+      },
+      {
+        "operationId": "nex:7d4702ec53241c88fc85c8c7d983e932e1505a78eca0cb460be16adf9c4b3c9a",
+        "requestHash": "sha256:9d73aa71589f2708b6714330779a9837625bad337f6ad42597f9be51d315f3e5",
+        "revision": 16,
+        "commandHash": "sha256:0642736b55a0af51355b08b6248dc7311c60148cd64ba1c1c21546f05547d9a5"
+      },
+      {
+        "operationId": "nex:5ff56fc70f96bea702d2cb0eb5a5564ff3e9c09f7a5c13c7327e1ba4465c08b5",
+        "requestHash": "sha256:9ced808cf50359b53c0d50d8d8238208adca76898ac8ab0c1a7db3235d37f508",
+        "revision": 17,
+        "commandHash": "sha256:4313e15ca62ab7c39c0dfae5fab16d56958f0e908ca6aae055eabd1cc613e8ec"
+      },
+      {
+        "operationId": "nex:74f12e4a5982e531a1c9a5c7966eda6845cf424103a8f23f0c79c8f0731a64ee",
+        "requestHash": "sha256:013e3c69b6af31f1785f845a2d6ebe143555757bacb272b2207739f23cd4ecac",
+        "revision": 18,
+        "commandHash": "sha256:bcea1426ee6ffb587fd2ae599285abfb32aba887c0dd705f08025ab846118144"
+      },
+      {
+        "operationId": "nex:4559786f5d008cb9ddd9587df20b867d55fddf8f88f98ab7583cdf6dc1d52582",
+        "requestHash": "sha256:b7108730d3e2bfd2978b882d70f4bb9a01b6b7fabe8181a3dbb1f895b4e3ac8e",
+        "revision": 19,
+        "commandHash": "sha256:fad802b82d449454f126307aade2ce85d098e3d72f8fa00b2c624261fbd1b87f"
+      },
+      {
+        "operationId": "nex:0a3cc42f7d18dfe7028c33e4405367f8eeaf9bfa2de0debf14b39171b913a025",
+        "requestHash": "sha256:9d302e06816311ac6248f96300f6451f99e2e922d318ee25da15144292778b86",
+        "revision": 20,
+        "commandHash": "sha256:faf4a6a9d97354544d24f558b1bd7dc2bdcc0eadbb50bcabef5b9dc37f5e2b55"
+      },
+      {
+        "operationId": "nex:79e08888a7a5cd5eee6edf6b092ca217199d2351e2f3be4fa6be1098e70d6b17",
+        "requestHash": "sha256:d2c26c5412eefb3eb73413d61d59575f30f8e3c937213e663fc0a0489a23416a",
+        "revision": 21,
+        "commandHash": "sha256:3f112a57712bd65e05a43e5ef96fa7856a26dcf8029dfb986462105057ba2e85"
+      },
+      {
+        "operationId": "nex:861ec17ccfc19bdb5e73b057ffb5e52f982a1c74f45d6a211ffb2e64428b39eb",
+        "requestHash": "sha256:c01b134c3c288cb3582a9d583b4945e107ac30ab4984246b1cd2a5e70ce52d6c",
+        "revision": 22,
+        "commandHash": "sha256:84a841b6b615f28805ef1ab5d6d1a8efa042d8ab2f296c957b16b097bcf6c206"
+      }
+    ]
+  }
+}

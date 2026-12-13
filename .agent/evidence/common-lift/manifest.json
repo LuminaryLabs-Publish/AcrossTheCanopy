@@ -1,0 +1,177 @@
+{
+  "sites": [
+    {
+      "id": 0,
+      "name": "Stonewake",
+      "tech": "Flint & cord",
+      "detail": "Tenants share a sling floor beneath the old toll houses.",
+      "x": 0,
+      "z": 56,
+      "color": "#ffbd80",
+      "r": 16,
+      "y": 38
+    },
+    {
+      "id": 1,
+      "name": "Reedbank",
+      "tech": "Gardens & looms",
+      "detail": "The weavers grow their roofs and trade cloth for shelter.",
+      "x": 0,
+      "z": -8,
+      "color": "#c2ed88",
+      "r": 16,
+      "y": 60
+    },
+    {
+      "id": 2,
+      "name": "Brassmarket",
+      "tech": "Mills & freight",
+      "detail": "Mill owners set the fare. Porters keep the wheels moving.",
+      "x": 64,
+      "z": -8,
+      "color": "#ffc364",
+      "r": 16,
+      "y": 82
+    },
+    {
+      "id": 3,
+      "name": "Ventworks",
+      "tech": "Steam & updrafts",
+      "detail": "Ventkeepers monitor the heat below every public ascent.",
+      "x": 64,
+      "z": -72,
+      "color": "#89dedc",
+      "r": 16,
+      "y": 104
+    },
+    {
+      "id": 4,
+      "name": "Crown Hall",
+      "tech": "Optics & charters",
+      "detail": "The houses hold the lenses and the right to close the line.",
+      "x": 0,
+      "z": -72,
+      "color": "#ecdaab",
+      "r": 16,
+      "y": 126
+    }
+  ],
+  "output": [
+    {
+      "mode": "mesh",
+      "seed": 73,
+      "profile": "Stonewake",
+      "triangles": 2048,
+      "deterministicHash": "2fe29380197bc97fff1c4a8eb6011d0f8148b1aae601d1632c93a1c906b25518"
+    },
+    {
+      "mode": "mesh",
+      "seed": 73,
+      "profile": "crew-0",
+      "triangles": 622,
+      "deterministicHash": "3933f1f292a566ff99bf118bd6261d8f3bef546cfd3fd41c76c5bdc6a0c17682"
+    },
+    {
+      "mode": "mesh",
+      "seed": 73,
+      "profile": "Reedbank",
+      "triangles": 2532,
+      "deterministicHash": "bca53aac09cb2079a54789221e52a05abef3717ff0464cbe594a3e4bded0abd5"
+    },
+    {
+      "mode": "mesh",
+      "seed": 73,
+      "profile": "crew-1",
+      "triangles": 702,
+      "deterministicHash": "182110f9f2e0a180bdba4fbc9124238a2de7bc7372cac0421a5ce1d0a77236e7"
+    },
+    {
+      "mode": "mesh",
+      "seed": 73,
+      "profile": "Brassmarket",
+      "triangles": 2692,
+      "deterministicHash": "1b9e5a2992adbabe041144e4a704fa86b78fd32c969d01f5220c655a3384d543"
+    },
+    {
+      "mode": "mesh",
+      "seed": 73,
+      "profile": "crew-2",
+      "triangles": 622,
+      "deterministicHash": "5b431e439fe1ea628104ec8824aaeabc5855e49f0dd9e9f2f273075e08ac9511"
+    },
+    {
+      "mode": "mesh",
+      "seed": 73,
+      "profile": "Ventworks",
+      "triangles": 3112,
+      "deterministicHash": "9ce07bf9c663e231aa5265d8fd3e2039f376a2236494e3d9a936f2877036a3c9"
+    },
+    {
+      "mode": "mesh",
+      "seed": 73,
+      "profile": "crew-3",
+      "triangles": 756,
+      "deterministicHash": "cd1bde50560db27f2f94cdea8f33af02563947026336147ed2ce177320710d1f"
+    },
+    {
+      "mode": "mesh",
+      "seed": 73,
+      "profile": "Crown Hall",
+      "triangles": 2416,
+      "deterministicHash": "ce81dad4765dd348089e55344b275c3884d9d11ea053087e6d14fb45e550a91f"
+    },
+    {
+      "mode": "mesh",
+      "seed": 73,
+      "profile": "crew-4",
+      "triangles": 640,
+      "deterministicHash": "6ea3f5f76ccf246b9fe030c5d15b9fa829a467e33719ef6c22905945ee2c3b1c"
+    },
+    {
+      "mode": "mesh",
+      "seed": 73,
+      "profile": "bridges",
+      "triangles": 2560,
+      "deterministicHash": "60e7c75f4ad450e89f2ab3c7faa32a019ef5640ce8219cd1d50ce2d27421d930"
+    },
+    {
+      "mode": "mesh",
+      "seed": 73,
+      "profile": "glider",
+      "triangles": 830,
+      "deterministicHash": "9bde8e896196f887c4e5cba4faef4858bba5d4845c9c3a8f88d8ccde2909d499"
+    },
+    {
+      "mode": "mesh",
+      "seed": 73,
+      "profile": "tree-1",
+      "triangles": 20428,
+      "deterministicHash": "48ffdf93b0824888de4dbd681222382779fca939cb561d9e91aed79abbb40b75"
+    },
+    {
+      "mode": "mesh",
+      "seed": 73,
+      "profile": "tree-2",
+      "triangles": 25884,
+      "deterministicHash": "9dcbbc49c4296417d725555c445f5225df4d494b422c9682a37a8a492dd5f8f4"
+    },
+    {
+      "mode": "mesh",
+      "seed": 73,
+      "profile": "tree-3",
+      "triangles": 29212,
+      "deterministicHash": "b116864d42097e3f6ff0ffb944937ad6718b2b6abb337e073af714218717e57a"
+    }
+  ],
+  "snapshot": {
+    "schemaVersion": "nexus.procedural-kit.runtime-state.v1",
+    "generationCount": 30,
+    "lastGeneration": {
+      "generator": "lift.tree-3",
+      "mode": "mesh",
+      "profile": "tree-3",
+      "seed": 73,
+      "deterministicHash": "b116864d42097e3f6ff0ffb944937ad6718b2b6abb337e073af714218717e57a"
+    }
+  }
+}

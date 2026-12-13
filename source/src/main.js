@@ -103,7 +103,20 @@ async function bootstrap() {
   });
 }
 
-bootstrap().catch((error) => {
+async function start(){
+ const params=new URLSearchParams(location.search)
+ if(!params.has('story')&&!params.has('capture')&&params.get('renderer')!=='wasm'&&document.createElement('canvas').getContext('webgl2')){
+   const {play}=await import('./world/play.js')
+   return play()
+ }
+ await bootstrap()
+ const link=document.createElement('a')
+ link.className='signal-back'
+ link.href='./'
+ link.textContent='The Common Lift ↗'
+ document.body.append(link)
+}
+start().catch((error) => {
   console.error('Across the Canopy failed to start.', error);
   document.documentElement.dataset.boot = 'failed';
   const notice = document.createElement('p');

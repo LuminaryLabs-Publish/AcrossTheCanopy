@@ -59,7 +59,7 @@ function addProp(out, positions, color, m, material = 7) {
   }
 }
 
-export function createLivingForest(canvas, graphics) {
+export function createLivingForest(canvas, graphics, expedition = null) {
   // A separate surface allows an intact WASM fallback on initialization failure.
   const world = document.createElement('canvas');
   const gl = world.getContext('webgl2', { alpha: false, antialias: false, preserveDrawingBuffer: true });
@@ -69,7 +69,7 @@ export function createLivingForest(canvas, graphics) {
     far = program(gl, farVertex, farFragment);
   const loc = (p, k) => gl.getUniformLocation(p, k);
   const meshes = new Map(),
-    habitat = createHabitat(),
+    habitat = createHabitat(73, expedition?.exclude),
     select = createVisibility();
   const geometry = new Map();
   const buffer = (type, data) => {
@@ -118,28 +118,32 @@ export function createLivingForest(canvas, graphics) {
     }
     return t;
   };
-  const hero = generateTree(73, 0, tree).mesh;
-  upload('hero', hero);
-  // Omit fine sprays and hidden moss at long range on CPU rasterizers.
-  const broad = growWood(73, 1, {
-    ...tree,
-    wood: [
-      { ...tree.wood[0], path: [[-29, -310, -30, 20], [-17, -76, -26, 11], ...tree.wood[0].path] },
-      ...tree.wood.slice(1),
-    ],
-  }).vertices;
-  for (const leaf of tree.leaves) {
-    for (const [u, v] of [
-      [0, 0],
-      [1, 0],
-      [0, 1],
-      [1, 0],
-      [1, 1],
-      [0, 1],
-    ])
-      broad.push(...leaf.tip, 0, 1, 0, u, v, 5, leaf.scale[0] * 1.75);
+  if (expedition) {
+    for (const [id, mesh] of expedition.staticMeshes) upload(id, mesh);
+  } else {
+    const hero = generateTree(73, 0, tree).mesh;
+    upload('hero', hero);
+    // Omit fine sprays and hidden moss at long range on CPU rasterizers.
+    const broad = growWood(73, 1, {
+      ...tree,
+      wood: [
+        { ...tree.wood[0], path: [[-29, -310, -30, 20], [-17, -76, -26, 11], ...tree.wood[0].path] },
+        ...tree.wood.slice(1),
+      ],
+    }).vertices;
+    for (const leaf of tree.leaves) {
+      for (const [u, v] of [
+        [0, 0],
+        [1, 0],
+        [0, 1],
+        [1, 0],
+        [1, 1],
+        [0, 1],
+      ])
+        broad.push(...leaf.tip, 0, 1, 0, u, v, 5, leaf.scale[0] * 1.75);
+    }
+    upload('broad', new Float32Array(broad));
   }
-  upload('broad', new Float32Array(broad));
   const atlas = bakeAtlas([0, 1, 2, 3].map((i) => generateTree(701 + i * 137, 1)));
   const texture = gl.createTexture();
   gl.activeTexture(gl.TEXTURE7);
@@ -163,7 +167,7 @@ export function createLivingForest(canvas, graphics) {
       ].flatMap((a) => [...a, 0, 0, 1, 0, 0, 0, 0, 0]),
     ),
   );
-  for (const b of canopyGeometry()) {
+  for (const b of expedition ? [] : canopyGeometry()) {
     if (/^(wood|leaf)-/.test(b.id)) continue;
     const props = [];
     addProp(props, b.near, b.color);
@@ -180,7 +184,7 @@ export function createLivingForest(canvas, graphics) {
   );
   canvas.width = 1280;
   canvas.height = 720;
-  world.width = software ? 576 : maxWidth;
+  world.width = software ? (expedition ? 800 : 576) : maxWidth;
   world.height = (world.width * 9) / 16;
   world.className = 'forest-layer';
   canvas.before(world);
@@ -286,15 +290,30 @@ export function createLivingForest(canvas, graphics) {
       gl.uniform1f(loc(p, 'time'), next.elapsed);
     }
     use(surface);
-    props(next);
-    for (const key of [
-      'walk',
-      'edges',
-      'living-boughs',
-      software && Math.hypot(c.position[0] + 17, c.position[2] + 26) > 42 ? 'broad' : 'hero',
-    ])
-      draw(meshes.get(key));
-    if (next.story.flags.descent_lock_open) draw(meshes.get('locked'));
+    if (expedition) gl.uniform3fv(loc(surface, 'rider'), next.player);
+    if (expedition) {
+      for (const id of next.visible) draw(meshes.get(id));
+      for (const [key, data] of next.dynamic) {
+        let record = meshes.get(key);
+        if (!record) record = upload(key, data);
+        else {
+          gl.bindBuffer(gl.ARRAY_BUFFER, record.vb);
+          gl.bufferData(gl.ARRAY_BUFFER, data, gl.STREAM_DRAW);
+          record.count = data.length / 10;
+        }
+        draw(record);
+      }
+    } else {
+      props(next);
+      for (const key of [
+        'walk',
+        'edges',
+        'living-boughs',
+        software && Math.hypot(c.position[0] + 17, c.position[2] + 26) > 42 ? 'broad' : 'hero',
+      ])
+        draw(meshes.get(key));
+      if (next.story.flags.descent_lock_open) draw(meshes.get('locked'));
+    }
     for (const { lod, variant, data } of batches.sort((a, b) => a.lod - b.lod)) {
       if (lod === 4 || (software && lod === 3)) {
         for (let i = 0; i < data.length; i += 6) {
@@ -323,40 +342,42 @@ export function createLivingForest(canvas, graphics) {
       software,
       cardCount: cards.length / 6,
       drawCount: draws + 1,
-      heroTriangles: meshes.get('hero').count / 3,
+      heroTriangles: (meshes.get('hero')?.count ?? meshes.get('trunk')?.count ?? 0) / 3,
     };
     count++;
     if (start - last > 900) {
       fps = Math.round((count * 1000) / (start - last));
       count = 0;
       last = start;
-      if (fps < 27 && world.width > 720) {
+      if (!software && fps < 27 && world.width > 720) {
         // Resize before the next draw. Changing width clears the current frame.
         pendingWidth = Math.max(720, world.width - 320);
       }
     }
-    const id = JSON.stringify([
-      next.ui.map((n) => (n.id === 'hud-stats' ? null : n)),
-      fps,
-      metrics.totalTrees,
-    ]);
-    if (signature !== id) {
-      signature = id;
-      const layers = next.ui.map((n) =>
-        n.id === 'hud-slice'
-          ? { ...n, text: 'LIVING FOREST  /  THE UPWARD SIGNAL' }
-          : n.id === 'hud-legend-title'
-            ? { ...n, text: 'MARKER KEY' }
-            : n.id === 'hud-location'
-              ? { ...n, scale: 1 }
-              : n,
-      );
-      const ui = uiTexture({ ...next, ui: layers, treeCount: metrics.totalTrees }, 1280, 720, fps);
-      hud.putImageData(
-        new ImageData(new Uint8ClampedArray(ui.data.buffer), canvas.width, canvas.height),
-        0,
-        0,
-      );
+    if (!expedition) {
+      const id = JSON.stringify([
+        next.ui.map((n) => (n.id === 'hud-stats' ? null : n)),
+        fps,
+        metrics.totalTrees,
+      ]);
+      if (signature !== id) {
+        signature = id;
+        const layers = next.ui.map((n) =>
+          n.id === 'hud-slice'
+            ? { ...n, text: 'LIVING FOREST  /  THE UPWARD SIGNAL' }
+            : n.id === 'hud-legend-title'
+              ? { ...n, text: 'MARKER KEY' }
+              : n.id === 'hud-location'
+                ? { ...n, scale: 1 }
+                : n,
+        );
+        const ui = uiTexture({ ...next, ui: layers, treeCount: metrics.totalTrees }, 1280, 720, fps);
+        hud.putImageData(
+          new ImageData(new Uint8ClampedArray(ui.data.buffer), canvas.width, canvas.height),
+          0,
+          0,
+        );
+      }
     }
     packet = next;
     completed = {
@@ -377,7 +398,7 @@ export function createLivingForest(canvas, graphics) {
       frame = f.frame;
     },
     executePass(p) {
-      render(assertPresentationPacket(p.packet));
+      render(expedition ? p.packet : assertPresentationPacket(p.packet));
     },
     submitFrame() {},
     getPickContext: () => ({ packet }),
@@ -418,7 +439,7 @@ export function createLivingForest(canvas, graphics) {
       }
       for (const p of [surface, far, air]) gl.deleteProgram(p);
       world.remove();
-      return graphics.dispose();
+      return graphics?.dispose();
     },
   };
 }

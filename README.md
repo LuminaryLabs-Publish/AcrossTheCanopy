@@ -1,5 +1,11 @@
 # Across the Canopy
 
+[Play The Common Lift](https://luminarylabs-publish.github.io/AcrossTheCanopy/) · [Controls, progression and build instructions](docs/COMMON_LIFT.md) · [Play The Upward Signal](https://luminarylabs-publish.github.io/AcrossTheCanopy/?story=signal)
+
+The default WebGL2 game connects five inhabited decks with plank bridges, gliding and cable transit. Press E to meet the crew, M for travel, I for inventory and J for the journal.
+
+## The Upward Signal
+
 Across the Canopy is a third-person (with optional first-person), point-and-click 3D story adventure set in a forest with no visible ground. This repository contains the playable greybox vertical slice **The Upward Signal**.
 
 See [the traversable tree and validation notes](docs/ONE_TREE.md) for the 82 m specimen, lower switchback, return climb and rendering limits.
