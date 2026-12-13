@@ -30,3 +30,12 @@ From source, run `npm ci`, `npm run validate`, `npm run verify:wasm` and `npm ru
 | Procedural Object LOD | Empty sources were rejected. Two valid sources produced a distance selection descriptor with default hysteresis zero. | Use the existing game thresholds. Compare switch behavior before moving any shared policy. |
 
 Six reviewed. No public exports removed, promoted or added. External consumer coverage remains open. The performance target is 30 presented FPS at 1024×576. Final art, full browser story qualification, physical GPU and headset performance remain open.
+
+## Browser measurements
+
+[Timing samples](../.agent/evidence/one-tree/browser.json) from one 60 second trial per workload in headless Chromium at 1024×576 internal resolution. The WASM worker missed the 30 FPS target in both trials. M05 remains open.
+
+| Station workload | Estimated FPS | Median interval | p95 interval |
+|---|---:|---:|---:|
+| still | 5.96 | 158.3 ms | 259.4 ms |
+| orbit | 4.54 | 203.3 ms | 356.3 ms |
