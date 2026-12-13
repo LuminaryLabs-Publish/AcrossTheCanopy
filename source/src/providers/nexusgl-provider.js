@@ -1,3 +1,4 @@
+import { prepareBoxFrustum } from 'nexusengine/domains/render/visibility';
 import {tree, surfaces, decks, eye} from '../game/canopy.js';
 import {fillHorizon} from './horizon.js';
 import { materialResource } from 'nexusengine/domains/render/graphics-language';
@@ -245,6 +246,16 @@ export function canopyGeometry(){
   return batches;
 }
 
+function geometryBounds(positions) {
+  const min = [Infinity, Infinity, Infinity], max = [-Infinity, -Infinity, -Infinity];
+  for (let i = 0; i < positions.length; i++) {
+    const axis = i % 3;
+    min[axis] = Math.min(min[axis], positions[i]);
+    max[axis] = Math.max(max[axis], positions[i]);
+  }
+  return { min, max };
+}
+
 export function forestGeometry(trees) {
   const cells = new Map();
   for (const tree of trees) {
@@ -293,7 +304,7 @@ export function forestGeometry(trees) {
       const axis=i%3;low[axis]=Math.min(low[axis],positions[i]);high[axis]=Math.max(high[axis],positions[i]);
     }
     const center = low.map((v,i)=>(v+high[i])*.5), radius = Math.hypot(...high.map((v,i)=>v-center[i]));
-    return { id: `forest-cell-${key}`, near, far, center, radius, treeCount: instances.length, color: ['#385B44','#426D4B','#4C7653'][Math.abs(key.split(',').reduce((v,n)=>v+Number(n),0))%3] };
+    return { id: `forest-cell-${key}`, near, far, bounds: { near: geometryBounds(near), far: geometryBounds(far) }, center, radius, treeCount: instances.length, color: ['#385B44','#426D4B','#4C7653'][Math.abs(key.split(',').reduce((v,n)=>v+Number(n),0))%3] };
   });
 }
 
@@ -462,7 +473,8 @@ export function createNexusGLProvider({ graphics, canvas = null, onError = () =>
     return id;
   }
 
-  async function ensureScene(next) {
+  async function ensureScene(next, projection) {
+    const inView = prepareBoxFrustum(projection, { zeroToOne: true });
     const draws = [];
     for (const object of next.objects) {
       if (object.id==='atc:structure/split-trunk'||object.visible === false) continue;
@@ -483,7 +495,7 @@ export function createNexusGLProvider({ graphics, canvas = null, onError = () =>
       if (!visibleForestCell({center,radius:geometry.radius*scale},next.camera,width/height)) continue;
       if (!resources.has(id)) await addResource({ id, kind: 'geometry', data: geometry.data });
       const materialId = await ensureMaterial(resourceId('material', `${role}-${alphaMode}`), color, { alphaMode, opacity: alphaMode === 'blend' ? .34 : 1 });
-      draws.push({ geometryId: id, materialId, transform: objectTransform(object, next.elapsed) });
+      draws.push({ geometryId: id, materialId, transform: matrix });
     }
     if (next.avatar?.visible !== false && next.avatar) {
       for (const part of avatarParts(next.avatar)) {
@@ -508,24 +520,33 @@ export function createNexusGLProvider({ graphics, canvas = null, onError = () =>
       }
     }
     cachedForest ??= forestGeometry(next.trees);
-    let visibleTrees = 0, visibleCells = 0;
-    const orderedCells=[...cachedForest].sort((a,b)=>{
-      const distance=c=>c.center.reduce((sum,v,i)=>sum+(v-next.camera.position[i])**2,0);
-      return distance(a)-distance(b)||a.id.localeCompare(b.id);
-    });
-    for (const cell of orderedCells) {
+    let visibleTrees = 0, forestVertices = 0;
+    const orderedCells = [];
+    for (const cell of cachedForest) {
       if (!visibleForestCell(cell, next.camera, width / height)) continue;
-      const near = Math.hypot(cell.center[0]-next.camera.position[0],cell.center[2]-next.camera.position[2]) < (cellLods.get(cell.id) ? 120 : 100);
-      cellLods.set(cell.id,near);
+      const dx = cell.center[0] - next.camera.position[0];
+      const dy = cell.center[1] - next.camera.position[1];
+      const dz = cell.center[2] - next.camera.position[2];
+      const near = Math.hypot(dx, dz) < (cellLods.get(cell.id) ? 120 : 100);
+      // Keep the previous hysteresis even during turns past a culled stand.
+      cellLods.set(cell.id, near);
       const level = near ? 'near' : 'far';
+      if (inView(cell.bounds[level])) {
+        orderedCells.push({ cell, level, distance: dx*dx + dy*dy + dz*dz });
+      }
+    }
+    orderedCells.sort((a,b) => a.distance - b.distance || a.cell.id.localeCompare(b.cell.id));
+    for (const { cell, level } of orderedCells) {
+      const near = level === 'near';
+      forestVertices += cell[level].length / 3;
       const id = resourceId('geometry', `${cell.id}-${level}`);
       if (!resources.has(id)) await addResource({ id, kind: 'geometry', data: { positions: cell[level], castsShadow: false } });
       const tint=near?cell.color:'#729789';
       const materialId = await ensureMaterial(resourceId('material', tint), tint, { shading: 'reference' });
       draws.push({ geometryId: id, materialId, transform: identity() });
-      visibleTrees += cell.treeCount; visibleCells++;
+      visibleTrees += cell.treeCount;
     }
-    forestStats = { totalTrees: next.trees.length, visibleTrees, visibleCells, totalCells: cachedForest.length };
+    forestStats = { totalTrees: next.trees.length, visibleTrees, visibleCells: orderedCells.length, forestVertices, drawCount: draws.length, totalCells: cachedForest.length };
     return draws;
   }
 
@@ -552,16 +573,19 @@ export function createNexusGLProvider({ graphics, canvas = null, onError = () =>
           const delay = Math.max(0, 0 - (performance.now() - lastRenderAt));
           if (delay) await new Promise(resolve => setTimeout(resolve, delay));
           if (disposed || submittedGeneration !== generation) continue;
-          const draws = await ensureScene(next);
+          const sceneStart = performance.now();
           const worldScale = outputWidth>=1024 ? Math.min(1024/outputWidth,1024/outputHeight) : .5;
           const renderWidth = Math.max(1, Math.round(outputWidth * worldScale));
           const renderHeight = Math.max(1, Math.round(outputHeight * worldScale));
+          const projection = viewProjection(next.camera, renderWidth, renderHeight);
+          const draws = await ensureScene(next, projection);
           const spec = {
-            frame: { frameId: `atc-frame-${next.revision}`, width: renderWidth, height: renderHeight, quality: 'native', clear: [0, 0, 0, 0], view: { projection: viewProjection(next.camera, renderWidth, renderHeight), camera: next.camera.position, lightDirection: [-.45, .8, .25], exposure: 1 }, light: { color: [1, .94, .82], intensity: 1.25, fill: .72 } }, draws
+            frame: { frameId: `atc-frame-${next.revision}`, width: renderWidth, height: renderHeight, quality: 'native', clear: [0, 0, 0, 0], view: { projection, camera: next.camera.position, lightDirection: [-.45, .8, .25], exposure: 1 }, light: { color: [1, .94, .82], intensity: 1.25, fill: .72 } }, draws
           };
           const started = performance.now();
           lastRenderAt = started;
           await graphics.render(spec);
+          const renderedAt = performance.now();
           const world = graphics.capture();
           if(canopy)fillHorizon(world,next.camera,cameraBasis(next.camera));
           const ui = bitmap(next, outputWidth, outputHeight);
@@ -577,7 +601,10 @@ export function createNexusGLProvider({ graphics, canvas = null, onError = () =>
           recentRenderDurations.push(presentationIntervalMs);
           if (recentRenderDurations.length > 30) recentRenderDurations.shift();
           measuredFps = Math.round(1000 / (recentRenderDurations.reduce((sum, value) => sum + value, 0) / recentRenderDurations.length));
-          lastSnapshot = { frame: next.revision, packetRevision: next.revision, presented: true, width: outputWidth, height: outputHeight, renderWidth, renderHeight, quality: 'native', renderDurationMs: lastRenderDurationMs, presentationIntervalMs, measuredFps };
+          lastSnapshot = {
+            sceneMs: started - sceneStart, graphicsMs: renderedAt - started,
+            compositeMs: presentedAt - renderedAt, presentedAt,
+            frame: next.revision, packetRevision: next.revision, presented: true, width: outputWidth, height: outputHeight, renderWidth, renderHeight, quality: 'native', renderDurationMs: lastRenderDurationMs, presentationIntervalMs, measuredFps };
           lastError = null;
         } catch (error) {
           if (submittedGeneration === generation && !disposed) {

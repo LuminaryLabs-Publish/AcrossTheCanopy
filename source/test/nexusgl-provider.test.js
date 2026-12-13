@@ -200,3 +200,28 @@ test('Core matches frozen game provider pixels for repeated, moving and updated 
     for(const p of providers){await p.reset();assert.equal(p.getDiagnostics().resources,0);}
   } finally {for(const p of providers)await p.dispose();}
 });
+
+test('deep stands behind the eye leave the draw list and return after a turn', async () => {
+  const graphics = fakeGraphics();
+  const provider = createNexusGLProvider({graphics});
+  await provider.initialize({width:320,height:180});
+  try {
+    const scene = packet({trees:[-70,70].map(z=>({
+      id:'tree'+z, position:[0,-40,z], scale:[1,1,1], metadata:{}
+    }))});
+    for (const yaw of [0,Math.PI,0]) {
+      provider.applyPacket({...scene, revision:graphics.frames.length+1, camera:{...scene.camera,yaw}});
+      await provider.waitIdle();
+      const {forest,completed} = provider.getSnapshot();
+      assert.equal(forest.visibleCells,1);
+      assert.equal(forest.totalCells,2);
+      assert.equal(forest.visibleTrees,1);
+      const draw = graphics.frames.at(-1).draws[0];
+      assert.ok(draw.geometryId.includes(yaw ? '0,0-near' : '0,-1-near'));
+      assert.equal(graphics.resources.get(draw.geometryId).data.positions.length,forest.forestVertices*3);
+      assert.ok(completed.graphicsMs>=0 && completed.sceneMs>=0 && completed.compositeMs>=0);
+    }
+  } finally {
+    await provider.dispose();
+  }
+});

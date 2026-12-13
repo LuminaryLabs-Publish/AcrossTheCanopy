@@ -1,5 +1,11 @@
 # Maintainer change log
 
+## 2026-12-13 · View-dependent forest submission
+
+- Adopted Engine 835f3f93 for per-LOD box culling after the original sphere test. Kept the original tree data, thresholds, sort order and depth.
+- Added scene, graphics and compositing timings. The visibleTrees counter measures trees in accepted cells. forestVertices measures submitted geometry.
+- Provider checks include a 180-degree turn and return. Browser performance and the generated snapshot are separate validation steps.
+
 ## 2026-12-13 · One tree
 
 - Pinned the authorized NexusEngine 0.0.5 candidate cb61b578, rebuilt the generated snapshot and removed the local provider copy.
