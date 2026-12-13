@@ -51,3 +51,4 @@ body {
 html[data-boot='failed'] #world {
   background: linear-gradient(160deg, #472927, #101a17);
 }
+.forest-layer { grid-area: 1 / 1; width:min(100vw,177.7778vh); height:min(100vh,56.25vw); pointer-events:none } #world { grid-area:1 / 1; position:relative }

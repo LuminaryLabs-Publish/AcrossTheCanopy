@@ -1,0 +1,687 @@
+{
+  "definition": {
+    "id": "living-forest",
+    "rootGoal": "LF",
+    "goals": [
+      {
+        "id": "LF",
+        "dependsOn": [
+          "LF1",
+          "LF2",
+          "LF3",
+          "LF4",
+          "LF5"
+        ],
+        "outcome": "Keep routes playable in a reproducible streamed forest",
+        "work": [
+          {
+            "id": "inspect",
+            "items": [
+              {
+                "version": 1,
+                "id": "check-LF",
+                "intent": "observe",
+                "target": "forest",
+                "steps": [
+                  {
+                    "id": "check",
+                    "op": "measure",
+                    "args": {
+                      "value": "candidate"
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "LF1",
+        "dependsOn": [],
+        "outcome": "wood in source/src/forest/wood.js",
+        "work": [
+          {
+            "id": "inspect",
+            "items": [
+              {
+                "version": 1,
+                "id": "check-LF1",
+                "intent": "observe",
+                "target": "forest",
+                "steps": [
+                  {
+                    "id": "check",
+                    "op": "measure",
+                    "args": {
+                      "value": "candidate"
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "LF2",
+        "dependsOn": [],
+        "outcome": "foliage in source/src/forest/foliage.js",
+        "work": [
+          {
+            "id": "inspect",
+            "items": [
+              {
+                "version": 1,
+                "id": "check-LF2",
+                "intent": "observe",
+                "target": "forest",
+                "steps": [
+                  {
+                    "id": "check",
+                    "op": "measure",
+                    "args": {
+                      "value": "candidate"
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "LF3",
+        "dependsOn": [],
+        "outcome": "habitat in source/src/forest/habitat.js",
+        "work": [
+          {
+            "id": "inspect",
+            "items": [
+              {
+                "version": 1,
+                "id": "check-LF3",
+                "intent": "observe",
+                "target": "forest",
+                "steps": [
+                  {
+                    "id": "check",
+                    "op": "measure",
+                    "args": {
+                      "value": "candidate"
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "LF4",
+        "dependsOn": [],
+        "outcome": "surface in source/src/forest/surface.js",
+        "work": [
+          {
+            "id": "inspect",
+            "items": [
+              {
+                "version": 1,
+                "id": "check-LF4",
+                "intent": "observe",
+                "target": "forest",
+                "steps": [
+                  {
+                    "id": "check",
+                    "op": "measure",
+                    "args": {
+                      "value": "candidate"
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "LF5",
+        "dependsOn": [],
+        "outcome": "visibility in source/src/forest/visibility.js",
+        "work": [
+          {
+            "id": "inspect",
+            "items": [
+              {
+                "version": 1,
+                "id": "check-LF5",
+                "intent": "observe",
+                "target": "forest",
+                "steps": [
+                  {
+                    "id": "check",
+                    "op": "measure",
+                    "args": {
+                      "value": "candidate"
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "work": {
+    "LF1": [
+      {
+        "workId": "inspect",
+        "nodeId": "work-42a7faea354051daa0a1e7ec"
+      }
+    ],
+    "LF2": [
+      {
+        "workId": "inspect",
+        "nodeId": "work-5607eb27e1ada1a2d5bdc7ae"
+      }
+    ],
+    "LF3": [
+      {
+        "workId": "inspect",
+        "nodeId": "work-d44151cb1c0e6b816804f720"
+      }
+    ],
+    "LF4": [
+      {
+        "workId": "inspect",
+        "nodeId": "work-f0f9232e57a2eec351a1908a"
+      }
+    ],
+    "LF5": [
+      {
+        "workId": "inspect",
+        "nodeId": "work-5a6f352f74540b3a01ec2efa"
+      }
+    ],
+    "LF": [
+      {
+        "workId": "inspect",
+        "nodeId": "work-1e3e62117c09d44ef34f3b4a"
+      }
+    ]
+  },
+  "snapshot": {
+    "schema": "nexusengine.agent.graph/1",
+    "id": "nex-living-forest",
+    "revision": 12,
+    "nodes": [
+      {
+        "id": "work-42a7faea354051daa0a1e7ec",
+        "type": "goal",
+        "data": {
+          "constraints": [],
+          "requirementRef": null,
+          "outcome": "Accepted work inspect",
+          "origin": "user",
+          "version": 1,
+          "sourceRevision": "nex:8fe4934b26255ef70bd8781c5db0737a98dd3523b0e3afc51ff3b4b5d9617592",
+          "targets": [],
+          "gates": [
+            {
+              "id": "accepted-work",
+              "check": "nex-work",
+              "when": {
+                "kind": "always"
+              }
+            }
+          ],
+          "disposition": "active",
+          "implementation": null,
+          "evidence": [],
+          "history": []
+        },
+        "retired": false
+      },
+      {
+        "id": "LF1",
+        "type": "goal",
+        "data": {
+          "constraints": [],
+          "requirementRef": null,
+          "outcome": "wood in source/src/forest/wood.js",
+          "origin": "user",
+          "version": 1,
+          "sourceRevision": "nex:8fe4934b26255ef70bd8781c5db0737a98dd3523b0e3afc51ff3b4b5d9617592",
+          "targets": [],
+          "gates": [
+            {
+              "id": "accepted-outcome",
+              "check": "nex-outcome",
+              "when": {
+                "kind": "always"
+              }
+            }
+          ],
+          "disposition": "active",
+          "implementation": null,
+          "evidence": [],
+          "history": []
+        },
+        "retired": false
+      },
+      {
+        "id": "work-5607eb27e1ada1a2d5bdc7ae",
+        "type": "goal",
+        "data": {
+          "constraints": [],
+          "requirementRef": null,
+          "outcome": "Accepted work inspect",
+          "origin": "user",
+          "version": 1,
+          "sourceRevision": "nex:8fe4934b26255ef70bd8781c5db0737a98dd3523b0e3afc51ff3b4b5d9617592",
+          "targets": [],
+          "gates": [
+            {
+              "id": "accepted-work",
+              "check": "nex-work",
+              "when": {
+                "kind": "always"
+              }
+            }
+          ],
+          "disposition": "active",
+          "implementation": null,
+          "evidence": [],
+          "history": []
+        },
+        "retired": false
+      },
+      {
+        "id": "LF2",
+        "type": "goal",
+        "data": {
+          "constraints": [],
+          "requirementRef": null,
+          "outcome": "foliage in source/src/forest/foliage.js",
+          "origin": "user",
+          "version": 1,
+          "sourceRevision": "nex:8fe4934b26255ef70bd8781c5db0737a98dd3523b0e3afc51ff3b4b5d9617592",
+          "targets": [],
+          "gates": [
+            {
+              "id": "accepted-outcome",
+              "check": "nex-outcome",
+              "when": {
+                "kind": "always"
+              }
+            }
+          ],
+          "disposition": "active",
+          "implementation": null,
+          "evidence": [],
+          "history": []
+        },
+        "retired": false
+      },
+      {
+        "id": "work-d44151cb1c0e6b816804f720",
+        "type": "goal",
+        "data": {
+          "constraints": [],
+          "requirementRef": null,
+          "outcome": "Accepted work inspect",
+          "origin": "user",
+          "version": 1,
+          "sourceRevision": "nex:8fe4934b26255ef70bd8781c5db0737a98dd3523b0e3afc51ff3b4b5d9617592",
+          "targets": [],
+          "gates": [
+            {
+              "id": "accepted-work",
+              "check": "nex-work",
+              "when": {
+                "kind": "always"
+              }
+            }
+          ],
+          "disposition": "active",
+          "implementation": null,
+          "evidence": [],
+          "history": []
+        },
+        "retired": false
+      },
+      {
+        "id": "LF3",
+        "type": "goal",
+        "data": {
+          "constraints": [],
+          "requirementRef": null,
+          "outcome": "habitat in source/src/forest/habitat.js",
+          "origin": "user",
+          "version": 1,
+          "sourceRevision": "nex:8fe4934b26255ef70bd8781c5db0737a98dd3523b0e3afc51ff3b4b5d9617592",
+          "targets": [],
+          "gates": [
+            {
+              "id": "accepted-outcome",
+              "check": "nex-outcome",
+              "when": {
+                "kind": "always"
+              }
+            }
+          ],
+          "disposition": "active",
+          "implementation": null,
+          "evidence": [],
+          "history": []
+        },
+        "retired": false
+      },
+      {
+        "id": "work-f0f9232e57a2eec351a1908a",
+        "type": "goal",
+        "data": {
+          "constraints": [],
+          "requirementRef": null,
+          "outcome": "Accepted work inspect",
+          "origin": "user",
+          "version": 1,
+          "sourceRevision": "nex:8fe4934b26255ef70bd8781c5db0737a98dd3523b0e3afc51ff3b4b5d9617592",
+          "targets": [],
+          "gates": [
+            {
+              "id": "accepted-work",
+              "check": "nex-work",
+              "when": {
+                "kind": "always"
+              }
+            }
+          ],
+          "disposition": "active",
+          "implementation": null,
+          "evidence": [],
+          "history": []
+        },
+        "retired": false
+      },
+      {
+        "id": "LF4",
+        "type": "goal",
+        "data": {
+          "constraints": [],
+          "requirementRef": null,
+          "outcome": "surface in source/src/forest/surface.js",
+          "origin": "user",
+          "version": 1,
+          "sourceRevision": "nex:8fe4934b26255ef70bd8781c5db0737a98dd3523b0e3afc51ff3b4b5d9617592",
+          "targets": [],
+          "gates": [
+            {
+              "id": "accepted-outcome",
+              "check": "nex-outcome",
+              "when": {
+                "kind": "always"
+              }
+            }
+          ],
+          "disposition": "active",
+          "implementation": null,
+          "evidence": [],
+          "history": []
+        },
+        "retired": false
+      },
+      {
+        "id": "work-5a6f352f74540b3a01ec2efa",
+        "type": "goal",
+        "data": {
+          "constraints": [],
+          "requirementRef": null,
+          "outcome": "Accepted work inspect",
+          "origin": "user",
+          "version": 1,
+          "sourceRevision": "nex:8fe4934b26255ef70bd8781c5db0737a98dd3523b0e3afc51ff3b4b5d9617592",
+          "targets": [],
+          "gates": [
+            {
+              "id": "accepted-work",
+              "check": "nex-work",
+              "when": {
+                "kind": "always"
+              }
+            }
+          ],
+          "disposition": "active",
+          "implementation": null,
+          "evidence": [],
+          "history": []
+        },
+        "retired": false
+      },
+      {
+        "id": "LF5",
+        "type": "goal",
+        "data": {
+          "constraints": [],
+          "requirementRef": null,
+          "outcome": "visibility in source/src/forest/visibility.js",
+          "origin": "user",
+          "version": 1,
+          "sourceRevision": "nex:8fe4934b26255ef70bd8781c5db0737a98dd3523b0e3afc51ff3b4b5d9617592",
+          "targets": [],
+          "gates": [
+            {
+              "id": "accepted-outcome",
+              "check": "nex-outcome",
+              "when": {
+                "kind": "always"
+              }
+            }
+          ],
+          "disposition": "active",
+          "implementation": null,
+          "evidence": [],
+          "history": []
+        },
+        "retired": false
+      },
+      {
+        "id": "work-1e3e62117c09d44ef34f3b4a",
+        "type": "goal",
+        "data": {
+          "constraints": [],
+          "requirementRef": null,
+          "outcome": "Accepted work inspect",
+          "origin": "user",
+          "version": 1,
+          "sourceRevision": "nex:8fe4934b26255ef70bd8781c5db0737a98dd3523b0e3afc51ff3b4b5d9617592",
+          "targets": [],
+          "gates": [
+            {
+              "id": "accepted-work",
+              "check": "nex-work",
+              "when": {
+                "kind": "always"
+              }
+            }
+          ],
+          "disposition": "active",
+          "implementation": null,
+          "evidence": [],
+          "history": []
+        },
+        "retired": false
+      },
+      {
+        "id": "LF",
+        "type": "goal",
+        "data": {
+          "constraints": [],
+          "requirementRef": null,
+          "outcome": "Keep routes playable in a reproducible streamed forest",
+          "origin": "user",
+          "version": 1,
+          "sourceRevision": "nex:8fe4934b26255ef70bd8781c5db0737a98dd3523b0e3afc51ff3b4b5d9617592",
+          "targets": [],
+          "gates": [
+            {
+              "id": "accepted-outcome",
+              "check": "nex-outcome",
+              "when": {
+                "kind": "always"
+              }
+            }
+          ],
+          "disposition": "active",
+          "implementation": null,
+          "evidence": [],
+          "history": []
+        },
+        "retired": false
+      }
+    ],
+    "edges": [
+      {
+        "id": "LF1:requires:work-42a7faea354051daa0a1e7ec",
+        "type": "requires",
+        "from": "LF1",
+        "to": "work-42a7faea354051daa0a1e7ec"
+      },
+      {
+        "id": "LF2:requires:work-5607eb27e1ada1a2d5bdc7ae",
+        "type": "requires",
+        "from": "LF2",
+        "to": "work-5607eb27e1ada1a2d5bdc7ae"
+      },
+      {
+        "id": "LF3:requires:work-d44151cb1c0e6b816804f720",
+        "type": "requires",
+        "from": "LF3",
+        "to": "work-d44151cb1c0e6b816804f720"
+      },
+      {
+        "id": "LF4:requires:work-f0f9232e57a2eec351a1908a",
+        "type": "requires",
+        "from": "LF4",
+        "to": "work-f0f9232e57a2eec351a1908a"
+      },
+      {
+        "id": "LF5:requires:work-5a6f352f74540b3a01ec2efa",
+        "type": "requires",
+        "from": "LF5",
+        "to": "work-5a6f352f74540b3a01ec2efa"
+      },
+      {
+        "id": "work-1e3e62117c09d44ef34f3b4a:requires:LF1",
+        "type": "requires",
+        "from": "work-1e3e62117c09d44ef34f3b4a",
+        "to": "LF1"
+      },
+      {
+        "id": "work-1e3e62117c09d44ef34f3b4a:requires:LF2",
+        "type": "requires",
+        "from": "work-1e3e62117c09d44ef34f3b4a",
+        "to": "LF2"
+      },
+      {
+        "id": "work-1e3e62117c09d44ef34f3b4a:requires:LF3",
+        "type": "requires",
+        "from": "work-1e3e62117c09d44ef34f3b4a",
+        "to": "LF3"
+      },
+      {
+        "id": "work-1e3e62117c09d44ef34f3b4a:requires:LF4",
+        "type": "requires",
+        "from": "work-1e3e62117c09d44ef34f3b4a",
+        "to": "LF4"
+      },
+      {
+        "id": "work-1e3e62117c09d44ef34f3b4a:requires:LF5",
+        "type": "requires",
+        "from": "work-1e3e62117c09d44ef34f3b4a",
+        "to": "LF5"
+      },
+      {
+        "id": "LF:requires:work-1e3e62117c09d44ef34f3b4a",
+        "type": "requires",
+        "from": "LF",
+        "to": "work-1e3e62117c09d44ef34f3b4a"
+      }
+    ],
+    "operations": [
+      {
+        "operationId": "nex:7a213d34a4b505d705ace6c2462623637050016e1163b1342b3c98f4d6782beb",
+        "requestHash": "sha256:d483161dc012053da5f7a76ce222188148f5a09c80ba62e49ed63b2fd4b69cd9",
+        "revision": 1,
+        "commandHash": "sha256:af2f3f35a745aed98d26f60a3eb18ea846868c33dc9b0000e525d88f0d03bf4c"
+      },
+      {
+        "operationId": "nex:6f8263fc0877258e03e397a4e5f42b2178ee06025ff1b70f963934631f2f819b",
+        "requestHash": "sha256:37e5df2d7c358636fa79b6eeba0f399731b41aaaea73e261b27715dd0fe39d27",
+        "revision": 2,
+        "commandHash": "sha256:65c3a83bb60fa17ec1d06be7de4272a2be8ca4ec3ab457f2bc2e08337991df4e"
+      },
+      {
+        "operationId": "nex:b3f252a189e237f2eb164989f05628972215d6b9c6468f96cd325bc4dcf9aa64",
+        "requestHash": "sha256:df2bc80ffa696f1f0842587e87dd69361fb3b47337cce4ca61ea2fa7cfce3d14",
+        "revision": 3,
+        "commandHash": "sha256:dea4c4e1eaebed383b42b0d330320228e72eca9b630976fefdb819c70d2fdcd4"
+      },
+      {
+        "operationId": "nex:6057a092271a40a85003121e7d03bfc87a2c3003284e8f4be96e140e5ddce25b",
+        "requestHash": "sha256:887adcd7b21ce5bbf5799906f706b9877d13ea94bbf8536fcce200c62744e38e",
+        "revision": 4,
+        "commandHash": "sha256:843f897b17be8481a3403d5bd0335ccdd2613425a6e41b25dbe1c2cbe226c5fe"
+      },
+      {
+        "operationId": "nex:b1c9371e86a9ce32204fc58b6fcf33119c5b185cf242c6b174f77c4216d01d1d",
+        "requestHash": "sha256:a436510a556122da603e04060b5db51489beeef9b4df60b287cc8a2bb1668a54",
+        "revision": 5,
+        "commandHash": "sha256:50fdb1eec5b532dcc5c8781730111142e25cacc83d084b3c797c8a4389b483f8"
+      },
+      {
+        "operationId": "nex:f9c94ddf68202b56fdc0375d8be1054b13fed77d7d1af47377c6da89722125c3",
+        "requestHash": "sha256:488f80105b6c648a60cb49d26a7390e12bed45341f1b24005c22e4d0404422c3",
+        "revision": 6,
+        "commandHash": "sha256:2d40e820afbc4701be18347bfbb95d17a813515816244140065854395406bf4c"
+      },
+      {
+        "operationId": "nex:3c2523222225c7f54a9a921b5e82089559c274a2716c7a27df4987954ee8238a",
+        "requestHash": "sha256:1bee04dee4805937043b1c9f4946c0b7149e908da3f00e3999dbb40583564cf1",
+        "revision": 7,
+        "commandHash": "sha256:524cb137c1610fa12d496a997a52f1cb07cfb7ab72bd1330dffc1309374b42fd"
+      },
+      {
+        "operationId": "nex:5d829e7fd57076e00770cde3a64ffb2e219625f89d039fb222fd96ec5ae90667",
+        "requestHash": "sha256:14dce98c70a58240cf63b87e0f3b35fc337b387e6374c2900f5c3584d8094364",
+        "revision": 8,
+        "commandHash": "sha256:b8387b38061ae536a8578db4e632aabdb244a74d44a72630c4640bbc30b61177"
+      },
+      {
+        "operationId": "nex:fd665fb054741f3074f7c236d19906ff2c5d99f654da0fe90a2d37540edb9195",
+        "requestHash": "sha256:54fad58a05ff79b36d40de685e11aa3394f3139ca9eadce7a9bbc8064b293719",
+        "revision": 9,
+        "commandHash": "sha256:93b6c363b1737f4649f89f238e58e66459c66653eb1c6cfe41648cedc7c8cb66"
+      },
+      {
+        "operationId": "nex:1d4b5aa04e1f55e214c6e74f0feb30dcb3e6103bb70f49331ffb919e63101789",
+        "requestHash": "sha256:1e9dd11cdfcfc850b507c3dace983958fc8e0b68424bdaee26a6735324a5b3b0",
+        "revision": 10,
+        "commandHash": "sha256:b1524da91e422ad42570df04d2cea2ce2cfc3035540544227a649938186c33dd"
+      },
+      {
+        "operationId": "nex:1d616fa16d65c4eab6d87274d147ae9da3b47e61d7f2ca60d38199a96f5e6cbf",
+        "requestHash": "sha256:dfaa82e68311afdfc54e3e870485b9d903126873baa0154553593945c09bcdbd",
+        "revision": 11,
+        "commandHash": "sha256:050214d6bae55ae9276f1df61b0eb9d2c73f23a28725324eaec9048dafbd5ee5"
+      },
+      {
+        "operationId": "nex:93b9c6fdbd2d814f45d37ab608378892458362e45455abcaa529d3766e0e6241",
+        "requestHash": "sha256:01f4f29b470cee1d151f83d2deb6e9eadc49878f8c123ab57a7b5ab8025e532f",
+        "revision": 12,
+        "commandHash": "sha256:9f360ded927fd662a4b26ad1180d4ab0a0c8f22634d0f51fce6062ece03ee434"
+      }
+    ]
+  }
+}

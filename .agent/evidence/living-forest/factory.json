@@ -1,0 +1,85 @@
+{
+  "results": [
+    {
+      "mode": "cells",
+      "profile": "perch",
+      "seed": 73,
+      "trees": 46515,
+      "deterministicHash": "2c0fd762f4b32075b9abf98148243c03fe670de643038dffd2ca962d7c944b17"
+    },
+    {
+      "mode": "mesh",
+      "profile": "hero",
+      "seed": 73,
+      "triangles": 48968,
+      "deterministicHash": "5e7e86d3883fb983cafec7867da122a25472a138530acb55182360dbe34ffe31"
+    },
+    {
+      "mode": "mesh",
+      "profile": "variant",
+      "seed": 701,
+      "triangles": 1538,
+      "deterministicHash": "6b057537c9531e76b103d1a86031013b10b6eb4dfe422d49da3a240d40ec8f60"
+    },
+    {
+      "mode": "mesh",
+      "profile": "variant",
+      "seed": 838,
+      "triangles": 1538,
+      "deterministicHash": "5aac62c7478f705f306feb63df979e0b5f00c507800c3ce3a580b7441e84c18b"
+    },
+    {
+      "mode": "mesh",
+      "profile": "variant",
+      "seed": 975,
+      "triangles": 1538,
+      "deterministicHash": "af369cc1cf08206ceb6979a632c6cd2b7a1bc5ab4fa374e424c1348edcebd09e"
+    },
+    {
+      "mode": "mesh",
+      "profile": "variant",
+      "seed": 1112,
+      "triangles": 1538,
+      "deterministicHash": "d4fcfe37aafba8bfaff919c90ea254324f73d64cc5aef3cc387df4a51be726f8"
+    },
+    {
+      "mode": "mesh",
+      "profile": "variant",
+      "seed": 1249,
+      "triangles": 1538,
+      "deterministicHash": "bbf3f8afc3e5846595643445c3a9e7b851473bdd49aaa74f680ea3ff519a929f"
+    },
+    {
+      "mode": "mesh",
+      "profile": "variant",
+      "seed": 1386,
+      "triangles": 1538,
+      "deterministicHash": "0ab552175d8262e65a0e0c90d130879f5615900d982d700ca5cf817fd07ae87b"
+    },
+    {
+      "mode": "mesh",
+      "profile": "variant",
+      "seed": 1523,
+      "triangles": 1538,
+      "deterministicHash": "302b99ede5a1586d3c8ec0f69b25e4391d02cd83c6d901e715cf8174ebd5cd00"
+    },
+    {
+      "mode": "mesh",
+      "profile": "variant",
+      "seed": 1660,
+      "triangles": 1538,
+      "deterministicHash": "d1035521fd9d625fff447ddce7fc9017a6b598869bbfffc8b69bcf526dd8cd9b"
+    }
+  ],
+  "snapshot": {
+    "schemaVersion": "nexus.procedural-kit.runtime-state.v1",
+    "generationCount": 20,
+    "lastGeneration": {
+      "generator": "atc.tree",
+      "mode": "mesh",
+      "profile": "variant",
+      "seed": 1660,
+      "deterministicHash": "d1035521fd9d625fff447ddce7fc9017a6b598869bbfffc8b69bcf526dd8cd9b"
+    }
+  }
+}

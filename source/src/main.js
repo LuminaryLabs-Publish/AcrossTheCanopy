@@ -1,3 +1,4 @@
+import {createLivingForest} from './providers/living-forest.js';
 import './style.css';
 import { createAcrossTheCanopyRuntime } from './game/nexus-runtime.js';
 import { createGameSession, FIXED_DELTA } from './game/game-session.js';
@@ -24,7 +25,12 @@ async function bootstrap() {
     surface,
     graphicsLanguage: { ...renderLimits, selection: { provider: workerProvider, reservationBytes: 416 * 1024 ** 2 } }
   });
-  const provider = createNexusGLProvider({ graphics: runtime.graphicsLanguage, canvas, ...surface, onError: (error) => console.error('NexusGL frame failed.', error) });
+  let provider;
+  if (new URLSearchParams(location.search).get('renderer') !== 'wasm') {
+    try { provider = createLivingForest(canvas,runtime.graphicsLanguage); }
+    catch (error) { console.warn('Forest initialization failed',error); }
+  }
+  provider ??= createNexusGLProvider({ graphics: runtime.graphicsLanguage, canvas, ...surface, onError: (error) => console.error('NexusGL frame failed.', error) });
   let session = null;
   const capture = captureEnabled ? createCaptureDirector({
     dispatch: (action) => session.dispatch(action),
@@ -79,12 +85,16 @@ async function bootstrap() {
     if (event.persisted) location.reload();
   });
 
+  const getRenderDiagnostics = () => provider.capabilities?.backend === 'webgl2'
+    ? { backend: 'webgl2', status: 'ready', ...provider.getSnapshot() }
+    : workerProvider.getDiagnostics();
+
   globalThis.__ACROSS_THE_CANOPY__ = Object.freeze({
     getSnapshot: session.getSnapshot,
-    getRenderDiagnostics: workerProvider.getDiagnostics,
+    getRenderDiagnostics,
     getMovementDiagnostics: () => { const state=runtime.engine.n.actionLocomotion.getState(); return {sequence:state.sequence,operationReceipts:Object.keys(state.operationReceipts??{}).length,serializedBytes:new TextEncoder().encode(JSON.stringify(state)).length}; },
     getDisplayedView: () => { const p=provider.getPickContext().packet; return p ? { camera: structuredClone(p.camera), revision: p.revision } : null; },
-    getPerformanceSnapshot: () => ({ provider: provider.getSnapshot(), execution: workerProvider.getDiagnostics() }),
+    getPerformanceSnapshot: () => ({ provider: provider.getSnapshot(), execution: getRenderDiagnostics() }),
     captureFrame: provider.getCompletedFrame,
     save: session.save,
     load: (...args) => { input?.setFocusId(null); return session.load(...args); },

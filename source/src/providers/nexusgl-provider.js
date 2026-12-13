@@ -24,7 +24,7 @@ function transform(position = [0,0,0], rotation = [0,0,0,1], scale = [1,1,1]) {
   ];
 }
 
-function cameraBasis(camera) {
+export function cameraBasis(camera) {
   const yaw = finite(camera.yaw), pitch = finite(camera.pitch);
   const cp = Math.cos(pitch);
   const forward = [-Math.sin(yaw)*cp, Math.sin(pitch), -Math.cos(yaw)*cp];
@@ -33,7 +33,7 @@ function cameraBasis(camera) {
   return { forward, right, up };
 }
 
-function viewProjection(camera, width, height) {
+export function viewProjection(camera, width, height) {
   const { position } = camera, { forward, right, up } = cameraBasis(camera);
   const near = Math.max(.04, finite(camera.near, .08)), far = Math.max(near + 1, finite(camera.far, 700));
   const aspect = width / height, f = 1 / Math.tan(finite(camera.fov, 78) * Math.PI / 360);
@@ -339,7 +339,7 @@ export function avatarParts(avatar) {
   });
 }
 
-function uiTexture(packet, width=640, height=360, fps=0) {
+export function uiTexture(packet, width=640, height=360, fps=0) {
   const mapped=(packet.ui??[]).map((sourceNode)=>{
     const node=sourceNode.id==='hud-stats'&&sourceNode.kind==='text'
       ? {...sourceNode,text:`${(packet.treeCount??packet.trees?.length??0).toLocaleString()} TREES  /  ${fps||'--'} FPS`}

@@ -1,0 +1,424 @@
+import { growWood } from '../forest/wood.js';
+import { tree } from '../game/canopy.js';
+import { assertPresentationPacket } from '../game/presentation-projection.js';
+import {
+  cameraBasis,
+  viewProjection,
+  canopyGeometry,
+  geometryForObject,
+  objectTransform,
+  avatarParts,
+  uiTexture,
+} from './nexusgl-provider.js';
+import { createHabitat } from '../forest/habitat.js';
+import { createVisibility } from '../forest/visibility.js';
+import { generateTree } from '../forest/generator.js';
+import { screen, sky, sprayTexture, horizon, farVertex, farFragment, bakeAtlas } from '../forest/sky.js';
+import { vertex, fragment, setupSurface } from '../forest/surface.js';
+
+function program(gl, vs, fs) {
+  const p = gl.createProgram();
+  for (const [kind, src] of [
+    [gl.VERTEX_SHADER, vs],
+    [gl.FRAGMENT_SHADER, fs],
+  ]) {
+    const s = gl.createShader(kind);
+    gl.shaderSource(s, src);
+    gl.compileShader(s);
+    if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw Error(gl.getShaderInfoLog(s));
+    gl.attachShader(p, s);
+    gl.deleteShader(s);
+  }
+  gl.linkProgram(p);
+  if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw Error(gl.getProgramInfoLog(p));
+  return p;
+}
+
+// Project the original object descriptors, including the animated puzzle and avatar.
+function addProp(out, positions, color, m, material = 7) {
+  const rgb = color
+    .slice(1)
+    .match(/../g)
+    .map((c) => parseInt(c, 16) / 255);
+  const point = (i) =>
+    [0, 1, 2].map((k) =>
+      m
+        ? m[k] * positions[i] + m[k + 4] * positions[i + 1] + m[k + 8] * positions[i + 2] + m[k + 12]
+        : positions[i + k],
+    );
+  for (let i = 0; i < positions.length; i += 9) {
+    const a = point(i),
+      b = point(i + 3),
+      c = point(i + 6);
+    const [x, y, z] = b.map((v, k) => v - a[k]),
+      [u, v, w] = c.map((q, k) => q - a[k]);
+    const n = [y * w - z * v, z * u - x * w, x * v - y * u],
+      l = Math.hypot(...n) || 1;
+    if (Math.abs(n[1]) > 0.95 * l) n[1] = Math.abs(n[1]);
+    for (const p of [a, b, c]) out.push(...p, n[0] / l, n[1] / l, n[2] / l, rgb[0], rgb[1], material, rgb[2]);
+  }
+}
+
+export function createLivingForest(canvas, graphics) {
+  // A separate surface allows an intact WASM fallback on initialization failure.
+  const world = document.createElement('canvas');
+  const gl = world.getContext('webgl2', { alpha: false, antialias: false, preserveDrawingBuffer: true });
+  if (!gl) return null;
+  const surface = program(gl, vertex, fragment),
+    air = program(gl, screen, sky),
+    far = program(gl, farVertex, farFragment);
+  const loc = (p, k) => gl.getUniformLocation(p, k);
+  const meshes = new Map(),
+    habitat = createHabitat(),
+    select = createVisibility();
+  const geometry = new Map();
+  const buffer = (type, data) => {
+    const b = gl.createBuffer();
+    gl.bindBuffer(gl.ARRAY_BUFFER, b);
+    gl.bufferData(gl.ARRAY_BUFFER, data, type);
+    return b;
+  };
+  function upload(key, data) {
+    const vao = gl.createVertexArray();
+    gl.bindVertexArray(vao);
+    const attr = (a, n, stride, offset) => {
+      gl.enableVertexAttribArray(a);
+      gl.vertexAttribPointer(a, n, gl.FLOAT, false, stride * 4, offset * 4);
+    };
+    const vb = buffer(gl.STATIC_DRAW, data);
+    attr(0, 3, 10, 0);
+    attr(1, 3, 10, 3);
+    attr(2, 2, 10, 6);
+    attr(3, 2, 10, 8);
+    const ib = buffer(gl.DYNAMIC_DRAW, new Float32Array([0, 0, 0, 1, 0, 0.5]));
+    attr(4, 4, 6, 0);
+    attr(5, 2, 6, 4);
+    gl.vertexAttribDivisor(4, 1);
+    gl.vertexAttribDivisor(5, 1);
+    const record = { vao, vb, ib, count: data.length / 10 };
+    meshes.set(key, record);
+    return record;
+  }
+  gl.useProgram(surface);
+  const software = /swiftshader|llvmpipe/i.test(
+    gl.getParameter(gl.getExtension('WEBGL_debug_renderer_info')?.UNMASKED_RENDERER_WEBGL ?? gl.RENDERER),
+  );
+  const maps = setupSurface(gl, surface, { textureSize: software ? 512 : 1024 });
+  const spray = gl.createTexture();
+  gl.activeTexture(gl.TEXTURE5);
+  gl.bindTexture(gl.TEXTURE_2D, spray);
+  gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, sprayTexture());
+  gl.generateMipmap(gl.TEXTURE_2D);
+  gl.uniform1i(loc(surface, 'spray'), 5);
+  const template = (variant, lod) => {
+    const t = generateTree(701 + Number(variant) * 137, lod);
+    for (let i = 0; i < t.mesh.length; i += 10) {
+      t.mesh[i] *= 0.29;
+      t.mesh[i + 2] *= 0.29;
+    }
+    return t;
+  };
+  const hero = generateTree(73, 0, tree).mesh;
+  upload('hero', hero);
+  // Omit fine sprays and hidden moss at long range on CPU rasterizers.
+  const broad = growWood(73, 1, {
+    ...tree,
+    wood: [
+      { ...tree.wood[0], path: [[-29, -310, -30, 20], [-17, -76, -26, 11], ...tree.wood[0].path] },
+      ...tree.wood.slice(1),
+    ],
+  }).vertices;
+  for (const leaf of tree.leaves) {
+    for (const [u, v] of [
+      [0, 0],
+      [1, 0],
+      [0, 1],
+      [1, 0],
+      [1, 1],
+      [0, 1],
+    ])
+      broad.push(...leaf.tip, 0, 1, 0, u, v, 5, leaf.scale[0] * 1.75);
+  }
+  upload('broad', new Float32Array(broad));
+  const atlas = bakeAtlas([0, 1, 2, 3].map((i) => generateTree(701 + i * 137, 1)));
+  const texture = gl.createTexture();
+  gl.activeTexture(gl.TEXTURE7);
+  gl.bindTexture(gl.TEXTURE_2D, texture);
+  gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, atlas);
+  gl.generateMipmap(gl.TEXTURE_2D);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
+  gl.useProgram(far);
+  gl.uniform1i(loc(far, 'atlas'), 7);
+  upload(
+    'far',
+    new Float32Array(
+      [
+        [0, 0],
+        [0, 1],
+        [1, 1],
+        [0, 0],
+        [1, 1],
+        [1, 0],
+      ].flatMap((a) => [...a, 0, 0, 1, 0, 0, 0, 0, 0]),
+    ),
+  );
+  for (const b of canopyGeometry()) {
+    if (/^(wood|leaf)-/.test(b.id)) continue;
+    const props = [];
+    addProp(props, b.near, b.color);
+    upload(b.id, new Float32Array(props));
+  }
+  const strip = gl.createTexture();
+  let anchor,
+    bins,
+    bakedPopulation = 0;
+  const hud = canvas.getContext('2d');
+  const maxWidth = Math.min(
+    1920,
+    Math.max(960, Math.ceil((canvas.clientWidth * devicePixelRatio) / 16) * 16),
+  );
+  canvas.width = 1280;
+  canvas.height = 720;
+  world.width = software ? 576 : maxWidth;
+  world.height = (world.width * 9) / 16;
+  world.className = 'forest-layer';
+  canvas.before(world);
+  world.addEventListener('webglcontextlost', () => {
+    const url = new URL(location.href);
+    url.searchParams.set('renderer', 'wasm');
+    location.replace(url);
+  });
+  let pendingWidth = 0,
+    packet = null,
+    stats = null,
+    completed = null,
+    frame = 0,
+    count = 0,
+    fps = 0,
+    last = performance.now(),
+    signature = '',
+    draws = 0,
+    triangles = 0,
+    submitted = 0;
+  function draw(record, instances) {
+    gl.bindVertexArray(record.vao);
+    if (instances) {
+      gl.bindBuffer(gl.ARRAY_BUFFER, record.ib);
+      gl.bufferData(gl.ARRAY_BUFFER, instances, gl.DYNAMIC_DRAW);
+    }
+    gl.drawArraysInstanced(gl.TRIANGLES, 0, record.count, instances ? instances.length / 6 : 1);
+    draws++;
+    triangles += (record.count / 3) * (instances ? instances.length / 6 : 1);
+    if (instances) submitted += instances.length / 6;
+  }
+  function props(next) {
+    const out = [];
+    for (const o of next.objects) {
+      if (
+        !o.visible ||
+        o.id === 'atc:structure/split-trunk' ||
+        (o.id === 'atc:blocker/descent-shutter' && next.story.flags.descent_lock_open)
+      )
+        continue;
+      if (!geometry.has(o.id)) geometry.set(o.id, geometryForObject(o).positions);
+      const role = o.metadata?.colorRole ?? 'structure';
+      const color = role === 'structure' ? '#b78959' : (next.primitiveColors[role] ?? '#a7ad99');
+      addProp(out, geometry.get(o.id), color, objectTransform(o, next.elapsed), role === 'structure' ? 7 : 8);
+    }
+    if (next.avatar?.visible)
+      for (const a of avatarParts(next.avatar)) addProp(out, a.positions, a.color, a.transform);
+    const data = new Float32Array(out);
+    let r = meshes.get('actors');
+    if (!r) r = upload('actors', data);
+    else {
+      gl.bindBuffer(gl.ARRAY_BUFFER, r.vb);
+      gl.bufferData(gl.ARRAY_BUFFER, data, gl.STREAM_DRAW);
+      r.count = data.length / 10;
+    }
+    draw(r);
+  }
+  function render(next) {
+    if (pendingWidth) {
+      world.width = pendingWidth;
+      world.height = (pendingWidth * 9) / 16;
+      pendingWidth = 0;
+    }
+    const start = performance.now(),
+      c = next.camera,
+      aspect = 16 / 9;
+    draws = triangles = submitted = 0;
+    const { forward, right, up } = cameraBasis(c),
+      s = Math.tan((c.fov * Math.PI) / 360);
+    const vp = viewProjection(c, 16, 9);
+    for (let i = 2; i < 16; i += 4) vp[i] = 2 * vp[i] - vp[i + 1];
+    const cells = habitat.update(c.position);
+    if (!anchor || Math.hypot(c.position[0] - anchor[0], c.position[2] - anchor[2]) > 75) {
+      gl.activeTexture(gl.TEXTURE6);
+      gl.bindTexture(gl.TEXTURE_2D, strip);
+      const panorama = horizon(cells, c.position, atlas);
+      bakedPopulation = panorama.population;
+      bins = panorama.bins;
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, panorama);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+      gl.generateMipmap(gl.TEXTURE_2D);
+      anchor = c.position;
+    }
+    const { batches, stats: metrics } = select(cells, { ...c, far: 186 }, aspect);
+    const cards = [];
+    gl.viewport(0, 0, world.width, world.height);
+    gl.clear(gl.DEPTH_BUFFER_BIT);
+    gl.disable(gl.DEPTH_TEST);
+    gl.bindVertexArray(null);
+    gl.useProgram(air);
+    gl.uniform1i(loc(air, 'grove'), 6);
+    gl.uniformMatrix3fv(loc(air, 'basis'), false, [
+      ...right.map((x) => x * s * aspect),
+      ...up.map((x) => x * s),
+      ...forward,
+    ]);
+    gl.drawArrays(gl.TRIANGLES, 0, 3);
+    gl.enable(gl.DEPTH_TEST);
+    function use(p) {
+      gl.useProgram(p);
+      gl.uniformMatrix4fv(loc(p, 'vp'), false, vp);
+      gl.uniform3fv(loc(p, 'eye'), c.position);
+      gl.uniform1f(loc(p, 'time'), next.elapsed);
+    }
+    use(surface);
+    props(next);
+    for (const key of [
+      'walk',
+      'edges',
+      'living-boughs',
+      software && Math.hypot(c.position[0] + 17, c.position[2] + 26) > 42 ? 'broad' : 'hero',
+    ])
+      draw(meshes.get(key));
+    if (next.story.flags.descent_lock_open) draw(meshes.get('locked'));
+    for (const { lod, variant, data } of batches.sort((a, b) => a.lod - b.lod)) {
+      if (lod === 4 || (software && lod === 3)) {
+        for (let i = 0; i < data.length; i += 6) {
+          const d = Math.hypot(data[i] - c.position[0], data[i + 2] - c.position[2]);
+          if (d < 180) cards.push(...data.subarray(i, i + 6));
+        }
+        continue;
+      }
+      const key = lod + '-' + variant;
+      draw(meshes.get(key) ?? upload(key, template(variant, lod).mesh), data);
+    }
+    if (cards.length) {
+      use(far);
+      draw(meshes.get('far'), new Float32Array(cards));
+    }
+    const half = (Math.atan(s * aspect) * 180) / Math.PI;
+    let sectorTrees = 0;
+    for (let i = -Math.floor(half); i < Math.floor(half); i++)
+      sectorTrees += bins[(((Math.round(180 - (c.yaw * 180) / Math.PI) + i) % 360) + 360) % 360];
+    stats = {
+      ...metrics,
+      sectorTrees,
+      submitted,
+      submittedTriangles: triangles,
+      bakedPopulation,
+      software,
+      cardCount: cards.length / 6,
+      drawCount: draws + 1,
+      heroTriangles: meshes.get('hero').count / 3,
+    };
+    count++;
+    if (start - last > 900) {
+      fps = Math.round((count * 1000) / (start - last));
+      count = 0;
+      last = start;
+      if (fps < 27 && world.width > 720) {
+        // Resize before the next draw. Changing width clears the current frame.
+        pendingWidth = Math.max(720, world.width - 320);
+      }
+    }
+    const id = JSON.stringify([
+      next.ui.map((n) => (n.id === 'hud-stats' ? null : n)),
+      fps,
+      metrics.totalTrees,
+    ]);
+    if (signature !== id) {
+      signature = id;
+      const layers = next.ui.map((n) =>
+        n.id === 'hud-slice'
+          ? { ...n, text: 'LIVING FOREST  /  THE UPWARD SIGNAL' }
+          : n.id === 'hud-legend-title'
+            ? { ...n, text: 'MARKER KEY' }
+            : n.id === 'hud-location'
+              ? { ...n, scale: 1 }
+              : n,
+      );
+      const ui = uiTexture({ ...next, ui: layers, treeCount: metrics.totalTrees }, 1280, 720, fps);
+      hud.putImageData(
+        new ImageData(new Uint8ClampedArray(ui.data.buffer), canvas.width, canvas.height),
+        0,
+        0,
+      );
+    }
+    packet = next;
+    completed = {
+      frame: next.revision,
+      presented: true,
+      presentedAt: performance.now(),
+      renderWidth: world.width,
+      renderHeight: world.height,
+      measuredFps: fps,
+      submissionMs: performance.now() - start,
+    };
+  }
+  return {
+    id: 'atc:provider/living-forest',
+    capabilities: { backend: 'webgl2', instancing: true, bitmapUi: true, picking: true },
+    initialize() {},
+    beginFrame(f) {
+      frame = f.frame;
+    },
+    executePass(p) {
+      render(assertPresentationPacket(p.packet));
+    },
+    submitFrame() {},
+    getPickContext: () => ({ packet }),
+    getSnapshot: () => ({
+      forest: stats,
+      frame,
+      completed,
+      measuredFps: fps,
+      lastRenderDurationMs: completed?.submissionMs,
+    }),
+    getCompletedFrame() {
+      const copy = document.createElement('canvas');
+      copy.width = canvas.width;
+      copy.height = canvas.height;
+      const ctx = copy.getContext('2d');
+      ctx.drawImage(world, 0, 0, copy.width, copy.height);
+      ctx.drawImage(canvas, 0, 0);
+      return {
+        width: copy.width,
+        height: copy.height,
+        pixels: ctx.getImageData(0, 0, copy.width, copy.height).data,
+      };
+    },
+    reset() {
+      packet = completed = null;
+      signature = '';
+    },
+    resizeSurface() {},
+    dispose() {
+      maps();
+      gl.deleteTexture(spray);
+      gl.deleteTexture(texture);
+      gl.deleteTexture(strip);
+      for (const { vao, ib, vb } of meshes.values()) {
+        gl.deleteBuffer(ib);
+        gl.deleteBuffer(vb);
+        gl.deleteVertexArray(vao);
+      }
+      for (const p of [surface, far, air]) gl.deleteProgram(p);
+      world.remove();
+      return graphics.dispose();
+    },
+  };
+}

@@ -8,7 +8,7 @@ The authored route follows this sequence.
 
 `Starter Perch → Branch & Trunk Route → Hanging Rows → Low Market → Old Descent Station → changed return`
 
-The surrounding 2,300-tree procedural forest remains an atmosphere and streaming stress test. Authored objects use stable IDs and a color language so final assets can replace primitives without changing their gameplay roles.
+The [Living Forest](docs/LIVING_FOREST.md) streams a larger WebGL2 forest around the route. The 2,300-tree stress scene remains available with `?renderer=wasm`. Authored objects use stable IDs and a color language so final assets can replace primitives without changing their gameplay roles.
 
 ## Play
 
@@ -39,7 +39,7 @@ npm run verify:wasm
 npm run snapshot
 ```
 
-The editable Vite application lives in `source/`. NexusEngine's Graphics Language Kit loads NexusGL WASM and presents its RGBA framebuffer through the browser canvas. The game adapter owns packet-to-resource conversion and stable-ID picking; Three.js is not a runtime dependency. See [NexusGL rendering](docs/NEXUSGL_RENDERING.md) for supported mappings, measured limits and known visual gaps.
+The editable Vite application lives in `source/`. In fallback mode, NexusEngine's Graphics Language Kit loads NexusGL WASM and presents its RGBA framebuffer through the browser canvas. The game adapter owns packet-to-resource conversion and stable-ID picking; Three.js is not a runtime dependency. See [NexusGL rendering](docs/NEXUSGL_RENDERING.md) for supported mappings, measured limits and known visual gaps.
 
 The repository root contains a generated build snapshot. GitHub Pages normally runs tests, rebuilds `source/`, and deploys `source/dist`; Actions are currently disabled for this migration, so a push will not publish the site. See `docs/GREYBOX_VERTICAL_SLICE.md` for the authored contract and `docs/NEXUS_COMPOSITION_LEDGER.md` for ownership history.
 

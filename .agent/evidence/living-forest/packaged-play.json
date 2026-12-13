@@ -1,0 +1,235 @@
+{
+  "url": "http://127.0.0.1:8782/AcrossTheCanopy/",
+  "initial": {
+    "story": "intro",
+    "player": {
+      "position": [
+        0,
+        86,
+        56
+      ]
+    },
+    "camera": "third-person",
+    "frame": 21,
+    "stats": {
+      "totalTrees": 46515,
+      "visibleTrees": 807,
+      "visibleCells": 33,
+      "culledCells": 328,
+      "triangles": 14318,
+      "triangleLimit": 120000,
+      "budgetDowngrades": 0,
+      "lodCounts": [
+        0,
+        2,
+        18,
+        36,
+        751
+      ],
+      "sectorTrees": 10172,
+      "submitted": 73,
+      "submittedTriangles": 13802,
+      "bakedPopulation": 34651,
+      "software": true,
+      "cardCount": 53,
+      "drawCount": 14,
+      "heroTriangles": 48968
+    },
+    "render": {
+      "frame": 21,
+      "presented": true,
+      "presentedAt": 6529,
+      "renderWidth": 576,
+      "renderHeight": 324,
+      "measuredFps": 0,
+      "submissionMs": 4
+    }
+  },
+  "entry": {
+    "story": "dialogue",
+    "player": {
+      "position": [
+        0,
+        86,
+        56
+      ]
+    },
+    "camera": "third-person",
+    "frame": 73,
+    "stats": {
+      "totalTrees": 46515,
+      "visibleTrees": 807,
+      "visibleCells": 33,
+      "culledCells": 328,
+      "triangles": 14318,
+      "triangleLimit": 120000,
+      "budgetDowngrades": 0,
+      "lodCounts": [
+        0,
+        2,
+        18,
+        36,
+        751
+      ],
+      "sectorTrees": 10172,
+      "submitted": 73,
+      "submittedTriangles": 13802,
+      "bakedPopulation": 34651,
+      "software": true,
+      "cardCount": 53,
+      "drawCount": 14,
+      "heroTriangles": 48968
+    },
+    "render": {
+      "frame": 73,
+      "presented": true,
+      "presentedAt": 7379.800000000745,
+      "renderWidth": 576,
+      "renderHeight": 324,
+      "measuredFps": 37,
+      "submissionMs": 3.400000002235174
+    }
+  },
+  "switched": {
+    "story": "movement",
+    "player": {
+      "position": [
+        0,
+        86,
+        56
+      ]
+    },
+    "camera": "first-person",
+    "frame": 128,
+    "stats": {
+      "totalTrees": 46515,
+      "visibleTrees": 820,
+      "visibleCells": 34,
+      "culledCells": 327,
+      "triangles": 14236,
+      "triangleLimit": 120000,
+      "budgetDowngrades": 0,
+      "lodCounts": [
+        0,
+        2,
+        18,
+        34,
+        766
+      ],
+      "sectorTrees": 10172,
+      "submitted": 69,
+      "submittedTriangles": 13710,
+      "bakedPopulation": 34651,
+      "software": true,
+      "cardCount": 49,
+      "drawCount": 14,
+      "heroTriangles": 48968
+    },
+    "render": {
+      "frame": 128,
+      "presented": true,
+      "presentedAt": 8319.199999999255,
+      "renderWidth": 576,
+      "renderHeight": 324,
+      "measuredFps": 19,
+      "submissionMs": 4.300000000745058
+    }
+  },
+  "move": {
+    "story": "movement",
+    "player": {
+      "position": [
+        1.3005498929672397,
+        86,
+        48.852924883484455
+      ]
+    },
+    "camera": "first-person",
+    "frame": 192,
+    "stats": {
+      "totalTrees": 46515,
+      "visibleTrees": 837,
+      "visibleCells": 36,
+      "culledCells": 325,
+      "triangles": 13268,
+      "triangleLimit": 120000,
+      "budgetDowngrades": 0,
+      "lodCounts": [
+        0,
+        2,
+        15,
+        32,
+        788
+      ],
+      "sectorTrees": 10172,
+      "submitted": 65,
+      "submittedTriangles": 13066,
+      "bakedPopulation": 34651,
+      "software": true,
+      "cardCount": 48,
+      "drawCount": 14,
+      "heroTriangles": 48968
+    },
+    "render": {
+      "frame": 192,
+      "presented": true,
+      "presentedAt": 9388.099999997765,
+      "renderWidth": 576,
+      "renderHeight": 324,
+      "measuredFps": 14,
+      "submissionMs": 5.399999998509884
+    }
+  },
+  "restored": {
+    "story": "movement",
+    "player": {
+      "position": [
+        1.3005498929672397,
+        86,
+        48.852924883484455
+      ]
+    },
+    "camera": "first-person",
+    "frame": 132,
+    "stats": {
+      "totalTrees": 46515,
+      "visibleTrees": 837,
+      "visibleCells": 36,
+      "culledCells": 325,
+      "triangles": 13268,
+      "triangleLimit": 120000,
+      "budgetDowngrades": 0,
+      "lodCounts": [
+        0,
+        2,
+        15,
+        32,
+        788
+      ],
+      "sectorTrees": 10172,
+      "submitted": 65,
+      "submittedTriangles": 13066,
+      "bakedPopulation": 34651,
+      "software": true,
+      "cardCount": 48,
+      "drawCount": 14,
+      "heroTriangles": 48968
+    },
+    "render": {
+      "frame": 132,
+      "presented": true,
+      "presentedAt": 12724.699999999255,
+      "renderWidth": 576,
+      "renderHeight": 324,
+      "measuredFps": 33,
+      "submissionMs": 1.699999999254942
+    }
+  },
+  "frames": [
+    1280,
+    720,
+    3686400,
+    0
+  ],
+  "errors": []
+}
