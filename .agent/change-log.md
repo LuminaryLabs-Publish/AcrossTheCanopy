@@ -119,3 +119,9 @@
 - Final pushed commit: record exact SHA in Upkeep after live Audit 3.
 
 Delivery readback: implementation `c7be124d1364f83ca1351a212aef0feb7f2fa567` matched all 138 remote tracked blobs. Actions remain disabled, with no new run or deployment. Final comparison and movement evidence is recorded; frame-time consistency remains OPEN.
+
+## 2026-12-13 · Shared Engine candidate
+
+- Pinned 2f262169 and rebuilt the root snapshot. All 42 tests and the 300-second answer_signal replay passed. See .agent/evidence/one-tree/candidate-replay.json. Preserve the earlier run separately.
+- Compared one 640×360 frame per simulated second against deba9d99 with the FPS label fixed to "--" on both sides in temporary copies. All 300 pixel SHA-256 hashes matched. The digest of the lines "second hash locationId" including LF was 2b833e4ef97cb7af0a989d0566222e05cfa9606f83090fbb8eb656d0870a56b3.
+- Performance remains unqualified. Shared sandbox timing includes concurrent work. The browser comparison uses the earlier visibility checkpoint. The generated guide and catalog refresh changed the package identity.
