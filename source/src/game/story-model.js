@@ -283,7 +283,7 @@ export function applyStoryAction(current, action = {}) {
     case 'begin':
       if (state.mode !== 'intro') return unavailable(state, 'The story has already begun.');
       return openDialogue(state, 'opening', {
-        flags: withFlag(state, 'tutorial_movement_complete'),
+        focusId: null, flags: withFlag(state, 'tutorial_movement_complete'),
         objective: 'Inspect the orange echo spindle'
       }, null, 'begin');
     case 'focus': {
@@ -344,6 +344,8 @@ export function applyStoryAction(current, action = {}) {
     case 'navigation-progress':
       if (!state.navigation) return unavailable(state, 'No click route is active.');
       return { state: revise(state, { navigation: { ...state.navigation, segment: action.segment, progress: action.progress } }, 'navigation-progress'), effects: [], accepted: true };
+    case 'path-blocked':
+      return {state:revise(state,{mode:'movement',navigation:null,feedback:'No clear walking path. Try a nearer landing.'},'path-blocked'),effects:[],accepted:true};
     case 'navigation-complete':
       return { state: revise(state, { mode: 'movement', navigation: null, feedback: 'Destination reached.' }, 'navigation-complete'), effects: [{ type: 'navigation-complete', targetId: state.navigation?.targetId }], accepted: true };
     case 'recover':

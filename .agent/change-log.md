@@ -1,5 +1,11 @@
 # Maintainer change log
 
+## 2026-12-13 · One tree
+
+- Pinned the authorized NexusEngine 0.0.5 candidate cb61b578, rebuilt the generated snapshot and removed the local provider copy.
+- Connected prepared tree data, swept movement, picking, sky and depth layers. See [scope and limitations](../docs/ONE_TREE.md).
+- 41 game tests passed. The 300-second WASM replay completed answer_signal. Performance remains open. No deployment or hosted workflow changes.
+
 ## 2026-11-05 — Game-goal intake and Engine compatibility check
 
 - Recorded the current chat's Across the Canopy goals in `.agent/goal.md`: player-visible giant trees, a layered canopy, at least 1024-pixel real render width as the initial resolution interpretation, more meaningful interactions, third-person play and eventual full-game quality. These are open outcomes, not delivered features.

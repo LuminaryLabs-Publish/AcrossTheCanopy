@@ -1,3 +1,5 @@
+import {multiRaycast} from 'nexusengine/domains/physics/queries';
+import {surfaces,obstacles} from '../game/canopy.js';
 import { geometryForObject, objectTransform } from '../providers/nexusgl-provider.js';
 
 const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
@@ -40,6 +42,15 @@ export function createNexusGLPickAdapter({ getPacket }) {
       for (let index = 0; index < positions.length; index += 9) {
         const distance = intersect(camera.position, direction, vertex(index), vertex(index + 3), vertex(index + 6));
         if (distance !== null && (!nearest || distance < nearest.distance)) nearest = { object, distance };
+      }
+    }
+    if(packet.objects.some(o=>o.id==='atc:structure/starter-perch')){
+      const candidates=surfaces.filter(s=>!s.locked||packet.story?.flags?.descent_lock_open);
+      const hit=multiRaycast([...candidates,...obstacles],{origin:camera.position,direction,maxDistance:camera.far??700,surface:true})
+        .find(h=>!h.initialContact);
+      if(hit&&(!nearest||hit.distance+.12<nearest.distance)){
+        if(hit.normal[1]<.75||!candidates.some(s=>s.id===hit.id))return null;
+        return {objectId:'atc:walk/'+hit.id,point:hit.point,distance:hit.distance};
       }
     }
     if (!nearest) return null;

@@ -1,7 +1,6 @@
 import { createAcrossTheCanopyRuntime } from '../source/src/game/nexus-runtime.js';
 import { createGameSession } from '../source/src/game/game-session.js';
 import { createCaptureDirector } from '../source/src/game/capture-director.js';
-import { createNexusGLProvider as createExecutionProvider } from '../source/src/providers/cached-execution-provider.js';
 import { createNexusGLProvider } from '../source/src/providers/nexusgl-provider.js';
 
 export async function setup({ options = {} } = {}) {
@@ -11,7 +10,7 @@ export async function setup({ options = {} } = {}) {
   const runtime = createAcrossTheCanopyRuntime({
     treeCount: 2300,
     surface: { surfaceId: 'atc:surface/capture', width, height, pixelRatio: 1 },
-    graphicsLanguage: {...renderLimits,selection:{provider:createExecutionProvider(renderLimits),reservationBytes:416*1024**2}}
+    graphicsLanguage: {...renderLimits}
   });
   const provider = createNexusGLProvider({ graphics: runtime.graphicsLanguage, width, height });
   let session = null;

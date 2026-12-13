@@ -2,7 +2,9 @@
 
 Across the Canopy is a third-person (with optional first-person), point-and-click 3D story adventure set in a forest with no visible ground. This repository contains the playable greybox vertical slice **The Upward Signal**.
 
-The authored route is:
+See [the traversable tree and validation notes](docs/ONE_TREE.md) for the 82 m specimen, lower switchback, return climb and rendering limits.
+
+The authored route follows this sequence.
 
 `Starter Perch → Branch & Trunk Route → Hanging Rows → Low Market → Old Descent Station → changed return`
 
@@ -51,4 +53,4 @@ The [historical migration evidence](.agent/evidence/README.md) records the origi
 
 ## Movement and rendering performance
 
-The browser now executes NexusGL in a worker, reuses geometry work and submits a bounded cell/LOD view of the deterministic forest. Third-person movement adds a visible animated avatar and a following camera with authored-solid obstruction handling. Rendering remains a low-resolution CPU greybox; these changes do not certify AAA visual quality or Quest performance. See [the implementation and reproduction guide](docs/PERFORMANCE_AND_THIRD_PERSON.md) and [current measured evidence](.agent/evidence/performance-third-person/README.md).
+The browser now executes NexusGL in a worker, reuses geometry work and submits a bounded cell/LOD view of the deterministic forest. Third-person movement adds a visible animated avatar and a following camera with authored-solid obstruction handling. Rendering remains a CPU greybox at 1024×576 internal desktop resolution; these changes do not certify AAA visual quality or Quest performance. See [the implementation and reproduction guide](docs/PERFORMANCE_AND_THIRD_PERSON.md) and [current measured evidence](.agent/evidence/performance-third-person/README.md).

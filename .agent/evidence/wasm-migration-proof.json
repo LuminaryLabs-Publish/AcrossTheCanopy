@@ -1,9 +1,9 @@
 {
   "schema": "atc.wasm-migration-proof/1",
-  "observedAt": "2026-10-23T08:00:19.159Z",
-  "node": "v25.8.1",
+  "observedAt": "2026-12-13T08:59:16.775Z",
+  "node": "v24.24.0",
   "simulatedSeconds": 300,
-  "wallSeconds": 14.300673709,
+  "wallSeconds": 39.100869225,
   "story": {
     "schema": "atc.greybox.v1",
     "revision": 86,
@@ -191,8 +191,8 @@
   "finalProvider": {
     "forest": {
       "totalTrees": 2300,
-      "visibleTrees": 1892,
-      "visibleCells": 28,
+      "visibleTrees": 2104,
+      "visibleCells": 32,
       "totalCells": 38
     },
     "version": "0.1.0",
@@ -208,20 +208,20 @@
       "renderWidth": 320,
       "renderHeight": 180,
       "quality": "native",
-      "renderDurationMs": 23.176958000000013,
-      "presentationIntervalMs": 28.031957999999577,
-      "measuredFps": 34
+      "renderDurationMs": 39.49423999999999,
+      "presentationIntervalMs": 45.92492200000197,
+      "measuredFps": 19
     },
     "lastError": null,
-    "resourceCount": 85,
-    "lastRenderDurationMs": 23.176958000000013,
-    "measuredFps": 34
+    "resourceCount": 160,
+    "lastRenderDurationMs": 39.49423999999999,
+    "measuredFps": 19
   },
   "disposed": {
     "forest": {
       "totalTrees": 2300,
-      "visibleTrees": 1892,
-      "visibleCells": 28,
+      "visibleTrees": 2104,
+      "visibleCells": 32,
       "totalCells": 38
     },
     "version": "0.1.0",
@@ -231,8 +231,8 @@
     "completed": null,
     "lastError": null,
     "resourceCount": 0,
-    "lastRenderDurationMs": 23.176958000000013,
-    "measuredFps": 34
+    "lastRenderDurationMs": 39.49423999999999,
+    "measuredFps": 19
   },
   "budgetRecovery": {
     "rejected": true,
@@ -248,19 +248,19 @@
     "height": 360,
     "worldWidth": 320,
     "worldHeight": 180,
-    "sha256": "dbf0548f5bbf17451b1a72b4cf216f8c3d0b976a8a7edf29ab938ac6608c18f7",
+    "sha256": "93f193ecdb07a9dfad896f188256e3e97eb798501349120529b3dfd578fc152b",
     "independentlyOwned": true
   },
   "measurements": {
     "warmupFrames": 20,
     "sampleCount": 280,
     "renderMs": {
-      "p50": 21.019750000001295,
-      "p95": 31.778833000000304,
-      "max": 46.81516699999975
+      "p50": 36.424395999998524,
+      "p95": 53.03486899999916,
+      "max": 232.42667900000015
     },
-    "sampledPeakRssBytes": 363970560,
-    "processHighWaterRssBytes": 363986944
+    "sampledPeakRssBytes": 497487872,
+    "processHighWaterRssBytes": 512643072
   },
   "boundary": "Real NexusGL WASM and game/session/capture path; scripted semantic actions, not browser input. FPS HUD and frame hash depend on measured timing. RSS includes the whole Node process, not just the renderer."
 }

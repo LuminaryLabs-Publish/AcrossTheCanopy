@@ -1,3 +1,5 @@
+import {tree, surfaces, decks, eye} from '../game/canopy.js';
+import {fillHorizon} from './horizon.js';
 import { materialResource } from 'nexusengine/domains/render/graphics-language';
 import { createMaterialDescriptor } from 'nexusengine/domains/material';
 import { assertPresentationPacket } from '../game/presentation-projection.js';
@@ -110,7 +112,7 @@ export function geometryForObject(descriptor) {
   const positions=[], visual=descriptor.metadata?.visual??{}, shape=visual.shape??'box', size=(visual.size??[1,1,1]).map((v)=>finite(v,1));
   const addRailBox=(s,c)=>appendBox(positions,s,c);
   if(shape==='route'){
-    const points=(visual.path??[]).map((p)=>[p[0],p[1]-.92,p[2]]), r=Math.max(.08,finite(visual.width,1)*.075);
+    const points=(visual.path??[]).map((p)=>[p[0],p[1]-(['atc:route/starter-branch','atc:route/trunk-switchback','atc:route/rows-market-bridge'].includes(descriptor.id)?1.78:.92),p[2]]), r=Math.max(.08,finite(visual.width,1)*.075);
     for(let i=1;i<points.length;i++)appendBetween(positions,points[i-1],points[i],r,6);
     for(const p of points)appendOctahedron(positions,Math.max(.12,finite(visual.width,1)*.1),p);
     if (points.length) {
@@ -120,9 +122,8 @@ export function geometryForObject(descriptor) {
     }
   } else if(shape==='ring') appendRing(positions,size[0]*.5,Math.max(.08,size[1]*.5),24,4,-.9);
   else if(['platform','zone','market','station'].includes(shape)){
-    // The authored market route has eye height 61 while this deck's original
-    // top is 61.1. Keep the visual deck below that unchanged gameplay path.
-    appendBox(positions,size,shape==='market'?[0,-.3,0]:[0,0,0]);
+    // objectTransform places the deck top at the shared support height.
+    appendBox(positions,size,[0,0,0]);
     const halfX=size[0]*.45,halfZ=size[2]*.45,railY=size[1]*.75+1.15;
     for(const z of [-halfZ,halfZ]) for (const side of [-1,1]) addRailBox([Math.max(.5,(size[0]*.88-4)/2),.22,.22],[side*(size[0]*.88+4)/4,railY,z]);
     for(const x of [-halfX,halfX])addRailBox([.22,.22,size[2]*.88],[x,railY,0]);
@@ -156,6 +157,94 @@ export function geometryForObject(descriptor) {
   return { positions, castsShadow:false };
 }
 
+// Transport a radial basis down each curved section to avoid twisting at forks.
+function limb(out,path,sides){
+  let tangent=[1,0,0],prev;
+  const cross=([a,b,c],[x,y,z])=>[b*z-c*y,c*x-a*z,a*y-b*x];
+  const unit=a=>a.map(v=>v/(Math.hypot(...a)||1));
+  for(let i=0;i<path.length;i++){
+    const p=path[i],a=path[Math.max(0,i-1)],b=path[Math.min(path.length-1,i+1)];
+    const axis=unit([0,1,2].map(k=>b[k]-a[k]));
+    if(Math.hypot(...cross(axis,tangent))<.01)tangent=[0,1,0];
+    const side=unit(cross(axis,tangent));
+    tangent=unit(cross(side,axis));
+    const ring=Array.from({length:sides},(_,j)=>{
+      const t=2*Math.PI*j/sides;
+      return [0,1,2].map(k=>p[k]+p[3]*(Math.cos(t)*tangent[k]+Math.sin(t)*side[k]));
+    });
+    for(let j=0;j<sides;j++){
+      const n=(j+1)%sides;
+      if(prev){
+        appendTriangle(out,prev[j],prev[n],ring[n]);
+        appendTriangle(out,prev[j],ring[n],ring[j]);
+      }
+      if(i===path.length-1)appendTriangle(out,ring[j],ring[n],p.slice(0,3));
+    }
+    prev=ring;
+  }
+}
+export function canopyGeometry(){
+  const batches=[];
+  function emit(id,color,positions,far=null){
+    const lo=[Infinity,Infinity,Infinity],hi=lo.map(()=>-Infinity);
+    positions.forEach((v,i)=>{const k=i%3;lo[k]=Math.min(lo[k],v);hi[k]=Math.max(hi[k],v);});
+    const center=lo.map((v,k)=>(v+hi[k])/2);
+    batches.push({id,color,near:positions,far:far??positions,center,radius:Math.hypot(...hi.map((v,k)=>v-center[k]))});
+  }
+  const bole=tree.wood[0].path;
+  const extension=[[-29,-310,-30,20],[-17,-76,-26,11],bole[0]];
+  for(let i=0;i<tree.wood.length;i+=3){
+    const near=[],far=[];
+    if(!i){limb(near,extension,12);limb(far,extension,8);}
+    for(const section of tree.wood.slice(i,i+3)){
+      const path=section.path;
+      const sample=n=>path.filter((_,j)=>j%n===0||j===path.length-1);
+      limb(near,sample(path.length>50?3:2),path.length>50?14:7);
+      limb(far,sample(path.length>50?9:5),5);
+    }
+    emit('wood-'+i,['#785033','#81583c','#654832'][i%4%3],near,far);
+  }
+  for(let i=0;i<tree.leaves.length;i+=4){
+    const near=[],far=[];
+    for(const {tip,scale} of tree.leaves.slice(i,i+4)){
+      appendOctahedron(far,1,tip,scale);
+      for(let j=0;j<9;j++){
+        const angle=j*2.39996;
+        const p=tip.map((v,k)=>v+scale[k]*[Math.sin(angle),.4+j/14,Math.cos(angle)][k]*.9);
+        appendOctahedron(near,.72,p,[scale[0],scale[1]*.72,scale[2]]);
+      }
+    }
+    emit('leaf-'+i,['#729545','#42805a','#92aa50'][i%3],near,far);
+  }
+  const boughs=[],walk=[],locked=[],trim=[];
+  // Living braces run from the actual curved trunk to the underside of each deck.
+  for(const [,p] of decks){
+    const root=bole.reduce((a,b)=>Math.abs(p[1]-a[1]-14)<Math.abs(p[1]-b[1]-14)?a:b);
+    const end=[p[0],p[1]-5,p[2]];
+    const path=Array.from({length:12},(_,j)=>{
+      const t=j/11;
+      return [...end.map((v,k)=>root[k]+(v-root[k])*t+(k===1?-4*Math.sin(t*Math.PI):k===0?2*Math.sin(2*Math.PI*t):0)),3.1-1.25*t];
+    });
+    limb(boughs,path,10);
+  }
+  for(const s of surfaces){
+    if(!s.id.includes('/'))continue;
+    const [w,h,l]=s.shape.halfExtents;
+    const m=transform(s.pose.position,s.pose.rotation);
+    const add=(out,size,offset)=>{
+      const p=[];appendBox(p,size,offset);
+      for(let i=0;i<p.length;i+=3)for(let k=0;k<3;k++)out.push(m[k]*p[i]+m[k+4]*p[i+1]+m[k+8]*p[i+2]+m[k+12]);
+    };
+    add(s.locked?locked:walk,[w*2,h*2,l*2],[0,0,0]);
+    for(const side of [-1,1])add(s.locked?locked:trim,[.14,.18,l*2],[side*(w-.09),h,0]);
+    const ends=[-l,l].map(z=>[0,1,2].map(k=>m[k+12]+m[k+8]*z-m[k+4]*1.22));
+    limb(boughs,[[...ends[0],1.25],[...ends[1],1.16]],8);
+  }
+  emit('living-boughs','#724933',boughs);
+  emit('walk','#ba885a',walk);emit('locked','#b68151',locked);emit('edges','#e7bb6a',trim);
+  return batches;
+}
+
 export function forestGeometry(trees) {
   const cells = new Map();
   for (const tree of trees) {
@@ -170,25 +259,30 @@ export function forestGeometry(trees) {
       const tree=instances[treeIndex];
       const [x,y,z] = tree.position, [sx,sy,sz] = tree.scale;
       const radius = (tree.metadata?.species === 'spire' ? 6 : 10) * sx;
-      const crownY = y + 51 * sy;
-      // Two crossed trunk planes, plus a recognizable eight-face crown nearby.
-      if (treeIndex%6===0) for (const angle of [0, Math.PI / 2]) {
-        const dx = Math.cos(angle) * 1.4 * sx, dz = Math.sin(angle) * 1.4 * sx;
-        appendTriangle(near, [x-dx,y,z-dz], [x+dx,y,z+dz], [x+dx,crownY,z+dz]);
-        appendTriangle(near, [x-dx,y,z-dz], [x+dx,crownY,z+dz], [x-dx,crownY,z-dz]);
+      const crownY = y + 42 * sy;
+      // Stable stands overlap in plan. Keep a representative stem and layered
+      // canopy per cluster, extending stems into deep shade below the station.
+      if(treeIndex%8===0){
+        const spread=radius*1.25;
+        appendCylinder(near,1.6*sx,3*sx,crownY+210,5,[x,(crownY-210)/2,z]);
+        for(let j=0;j<4;j++){
+          const t=j*2.4+finite(tree.metadata?.yaw);
+          appendOctahedron(near,spread*.82,[x+Math.sin(t)*spread*.52,crownY+j*spread*.16,z+Math.cos(t)*spread*.52],[1,.52,1]);
+        }
       }
-      if (treeIndex%6===0) appendOctahedron(near, radius, [x,crownY,z], [1, tree.metadata?.species === 'spire' ? 1.65 : .8, sz/sx]);
-      const angle = finite(tree.metadata?.yaw), dx = Math.cos(angle)*radius, dz = Math.sin(angle)*radius;
-      if (treeIndex%6!==0) appendTriangle(near,[x-dx,crownY-radius*.7,z-dz],[x+dx,crownY-radius*.7,z+dz],[x,crownY+radius,z]);
       // Aggregate distant crown groups in a cell into broad canopy silhouettes.
-      if (treeIndex%8===0) {
-        const group=instances.slice(treeIndex,treeIndex+8);
-        const center=group.reduce((p,t)=>p.map((v,i)=>v+(t.position[i]+(i===1?51*t.scale[1]:0))/group.length),[0,0,0]);
+      if (treeIndex%16===0) {
+        const group=instances.slice(treeIndex,treeIndex+16);
+        const center=group.reduce((p,t)=>p.map((v,i)=>v+(t.position[i]+(i===1?42*t.scale[1]:0))/group.length),[0,0,0]);
         const length=Math.hypot(center[0]-18,center[2]+36)||1;
         const dx=(center[2]+36)/length*24,dz=-(center[0]-18)/length*24;
         const left=[center[0]-dx,center[1]-9,center[2]-dz],right=[center[0]+dx,center[1]-9,center[2]+dz];
-        appendTriangle(far,left,right,[center[0],center[1]+17,center[2]]);
-        appendTriangle(far,right,left,[center[0],center[1]-18,center[2]]);
+        const crown=[center[0],center[1]+8,center[2]];
+        const shoulder=[center[0]-dx*.65,center[1]+4,center[2]-dz*.65];
+        appendTriangle(far,left,right,crown);
+        appendTriangle(far,left,crown,shoulder);
+        appendTriangle(far,right,left,[center[0],center[1]-14,center[2]]);
+        appendTriangle(far,[center[0]-dx*.1,center[1]-9,center[2]-dz*.1],[center[0]+dx*.1,center[1]-9,center[2]+dz*.1],[center[0],-230,center[2]]);
       }
       for (let axis=0; axis<3; axis++) {
         low[axis] = Math.min(low[axis], [x-radius,y,z-radius][axis]);
@@ -259,6 +353,8 @@ function uiTexture(packet, width=640, height=360, fps=0) {
 // Routes already contain world coordinates; all other geometry is object-local.
 export function objectTransform(object, elapsed = 0) {
   if (object.metadata?.visual?.shape === 'route') return identity();
+  const deck=decks.find(([id])=>object.id==='atc:structure/'+id||object.id==='atc:zone/'+id);
+  if(deck)return transform(deck[1].map((v,k)=>k===1?v-eye-deck[4]/2:v));
   const position = object.transform?.position ?? [0, 0, 0];
   let rotation = object.transform?.rotation ?? [0, 0, 0, 1];
   let scale = object.transform?.scale ?? [1, 1, 1];
@@ -271,7 +367,7 @@ export function objectTransform(object, elapsed = 0) {
 }
 
 // HUD composition stays at the presentation resolution while NexusGL renders
-// the world at a capped internal resolution (320×180 at 16:9). Both browser and capture use these pixels.
+// the world at a bounded internal resolution (1024×576 at desktop 16:9). Both browser and capture use these pixels.
 function composeFrame(world, ui) {
   const pixels = new Uint8ClampedArray(ui.width * ui.height * 4);
   const packed = new Uint32Array(pixels.buffer);
@@ -348,7 +444,7 @@ export function createNexusGLProvider({ graphics, canvas = null, onError = () =>
   const host = canvas ? createBitmapPresenter(canvas) : null;
   let initialized = false, disposed = false, frame = 0, generation = 0;
   let packet = null, completedPacket = null, pending = null, pumpPromise = null, completed = null, lastSnapshot = null, lastError = null;
-  let cachedForest = null, cachedUi = null, lastUiSignature = '', lastRenderAt = 0, lastPresentedAt = 0, lastRenderDurationMs = 0, measuredFps = 0;
+  let canopy = null, cachedForest = null, cachedUi = null, lastUiSignature = '', lastRenderAt = 0, lastPresentedAt = 0, lastRenderDurationMs = 0, measuredFps = 0;
   const recentRenderDurations = [];
   let forestStats = null, displayedFps = 0, statsUpdatedAt = 0;
   const resources = new Set(), materialIds = new Set(), objectGeometry = new Map(), cellLods = new Map();
@@ -369,10 +465,10 @@ export function createNexusGLProvider({ graphics, canvas = null, onError = () =>
   async function ensureScene(next) {
     const draws = [];
     for (const object of next.objects) {
-      if (object.visible === false) continue;
+      if (object.id==='atc:structure/split-trunk'||object.visible === false) continue;
       if (object.id === 'atc:blocker/descent-shutter' && next.story?.flags?.descent_lock_open) continue;
       const role = object.metadata?.colorRole ?? 'structure';
-      const color = next.primitiveColors[role] ?? next.primitiveColors.structure ?? '#888888';
+      const color = (role==='structure'?'#aa815b':null) ?? next.primitiveColors[role] ?? next.primitiveColors.structure ?? '#888888';
       const alphaMode = object.metadata?.visual?.shape === 'boundary' ? 'blend' : 'opaque';
       const id = resourceId('geometry', object.id);
       if (!objectGeometry.has(id)) {
@@ -397,6 +493,20 @@ export function createNexusGLProvider({ graphics, canvas = null, onError = () =>
         draws.push({geometryId:id,materialId,transform:part.transform});
       }
     }
+    if(next.objects.some(o=>o.id==='atc:structure/starter-perch')){
+      canopy??=canopyGeometry();
+      for(const batch of canopy){
+        if(batch.id==='locked'&&!next.story?.flags?.descent_lock_open)continue;
+        if(!visibleForestCell(batch,next.camera,width/height))continue;
+        const dist=Math.hypot(...batch.center.map((v,k)=>v-next.camera.position[k]))-batch.radius;
+        const near=batch.near===batch.far||dist<(cellLods.get(batch.id)?64:52);
+        cellLods.set(batch.id,near);
+        const id=resourceId('geometry',batch.id+(near?'-near':'-far'));
+        if(!resources.has(id))await addResource({id,kind:'geometry',data:{positions:near?batch.near:batch.far,castsShadow:false}});
+        const materialId=await ensureMaterial(resourceId('material',batch.color),batch.color);
+        draws.push({geometryId:id,materialId,transform:identity()});
+      }
+    }
     cachedForest ??= forestGeometry(next.trees);
     let visibleTrees = 0, visibleCells = 0;
     const orderedCells=[...cachedForest].sort((a,b)=>{
@@ -410,7 +520,8 @@ export function createNexusGLProvider({ graphics, canvas = null, onError = () =>
       const level = near ? 'near' : 'far';
       const id = resourceId('geometry', `${cell.id}-${level}`);
       if (!resources.has(id)) await addResource({ id, kind: 'geometry', data: { positions: cell[level], castsShadow: false } });
-      const materialId = await ensureMaterial(resourceId('material', cell.color), cell.color, { shading: 'reference' });
+      const tint=near?cell.color:'#729789';
+      const materialId = await ensureMaterial(resourceId('material', tint), tint, { shading: 'reference' });
       draws.push({ geometryId: id, materialId, transform: identity() });
       visibleTrees += cell.treeCount; visibleCells++;
     }
@@ -442,16 +553,17 @@ export function createNexusGLProvider({ graphics, canvas = null, onError = () =>
           if (delay) await new Promise(resolve => setTimeout(resolve, delay));
           if (disposed || submittedGeneration !== generation) continue;
           const draws = await ensureScene(next);
-          const worldScale = Math.min(.5, 320 / outputWidth, 180 / outputHeight);
+          const worldScale = outputWidth>=1024 ? Math.min(1024/outputWidth,1024/outputHeight) : .5;
           const renderWidth = Math.max(1, Math.round(outputWidth * worldScale));
           const renderHeight = Math.max(1, Math.round(outputHeight * worldScale));
           const spec = {
-            frame: { frameId: `atc-frame-${next.revision}`, width: renderWidth, height: renderHeight, quality: 'native', clear: [140, 170, 157, 255], view: { projection: viewProjection(next.camera, renderWidth, renderHeight), camera: next.camera.position, lightDirection: [-.45, .8, .25], exposure: 1 }, light: { color: [1, .94, .82], intensity: 1.25, fill: .72 } }, draws
+            frame: { frameId: `atc-frame-${next.revision}`, width: renderWidth, height: renderHeight, quality: 'native', clear: [0, 0, 0, 0], view: { projection: viewProjection(next.camera, renderWidth, renderHeight), camera: next.camera.position, lightDirection: [-.45, .8, .25], exposure: 1 }, light: { color: [1, .94, .82], intensity: 1.25, fill: .72 } }, draws
           };
           const started = performance.now();
           lastRenderAt = started;
           await graphics.render(spec);
           const world = graphics.capture();
+          if(canopy)fillHorizon(world,next.camera,cameraBasis(next.camera));
           const ui = bitmap(next, outputWidth, outputHeight);
           const image = host ? { world, ui } : composeFrame(world, ui);
           if (disposed || submittedGeneration !== generation) continue;

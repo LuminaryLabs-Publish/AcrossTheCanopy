@@ -1,6 +1,6 @@
 export const GAME_ID = 'across-the-canopy';
 export const SAVE_SCHEMA = 'atc.greybox.v1';
-export const NEXUS_COMMIT = '5a4da3eba6ac95d2d8c74a008bb12caff0d6b0e8';
+export const NEXUS_COMMIT = 'cb61b578b7ae8aa5fa7d698aca635011a8b69165';
 export const FOREST_SEED = 41731;
 export const DEFAULT_TREE_COUNT = 2300;
 
@@ -46,7 +46,7 @@ export const CHECKPOINTS = Object.freeze({
 export const ROUTES = Object.freeze({
   'atc:route/starter-branch': {
     id: 'atc:route/starter-branch', label: 'Starter Branch', mode: 'walk', colorRole: 'traversal',
-    path: [[0, 86, 56], [0, 85, 42], [0, 84, 32]]
+    path: [[0, 86, 56], [0, 86, 37], [0, 84, 32]]
   },
   'atc:route/trunk-switchback': {
     id: 'atc:route/trunk-switchback', label: 'Trunk Switchback', mode: 'climb', colorRole: 'traversal',
@@ -58,7 +58,7 @@ export const ROUTES = Object.freeze({
   },
   'atc:route/rows-market-bridge': {
     id: 'atc:route/rows-market-bridge', label: 'Market Bridge', mode: 'walk', colorRole: 'traversal',
-    path: [[8, 72, -12], [18, 68, -40], [22, 64, -50], [28, 61, -56]]
+    path: [[8, 72, -12], [8, 71, -20], [10, 71, -28], [16, 71, -36], [19, 67, -43], [22, 63, -50], [28, 61, -56]]
   },
   'atc:route/rows-market-glide': {
     id: 'atc:route/rows-market-glide', label: 'Market Glide', mode: 'glide', colorRole: 'traversal',
@@ -101,7 +101,7 @@ export const AUTHORED_OBJECTS = Object.freeze([
   object('atc:landmark/hanging-food', 'Hanging Food Rows', [10, 72, -28], 'safe', { shape: 'hanging-rows', size: [14, 9, 12] }, { verb: 'inspect', range: 22 }),
   object('atc:route/rows-market-bridge', 'Low Market Bridge', [18, 68, -40], 'traversal', { shape: 'route', path: ROUTES['atc:route/rows-market-bridge'].path, width: 2.4 }, { verb: 'traverse', range: 70 }),
   object('atc:route/rows-market-glide', 'Market Glide', [4, 70, -40], 'traversal', { shape: 'route', path: ROUTES['atc:route/rows-market-glide'].path, width: 0.55, dashed: true }, { verb: 'glide', range: 55 }),
-  object('atc:structure/low-market', 'Low Market', [28, 60, -60], 'structure', { shape: 'market', size: [31, 2.2, 29] }),
+  object('atc:structure/low-market', 'Low Market', [28, 60, -60], 'structure', { shape: 'market', size: [31, 2.2, 19] }),
   object('atc:clue/market-route-board', 'Old Crew Route Board', [24, 62, -58], 'story', { shape: 'board', size: [5.5, 3.2, 0.55], rotation: [0, 0.35, 0] }, { verb: 'inspect', range: 20 }),
   object('atc:puzzle/descent-lock/dial-a', 'Lock Dial A', [31, 61, -64], 'interactable', { shape: 'dial', size: [1.4, 1.4, 0.5] }, { verb: 'turn', range: 18 }),
   object('atc:puzzle/descent-lock/dial-b', 'Lock Dial B', [33, 61, -64], 'interactable', { shape: 'dial', size: [1.4, 1.4, 0.5] }, { verb: 'turn', range: 18 }),

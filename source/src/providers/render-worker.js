@@ -1,4 +1,4 @@
-import { createNexusGLProvider } from './cached-execution-provider.js';
+import { createNexusGLProvider } from 'nexusengine/domains/render/graphics-language';
 
 let provider;
 let queue = Promise.resolve();

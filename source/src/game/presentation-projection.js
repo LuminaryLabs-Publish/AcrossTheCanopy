@@ -173,7 +173,7 @@ export function buildPresentationConfig({ story, player, camera, focusId, treeCo
     mode: camera.mode ?? 'first-person',
     position: clone(camera.position ?? player.position),
     yaw: Number(camera.yaw ?? 0),
-    pitch: clamp(camera.pitch ?? -0.08, -1.35, 1.1),
+    pitch: clamp(camera.pitch ?? -0.08, -1.565, 1.35),
     fov: clamp(camera.fov ?? 78, 60, 120),
     near: 0.08,
     far: 700

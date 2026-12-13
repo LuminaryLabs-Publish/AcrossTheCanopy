@@ -1,5 +1,5 @@
 import {createNexusGLProvider as reference} from 'nexusengine/domains/render/graphics-language';
-import {createNexusGLProvider as cached} from '../src/providers/cached-execution-provider.js';
+import {createHash} from 'node:crypto';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createNexusGLProvider, geometryForObject, objectTransform, forestGeometry, visibleForestCell, avatarParts } from '../src/providers/nexusgl-provider.js';
@@ -86,9 +86,9 @@ test('absolute route geometry is not translated a second time', () => {
 test('the market deck remains below its authored camera path', () => {
   const positions = geometryForObject({ metadata: { visual: { shape: 'market', size: [31, 2.2, 29] } } }).positions;
   const deckY = positions.slice(0, 12 * 9).filter((_, index) => index % 3 === 1);
-  assert.ok(60 + Math.max(...deckY) < 61);
+  assert.ok(objectTransform({id:'atc:structure/low-market'})[13] + Math.max(...deckY) < 61);
   const plate = OBJECT_BY_ID['atc:puzzle/descent-lock/submit'];
-  assert.ok(plate.position[1] - plate.visual.size[1] / 2 > 60 + Math.max(...deckY));
+  assert.ok(plate.position[1] - plate.visual.size[1] / 2 > objectTransform({id:'atc:structure/low-market'})[13] + Math.max(...deckY));
   const route = geometryForObject({ metadata: { visual: { shape: 'route', path: [[38, 59, -76], [42, 50, -84]], width: .65 } } }).positions;
   assert.ok(Math.max(...route.filter((_, index) => index % 3 === 1)) > 61, 'descent entrance marker is visible above the deck');
 });
@@ -134,8 +134,8 @@ test('HUD alpha composition retains completed pixels after failure and recovers'
   assert.equal(provider.getCompletedFrame().width,2560);
   assert.equal(provider.getCompletedFrame().height,1440);
   assert.equal(provider.getCompletedFrame().pixels.length,2560*1440*4);
-  assert.equal(graphics.frames.at(-1).frame.width,320);
-  assert.equal(graphics.frames.at(-1).frame.height,180);
+  assert.equal(graphics.frames.at(-1).frame.width,1024);
+  assert.equal(graphics.frames.at(-1).frame.height,576);
   await provider.dispose();
   assert.equal(provider.getSnapshot().resourceCount, 0);
   assert.equal(provider.getCompletedFrame(), null);
@@ -179,9 +179,10 @@ test('forest LOD is bounded, owns every tree and conservatively retains cells at
   assert.notDeepEqual(avatarParts(avatar).find(p=>p.id==='leg-1').transform,avatarParts({...avatar,stridePhase:2}).find(p=>p.id==='leg-1').transform);
 });
 
-test('cached execution matches the pinned NexusGL provider for repeated, moving and updated geometry', async()=>{
+test('Core matches frozen game provider pixels for repeated, moving and updated geometry', async()=>{
   const options={backend:'wasm',memoryBudgetBytes:48*1024**2,maxResourceBytes:2*1024**2,maxFragments:1024};
-  const providers=[reference(options),cached(options)];
+  const hashes=['69b8c563f3f741ed72496eda14ba7ab805733ef87afa6bc97dde2ea8d3bbe4a3', 'fbe206ed56ed9aba2cb54950d1c4d04e99b68dd5cb27470be2f6ad2d37c125d0', '1774705782472c153084121de9410746b428796c5024b8c5c1840ced6c36e1c4', '54382893621513aee39f9bae07a5e2133eb058f32ccb0e834121e1639206de35', '4bdb4063a07c94b913bac71956db6afa29fe34b7618175c17614697397f1e56c', 'aa576f24847197a6e27826503470de798eca9e7e912817da2b5fd4b1e9a96520'];
+  const providers=[reference(options)];
   const geometry={id:'triangle',kind:'geometry',data:{positions:[-.8,-.7,.5,.8,-.7,.5,0,.8,.5],castsShadow:false}};
   try {
     for(const p of providers){await p.initialize();await p.createResource({id:'surface',kind:'material',data:{shading:'pbr',roughness:.7,tint:[.5,.7,.2]}});await p.createResource(geometry);}
@@ -193,9 +194,9 @@ test('cached execution matches the pinned NexusGL provider for repeated, moving 
         p.executePass({passId:'scene',frameId:`frame-${i}`,kind:'render',sequence:0},[{geometryId:'triangle',materialId:'surface',transform}]);
         p.submitFrame(`frame-${i}`);
       }
-      assert.deepEqual(providers[1].getCompletedFrame().pixels,providers[0].getCompletedFrame().pixels);
+      assert.equal(createHash('sha256').update(providers[0].getCompletedFrame().pixels).digest('hex'),hashes[i]);
     }
-    assert.ok(new Set(providers[1].getCompletedFrame().pixels).size>4);
+    assert.ok(new Set(providers[0].getCompletedFrame().pixels).size>4);
     for(const p of providers){await p.reset();assert.equal(p.getDiagnostics().resources,0);}
   } finally {for(const p of providers)await p.dispose();}
 });

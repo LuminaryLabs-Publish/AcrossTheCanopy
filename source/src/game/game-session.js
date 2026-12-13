@@ -1,3 +1,4 @@
+import { support, step as sweepStep, walkPath, rows } from './canopy.js';
 import { angleDelta, followCamera } from './third-person.js';
 import {
   AUTHORED_OBJECTS,
@@ -7,7 +8,7 @@ import {
   ROUTES,
   cloneRoutePath,
   nearestLocation,
-  nearestRouteSample
+  routeAvailable
 } from './content.js';
 import { buildPresentationConfig, createPresentationPacket } from './presentation-projection.js';
 import { createStorageAdapter } from '../adapters/storage.js';
@@ -137,28 +138,27 @@ export function createGameSession({ runtime, provider, storage = createStorageAd
     return normalized;
   }
 
+  const currentPosition=()=>playerPosition(runtime.getPlayer({includeLocomotion:false}));
   function pathTo(target) {
-    const start = playerPosition(runtime.getPlayer({includeLocomotion:false}));
-    const goal = normalizePoint(target);
-    const pathfinding = runtime.engine.n?.pathfinding;
-    if (pathfinding?.requestPath && pathfinding?.lastPath) {
-      try {
-        pathfinding.requestPath({
-          operationId: nextOperation('pathfinding'),
-          mode: 'navmesh3d',
-          start: { x: start[0], y: start[1], z: start[2] },
-          goal: { x: goal[0], y: goal[1], z: goal[2] }
-        });
-        const resolved = pathfinding.lastPath();
-        if (resolved?.status === 'resolved' && resolved.points?.length) {
-          return resolved.points.map((point) => normalizePoint(point));
-        }
-      } catch {
-        // A direct authored route remains the safe deterministic fallback.
-      }
-    }
-    const sample = nearestRouteSample({ x: goal[0], y: goal[1], z: goal[2] });
-    return [start, [goal[0], sample.distance < 12 ? sample.y : goal[1], goal[2]]];
+    const story=runtime.getStory(),open=story.flags.descent_lock_open;
+    const point=normalizePoint(target);
+    const floor=support([point[0],point[1]+2,point[2]],open,5);
+    if(!floor)return [];
+    point[1]=floor.y;
+    return walkPath(currentPosition(),point,open,Boolean(story.choice));
+  }
+
+  function navigate(targetId,goal,action=null){
+    const points=pathTo(goal);
+    if(points.length<2)return rawDispatch({type:'path-blocked'});
+    pendingAction=action;
+    return rawDispatch({type:'move-to',targetId,points});
+  }
+
+  function approve(from,to,story,air=false){
+    if(!story.flags.descent_lock_open&&to[2]<-76.5)return null;
+    if(!story.choice&&from[1]<40&&from[2]<-90&&to[0]>53&&to[0]>from[0])return null;
+    return sweepStep(from,to,story.flags.descent_lock_open,air);
   }
 
   function placedTargetPosition(target) {
@@ -167,20 +167,35 @@ export function createGameSession({ runtime, provider, storage = createStorageAd
   }
 
   function dispatch(action) {
+    // The recorder owns its scripted poses and explicitly emits route completion.
+    if(capture&&action.operationId?.startsWith('atc:capture/'))return rawDispatch(action);
+    if(action.type==='cancel'){
+      pendingAction=null;
+      if(activeTraversal){
+        const start=ROUTES[activeTraversal.routeId].path[0];
+        setPlayer(start);syncLocomotion(start);activeTraversal=null;
+      }
+    }
+    if(action.type==='move-to'&&action.point){
+      if(runtime.getStory().mode!=='movement')return;
+      return navigate(action.targetId,action.point);
+    }
     if (action.type === 'toggle-camera') { setCameraMode(viewMode === 'third-person' ? 'first-person' : 'third-person'); return; }
     const story = runtime.getStory();
+    if(story.mode==='intro'&&action.type==='advance')return rawDispatch({type:'begin'});
     if (action.type === 'focus' || !action.targetId || ['advance', 'cancel', 'toggle-journal', 'toggle-pause', 'confirm-choice'].includes(action.type)) {
       return rawDispatch(action);
     }
     const target = OBJECT_BY_ID[action.targetId];
     if (!target?.interaction || story.mode !== 'movement' && story.mode !== 'intro' && story.mode !== 'puzzle') return rawDispatch(action);
     const current = playerPosition(runtime.getPlayer({includeLocomotion:false}));
-    const targetPosition = placedTargetPosition(target);
-    const range = Number(target.interaction.range ?? 16);
-    if (distance(current, targetPosition) <= range) return rawDispatch(action);
-    const points = pathTo(targetPosition);
-    pendingAction = clone(action);
-    return rawDispatch({ type: 'move-to', targetId: target.id, points });
+    if(action.type==='travel'&&target.id==='atc:zone/hanging-rows')return navigate(target.id,rows);
+    const route=ROUTES[target.id];
+    if(route&&!routeAvailable(target.id,story).available)return rawDispatch(action);
+    const goal=route?.path[0]??placedTargetPosition(target);
+    const range=route ? .32 : Number(target.interaction.range??16);
+    if(distance(current,goal)<=range)return rawDispatch(action);
+    return navigate(target.id,goal,clone(action));
   }
 
   function setMovement(next) {
@@ -193,7 +208,7 @@ export function createGameSession({ runtime, provider, storage = createStorageAd
 
   function setLook({ yawDelta = 0, pitchDelta = 0, yaw = null, pitch = null } = {}) {
     camera.yaw = yaw == null ? camera.yaw + Number(yawDelta) : Number(yaw);
-    camera.pitch = clamp(pitch == null ? camera.pitch + Number(pitchDelta) : Number(pitch), -1.25, 0.95);
+    camera.pitch = clamp(pitch == null ? camera.pitch + Number(pitchDelta) : Number(pitch), -1.565, 1.35);
   }
 
   function setFov(value) {
@@ -207,26 +222,29 @@ export function createGameSession({ runtime, provider, storage = createStorageAd
     const inputZ = -movement.right * Math.sin(camera.yaw) - movement.forward * Math.cos(camera.yaw);
     if (Math.hypot(inputX,inputZ)<1e-5&&!movement.glide) {
       const velocity=runtime.engine.n.actionLocomotion.getState().velocity;
-      if(!velocity||Math.hypot(velocity.x,velocity.z)<.02)return;
+      if((!velocity||Math.hypot(velocity.x,velocity.z)<.02)&&support(currentPosition(),story.flags.descent_lock_open,.04))return;
     }
     const magnitude = Math.hypot(inputX,inputZ);
     const direction = Math.atan2(-inputX,-inputZ);
     if(magnitude>1e-5)avatarYaw += angleDelta(avatarYaw,direction)*(1-Math.exp(-delta*14));
     const current = playerPosition(runtime.getPlayer({includeLocomotion:false}));
-    const support = nearestRouteSample({ x: current[0], y: current[1], z: current[2] });
+    const floor = support(current,story.flags.descent_lock_open);
     const locomotion = runtime.engine.n?.actionLocomotion;
     if (locomotion && runtime.integrateMovement) {
       runtime.integrateMovement({
         delta,
         rotation: quaternionFromYaw(viewMode==='third-person'?avatarYaw:camera.yaw),
         input: { x: inputX/Math.max(1,magnitude), z: inputZ/Math.max(1,magnitude), glide: movement.glide, sprint: false },
-        contact: { grounded: !movement.glide, groundHeight: support.y }
+        contact: { grounded: Boolean(floor)&&!movement.glide, groundHeight: floor?.y??-100 }
       }, frameState => {
         const proposed=normalizePoint(frameState.position);
-        const proposedSupport=nearestRouteSample({x:proposed[0],y:proposed[1],z:proposed[2]});
-        if(proposedSupport.distance>7.5)return false;
-        proposed[1]=movement.glide?Math.max(proposedSupport.y,proposed[1]):proposedSupport.y;
-        return proposed;
+        const landing=support(proposed,story.flags.descent_lock_open);
+        const airborne=movement.glide||!floor;
+        if(airborne&&landing&&proposed[1]<=landing.y+.05)proposed[1]=landing.y;
+        const next=approve(current,proposed,story,airborne);
+        if(next)return next;
+        if(!landing&&!airborne)return approve(current,proposed,story,true)??false;
+        return false;
       });
     }
   }
@@ -255,7 +273,10 @@ export function createGameSession({ runtime, provider, storage = createStorageAd
     const orientation = lookAt(point, ahead);
     camera.yaw += angleDelta(camera.yaw,orientation.yaw) * Math.min(1, delta * 4);
     camera.pitch += (orientation.pitch - camera.pitch) * Math.min(1, delta * 3);
-    setPlayer(point, camera.yaw);
+    const air=['glide','lift','zipline'].includes(ROUTES[activeTraversal.routeId].mode);
+    const next=approve(currentPosition(),point,story,air);
+    if(!next){dispatch({type:'cancel'});return true;}
+    setPlayer(next,camera.yaw);
     const emission = Math.floor(progress * 20);
     if (emission !== lastProgressEmission && progress < 1) {
       runtime.engine.n.acrossTheCanopy.applyInternal({ type: 'traversal-progress', progress });
@@ -263,7 +284,7 @@ export function createGameSession({ runtime, provider, storage = createStorageAd
     }
     if (progress >= 1) {
       runtime.engine.n.acrossTheCanopy.applyInternal({ type: 'traversal-complete', routeId: activeTraversal.routeId });
-      syncLocomotion(point);
+      syncLocomotion(next);
       activeTraversal = null;
     }
     return true;
@@ -286,7 +307,13 @@ export function createGameSession({ runtime, provider, storage = createStorageAd
     const orientation = lookAt(point, ahead);
     camera.yaw += angleDelta(camera.yaw,orientation.yaw) * Math.min(1, delta * 5);
     camera.pitch += (orientation.pitch - camera.pitch) * Math.min(1, delta * 4);
-    setPlayer(point, camera.yaw);
+    const next=approve(currentPosition(),point,story);
+    if(!next){
+      activeNavigation=pendingAction=null;
+      rawDispatch({type:'path-blocked'});
+      return true;
+    }
+    setPlayer(next,camera.yaw);
     const emission = Math.floor(progress * 10);
     if (emission !== lastProgressEmission && progress < 1) {
       runtime.engine.n.acrossTheCanopy.applyInternal({ type: 'navigation-progress', segment: 0, progress });
@@ -294,12 +321,15 @@ export function createGameSession({ runtime, provider, storage = createStorageAd
     }
     if (progress >= 1) {
       runtime.engine.n.acrossTheCanopy.applyInternal({ type: 'navigation-complete' });
-      syncLocomotion(point);
+      syncLocomotion(next);
       activeNavigation = null;
       if (pendingAction) {
         const action = pendingAction;
         pendingAction = null;
-        rawDispatch(action);
+        const target=OBJECT_BY_ID[action.targetId];
+        const goal=ROUTES[target.id]?.path[0]??placedTargetPosition(target);
+        if(distance(next,goal)<=(ROUTES[target.id]?1.2:target.interaction.range??16))rawDispatch(action);
+        else rawDispatch({type:'path-blocked'});
       }
     }
     return true;
@@ -307,6 +337,10 @@ export function createGameSession({ runtime, provider, storage = createStorageAd
 
   function updateLocation() {
     const position = playerPosition(runtime.getPlayer({includeLocomotion:false}));
+    const story=runtime.getStory();
+    if(story.mode==='movement'&&support(position,true,.15)&&story.flags.descent_lock_open&&!story.flags.station_reached&&position[1]<=36.2&&position[2]<-93){
+      runtime.engine.n.acrossTheCanopy.applyInternal({type:'traversal-complete',routeId:'atc:route/descent-line'});
+    }
     const location = nearestLocation(position);
     if (location.id !== lastLocationId && distance(position, location.center) <= location.radius * 1.45) {
       runtime.engine.n.acrossTheCanopy.applyInternal({ type: 'location-entered', locationId: location.id });
@@ -317,7 +351,7 @@ export function createGameSession({ runtime, provider, storage = createStorageAd
   function recoverIfNeeded() {
     const position = playerPosition(runtime.getPlayer({includeLocomotion:false}));
     const locomotion = runtime.engine.n?.actionLocomotion?.getState?.();
-    if (position[1] > -24 && !locomotion?.recoveryRequired) return;
+    if (position[1] > 3 && !locomotion?.recoveryRequired) return;
     const story = runtime.getStory();
     const checkpoint = [...checkpointPosition(story.checkpoint)];
     setPlayer(checkpoint);
@@ -339,7 +373,9 @@ export function createGameSession({ runtime, provider, storage = createStorageAd
     runtime.engine.n.acrossTheCanopy.applyInternal({ type: 'focus', targetId: null });
     movement = { forward: 0, right: 0, glide: false };
     activeTraversal = activeNavigation = pendingAction = null;
-    const position = normalizePoint(payload.player?.position ?? checkpointPosition(payload.checkpoint));
+    const saved=normalizePoint(payload.player?.position??checkpointPosition(payload.checkpoint));
+    const floor=support(saved,runtime.getStory().flags.descent_lock_open,2);
+    const position=floor&&(saved[2]>=-76.5||runtime.getStory().flags.descent_lock_open)?[saved[0],floor.y,saved[2]]:[...checkpointPosition(runtime.getStory().checkpoint)];
     camera.fov = clamp(payload.player?.fov ?? 78, 60, 120);
     setPlayer(position);
     syncLocomotion(position);
@@ -366,7 +402,7 @@ export function createGameSession({ runtime, provider, storage = createStorageAd
   function synchronizeAuthoredWorldState() {
     const story = runtime.getStory();
     const placement = runtime.getPlacements().find((entry) => entry.objectId === 'atc:npc/sela-oren');
-    const position = story.world.returned_to_rows ? [8, 72.1, -18] : OBJECT_BY_ID['atc:npc/sela-oren'].position;
+    const position = story.world.returned_to_rows ? [rows[0],rows[1]+1.1,rows[2]+2] : OBJECT_BY_ID['atc:npc/sela-oren'].position;
     if (placement && distance(placement.transform.position, position) > 0.01) {
       runtime.engine.n.objectPlacement.revise(placement.id, {
         transform: { ...placement.transform, position },

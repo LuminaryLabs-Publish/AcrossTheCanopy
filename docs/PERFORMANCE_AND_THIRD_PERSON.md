@@ -1,5 +1,7 @@
 # Performance and third-person movement
 
+Historical baseline. The [one-tree integration](ONE_TREE.md) supersedes the local execution provider and desktop world resolution below.
+
 The default play camera is third person. `WASD` moves Ryn within the existing authored walkability; drag to orbit/look and press `V` to switch to the preserved first-person view. The fixed-step simulation, seven traversal routes, story, saves and both endings retain their existing owners. Capture playback remains first person.
 
 ## Changes
