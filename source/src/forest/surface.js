@@ -11,7 +11,7 @@ layout(location=3) in vec2 materialShade;
 layout(location=4) in vec4 originHeight;
 layout(location=5) in vec2 yawTint;
 uniform mat4 vp; uniform vec3 eye;
-uniform float time;
+uniform float time; uniform vec3 breeze;
 out vec3 vWorld;
 out vec3 vNormal;
 out vec2 vUv;
@@ -33,6 +33,10 @@ void main(){
     // An anchored blade root (uv.y=0) and fluttering tip.
     sway+=(.052+.055*smoothstep(30.,140.,p.y))*uv.y*uv.y*sin(time*(1.42+.007*p.y)+p.x*.72+p.y*.57+p.z*.3);
   }
+  if(matId==1. || matId==4.){
+    float flutter=matId==1.?uv.y*uv.y:.28;
+    p.xz+=breeze.xz*flutter*(.044+.023*sin(time*2.3+p.x*.35+p.z*.51));
+  }
   p.x+=sway;
   float c=cos(yawTint.x),s=sin(yawTint.x);
   vec3 local=vec3(c*p.x+s*p.z,p.y,-s*p.x+c*p.z);
@@ -53,7 +57,7 @@ in vec3 vWorld; in vec3 vNormal; in vec2 vUv;
 flat in float vMaterial; in float vShade; in float vTint; in float vHeight;
 uniform sampler2D spray; uniform sampler2D barkMap; uniform sampler2D barkNormal;
 uniform sampler2D leafMap; uniform sampler2D leafNormal;
-uniform vec3 eye; uniform float time; uniform vec3 rider;
+uniform vec3 eye; uniform float time; uniform vec3 rider; uniform vec4 climate;
 out vec4 outColor;
 vec3 srgbToLinear(vec3 c){return mix(c/12.92,pow((c+.055)/1.055,vec3(2.4)),step(vec3(.04045),c));}
 vec3 linearToSrgb(vec3 c){c=max(c,vec3(0.0));return mix(c*12.92,1.055*pow(c,vec3(1.0/2.4))-.055,step(vec3(.0031308),c));}
@@ -270,6 +274,17 @@ void illuminate(){
   base=mix(base,base*vec3(.55,1.02,.50),vine*.76);
   // Cool waxy lower leaves give way to ochre, drier shoots at the crown.
   float exposure=smoothstep(35.,143.,vWorld.y+.8*sin(vWorld.z));
+  if(climate.w>0.){
+    exposure=clamp(climate.x+(vWorld.y-eye.y)*.007,0.,1.);
+    if(id==1.){
+      float ridge=1.-smoothstep(.006,.023,abs(vUv.x-.5));
+      float veins=pow(abs(cos(27.*vUv.y-9.*abs(vUv.x-.5))),22.);
+      base*=1.+.32*ridge+.18*veins;
+      base+=vec3(.06,.094,.011)*exposure;
+    }
+    if(id==4. && vShade<.69 && texel.g<.11)discard;
+    if(id==0.)base*=mix(vec3(1.12,.94,.80),vec3(.67,.90,.82),climate.y);
+  }
   float damp=(1.-exposure)*(.55+.45*textureAO);
   if(leafy) base*=mix(vec3(.57,1.1,.88),vec3(1.65,1.06,.53), exposure);
   else if(id<.5) base=mix(base,base*vec3(.56,1.29,.61),
@@ -303,8 +318,10 @@ void illuminate(){
 void main(){
  illuminate();
  float depth=1.-smoothstep(-125.,42.,eye.y);
+ if(climate.w>0.)depth=1.-climate.x;
  float dusk=.5+.5*sin(time*.075);
  float rain=dusk*smoothstep(-5.,35.,eye.y)*(1.-smoothstep(50.,99.,eye.y));
+ if(climate.w>0.)rain=climate.y*dusk*.55;
  float haze=smoothstep(6.,78.,distance(vWorld,eye));
  vec3 cold=vec3(.058,.16,.23)+vec3(.029,.061,.062)*sin(vWorld.y*.18+time*.14);
  if(vMaterial<10.5){
@@ -318,6 +335,17 @@ void main(){
  outColor.rgb=mix(outColor.rgb,pearl,mist*.59*(1.-depth));
  outColor.rgb=mix(outColor.rgb,cold,haze*depth*.88);
  outColor.rgb=mix(outColor.rgb,vec3(.45,.6,.64),rain*haze*.52);
+ if(climate.w>0.){
+   vec3 light=normalize(vec3(-.68,1.,.38));
+   vec3 ray=normalize(vWorld-eye);
+   float facing=max(0.,dot(ray,light));
+   vec3 pivot=eye+ray*min(35.,length(vWorld-eye)*.66);
+   vec2 field=pivot.xz+vec2(.68,-.38)*pivot.y;
+   float veil=.5+.5*sin(dot(field,vec2(.19,.37))+sin(.2*field.y+time*.19)*1.85);
+   float shafts=pow(veil,4.)*(.23+.77*facing)*climate.x*climate.z;
+   outColor.rgb+=vec3(.24,.19,.088)*shafts*haze;
+   outColor.rgb=mix(outColor.rgb,vec3(.39,.63,.62),.21*climate.y*haze);
+ }
 }`;
 
 function hash(x, y, seed = 0) {

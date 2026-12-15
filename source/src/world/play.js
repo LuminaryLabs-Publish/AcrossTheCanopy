@@ -30,6 +30,7 @@ export function play() {
   let yaw = 0,
     pitch = -0.23,
     first = false,
+    flightLens = 0,
 
     keys = new Set(),
     jump = false;
@@ -143,8 +144,12 @@ export function play() {
       reset();
       paused = true;
     }
-    const p = s.p,
-      d = first ? 0 : 6.4,
+    const p = s.p;
+    // Smooth the chase distance and field of view together. Keep the manual
+    // look axis stable on landing and respect the reduced motion preference.
+    const speed = p.gliding ? Math.min(1, (p.airspeed || 0) / 18) : 0;
+    flightLens = options.prefs.still ? 0 : flightLens + (speed-flightLens)*(1-Math.exp(-4*dt));
+    const d = first ? 0 : 6.4 + flightLens*1.4,
       cam = {
         position: [
           p.x + Math.sin(yaw) * d * Math.cos(pitch),
@@ -154,7 +159,7 @@ export function play() {
         yaw,
         pitch,
         aspect:innerWidth/Math.max(1,innerHeight),
-        fov: innerWidth<innerHeight?85:65,
+        fov: (innerWidth<innerHeight?85:65) + flightLens*(first?6:13),
         far: 720,
       };
     const project = scene.draw(s, cam, options.prefs.still?0:elapsed, first);

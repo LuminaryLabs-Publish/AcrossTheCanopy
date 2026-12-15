@@ -2,9 +2,9 @@ import {footing} from './survey.js';
 import { service, repairWalk } from './sites.js';
 const GRAVITY = 18;
 const WALK_SPEED = 4.2;
-const GLIDE_SPEED = 7.2;
+const GLIDE_SPEED = 10.6;
 const THERMAL_RADIUS = 4.5;
-const THERMAL_LIFT = 8;
+const THERMAL_LIFT = 8.2;
 const FALL_MARGIN = 32;
 
 const finite = (value, fallback = 0) => (Number.isFinite(Number(value)) ? Number(value) : fallback);
@@ -112,6 +112,50 @@ export function spawn(site) {
   };
 }
 
+// Authored service vents are the sole source of vertical wind on this route.
+// The smooth outer band prevents a hard switch at the edge of a column.
+export function ventLift(x, z, sites) {
+  let nearest = Infinity;
+  for (const site of sites) {
+    const { ventX, ventZ } = service(site);
+    nearest = Math.min(nearest, planarDistance(x, z, ventX, ventZ));
+  }
+  const f = clamp((THERMAL_RADIUS + .65 - nearest) / 1.8, 0, 1);
+  return THERMAL_LIFT * f * f * (3 - 2 * f);
+}
+
+const ease = (from, to, rate, step) => from + (to - from) * (1 - Math.exp(-rate * step));
+
+function steerWing(p, dx, dz, step, boost, braking, up) {
+  const gear = Math.max(.25, finite(boost.glide, 1));
+  const load = clamp(finite(boost.load), 0, 1);
+  const speed = Math.hypot(p.vx, p.vz);
+  const request = Math.hypot(dx, dz);
+  const aim = Math.atan2(-dx, -dz);
+  const yaw = speed > .1 ? Math.atan2(-p.vx, -p.vz) : aim;
+  const delta = request ? Math.atan2(Math.sin(aim - yaw), Math.cos(aim - yaw)) : 0;
+  const limit = (braking ? 4.8 : 3.4) * (1 - .15 * load);
+  const turn = clamp(6 * delta, -limit, limit);
+  const course = yaw + turn * step;
+  const trim = GLIDE_SPEED * gear * Math.max(.25, finite(boost.speed, 1));
+  // A neutral stick coasts, so releasing the stick to look around doesn't
+  // stop flight. Launching in a vent without moving stays in the column.
+  const desired = request ? trim * request : Math.min(trim, speed);
+  const along = ease(speed, desired * (braking ? .35 : 1), braking ? 4.1 : request ? 3.1 : .24, step);
+  p.vx = -Math.sin(course) * along;
+  p.vz = -Math.cos(course) * along;
+  p.bank = ease(finite(p.bank), turn / limit * .76, 7, step);
+
+  const loading = .48 * load + 1.45 * p.bank ** 2;
+  const flare = braking ? clamp((speed - .35 * trim) / trim, 0, 1) : 0;
+  const sink = ((braking ? 1.48 : 2.03) + loading - 1.8 * flare) / gear;
+  const relative = p.vy - up;
+  // Keep the jump arc, then let the wing settle into the local air.
+  p.vy = up + (relative > .2 ? Math.max(0, relative - GRAVITY * .78 * step)
+    : ease(relative, -sink, 6.5, step));
+  p.tilt = ease(finite(p.tilt), braking ? .18 : clamp(Math.atan2(p.vy, along + 2) * .6, -.4, .35), 6, step);
+}
+
 /** Advance a player in world space. Controls are held values; jump is edge-triggered. */
 export function fly(p, controls = {}, dt = 1 / 60, sites = [], bridges = [], boost = {}) {
   if (!p || typeof p !== 'object') throw new TypeError('fly requires a mutable player state.');
@@ -122,9 +166,14 @@ export function fly(p, controls = {}, dt = 1 / 60, sites = [], bridges = [], boo
     const safeIndex = clamp(Number.isInteger(p.respawn) ? p.respawn : 0, 0, sites.length - 1);
     Object.assign(p, spawn(sites[safeIndex]));
     p.respawn = safeIndex;
+    p.bank = p.tilt = p.wings = p.airspeed = p.impact = 0;
     return p;
   }
 
+  p.impact = 0;
+  p.vx = finite(p.vx);
+  p.vy = finite(p.vy);
+  p.vz = finite(p.vz);
   const currentSupport = supportAt(p.x, p.z, sites, bridges, p.y);
   if (
     (!p.climbing || p.grounded) &&
@@ -155,6 +204,7 @@ export function fly(p, controls = {}, dt = 1 / 60, sites = [], bridges = [], boo
     p.grounded = p.y >= service(rail).top;
     p.gliding = p._jumpDown = false;
     p.vx = p.vz = p.vy = 0;
+    p.bank = p.tilt = p.wings = p.airspeed = 0;
     return p;
   }
   const jumpDown = controls.jump === true;
@@ -172,43 +222,28 @@ export function fly(p, controls = {}, dt = 1 / 60, sites = [], bridges = [], boo
     dx /= inputLength;
     dz /= inputLength;
   }
-  const glideBonus = Math.max(0.25, finite(boost.glide, 1));
-  // Feathering the wing trades reach for a slower approach. A hard reversal
-  // sheds lift during the turn instead of changing the heading instantly.
-  const braking = p.gliding && controls.brake;
-  const reversal = clamp(-(p.vx * dx + p.vz * dz) / GLIDE_SPEED, 0, 1);
-  const sink = (braking ? 1.66 : 2.25) + 1.6 * reversal;
-  const speed =
-    (p.gliding ? GLIDE_SPEED * glideBonus * (braking ? 0.44 : 1) : WALK_SPEED) *
-    Math.max(0.25, finite(boost.speed, 1));
-  const airSteer = p.gliding ? 1 : p.grounded ? 1 : 0.35;
-  const targetVx = dx * speed * airSteer;
-  const targetVz = dz * speed * airSteer;
-  const response = p.grounded ? 14 : p.gliding ? 2.8 : 1.1;
-  const blend = 1 - Math.exp(-response * step);
-  p.vx = finite(p.vx) + (targetVx - finite(p.vx)) * blend;
-  p.vz = finite(p.vz) + (targetVz - finite(p.vz)) * blend;
-
+  const up = p.grounded ? 0 : ventLift(p.x, p.z, sites);
+  p.wings = ease(finite(p.wings), p.gliding ? 1 : 0, p.gliding ? 9 : 8, step);
+  if (p.gliding) {
+    steerWing(p, dx, dz, step, boost, controls.brake, up);
+  } else {
+    const speed = WALK_SPEED * Math.max(.25, finite(boost.speed, 1)) * (p.grounded ? 1 : .35);
+    p.vx = ease(p.vx, dx * speed, p.grounded ? 14 : 1.1, step);
+    p.vz = ease(p.vz, dz * speed, p.grounded ? 14 : 1.1, step);
+    p.bank = ease(finite(p.bank), 0, 10, step);
+    p.tilt = ease(finite(p.tilt), 0, 10, step);
+    if (!p.grounded) p.vy = clamp(p.vy + (3.2 * up - GRAVITY) * step, -18, Math.max(7.2, p.vy));
+  }
+  p.airspeed = Math.hypot(p.vx, p.vy - up, p.vz);
   const oldY = p.y;
-  const oldX = p.x,
-    oldZ = p.z;
   p.x += p.vx * step;
   p.z += p.vz * step;
-
-  const thermalCenter = sites.map((site) => ({ x: service(site).ventX, z: service(site).ventZ }));
-  const inThermal = thermalCenter.some(
-    (thermal) => planarDistance(p.x, p.z, thermal.x, thermal.z) <= THERMAL_RADIUS,
-  );
-  if (!p.grounded) {
-    if (inThermal) p.vy = Math.min(6, finite(p.vy) + THERMAL_LIFT * step);
-    else p.vy = Math.max(p.gliding ? -sink / glideBonus : -18, finite(p.vy) - GRAVITY * step);
-    if (p.gliding && inThermal) p.vy = Math.max(p.vy, 1.25);
-    p.y += p.vy * step;
-  }
+  if (!p.grounded) p.y += p.vy * step;
 
   const landing = supportAt(p.x, p.z, sites, bridges, oldY);
   if (p.grounded && landing) p.y = landing.y;
   if (landing && oldY >= landing.y - 0.12 && p.y <= landing.y && p.vy <= 0) {
+    if (!p.grounded) p.impact = -p.vy;
     p.y = landing.y;
     p.vy = 0;
     p.grounded = true;
@@ -232,6 +267,7 @@ export function fly(p, controls = {}, dt = 1 / 60, sites = [], bridges = [], boo
     const safeIndex = clamp(Number.isInteger(p.respawn) ? p.respawn : 0, 0, sites.length - 1);
     Object.assign(p, spawn(sites[safeIndex]));
     p.respawn = safeIndex;
+    p.bank = p.tilt = p.wings = p.airspeed = p.impact = 0;
   }
   // Preserve a stable numeric state even if a caller supplied partial velocity.
   p.vx = finite(p.vx);

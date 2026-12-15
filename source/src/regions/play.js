@@ -1,0 +1,510 @@
+import { journey, recipeFor, prefix, worldKey } from './journey.js';
+import { neighbors, makeConfig } from './atlas.js';
+import { visitor } from './trade.js';
+import { chart, editor, button, preview, safe, edit } from './chart.js';
+import { openView } from './view.js';
+import { sound } from '../world/controls.js';
+import '../world/world.css';
+import './regions.css';
+
+const $ = (selector) => document.querySelector(selector);
+const dead = () => ({ x: 0, y: 0 });
+export function play(params) {
+  const canvas = $('#world'),
+    host = $('#app');
+  document.title = 'Across the Canopy · Open world';
+  host.classList.add('explorer');
+  canvas.setAttribute(
+    'aria-label',
+    'Open world. WASD moves, drag to look, G opens or folds your wings. E opens the nearest deck and M the atlas.',
+  );
+  let store;
+  try {
+    store = window.localStorage;
+  } catch {
+    /* Private session */
+  }
+  let config;
+  try {
+    config = recipeFor(params, store);
+  } catch {
+    config = recipeFor(new URLSearchParams(), store);
+  }
+  const game = journey(config, store),
+    { s } = game;
+  const view = openView(canvas, s);
+  $('.forest-layer').addEventListener('webglcontextlost', (evt) => {
+    evt.preventDefault();
+    game.save();
+    feedback('Graphics interrupted. Your last deck is saved. Reconnecting…');
+  });
+  $('.forest-layer').addEventListener('webglcontextrestored', () => location.reload());
+  const prefs = { ambient: true, effects: true, mute: false };
+  const music = sound(prefs, { launch: [392, 587, 784], land: [392, 294], bell: [587, 880], close: [330] });
+  let first = false,
+    still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let panel = '',
+    draft = config,
+    history = [],
+    valid = true,
+    stick = dead(),
+    jump = false,
+    glide = false,
+    last,
+    acc = 0;
+  const keys = new Set(),
+    buttons = new Map();
+  const ui = document.createElement('div');
+  ui.className = 'wilds';
+  host.append(ui);
+  ui.innerHTML =
+    '<div class="ribbon"><button id="locale" data-do="atlas"><small></small><strong></strong></button><nav>' +
+    button('deck', 'Deck', 'gold') +
+    button('editor', 'Regions') +
+    button('help', 'Menu') +
+    '</nav></div>' +
+    '<div class="reading"><b></b><small></small></div><div id="signal" role="status"></div>' +
+    '<div class="hotkeys"></div><div class="hands"><div id="pad" aria-label="Walk and bank"><i></i></div><div class="levers">' +
+    '<button data-hold="KeyB">Brake</button><button data-hold="KeyF">Climb</button><button data-hold="ShiftLeft">Dive</button>' +
+    button('glide', 'Glide', 'gold') +
+    '</div></div>' +
+    '<dialog><header><h2></h2>' +
+    button('close', 'Close') +
+    '</header><div id="notes" role="status"></div><section></section></dialog>';
+  const box = $('.wilds dialog'),
+    body = $('.wilds section');
+  const clear = () => {
+    keys.clear();
+    buttons.clear();
+    jump = glide = false;
+    stick = dead();
+    $('#pad i').style.transform = '';
+  };
+  const feedback = (text) => {
+    s.note = text;
+    s.ttl = 3;
+    $('#notes').textContent = text;
+  };
+  const recent = [];
+  if (store)
+    for (let i = 0; i < store.length; i++) {
+      const k = store.key(i);
+      if (!k?.startsWith(prefix + 'world:') || k === worldKey(config)) continue;
+      try {
+        const raw = JSON.parse(k.slice((prefix + 'world:').length));
+        recent.push(makeConfig(raw.seed, raw));
+      } catch {
+        /* Ignore damaged entries without overwriting them. */
+      }
+    }
+  function show(page, keep = false) {
+    clear();
+    music.hush();
+    if (!keep) $('#notes').textContent = '';
+    panel = page;
+    if (!page) {
+      box.close();
+      canvas.focus();
+      last = undefined;
+      return;
+    }
+    if (!box.open) box.showModal();
+    const { book, site } = s;
+    const scroll = keep ? body.scrollTop : 0;
+    let title = site.name,
+      html = '';
+    if (page === 'deck') {
+      const a = visitor(book, site);
+      title = site.name + ' · Deck';
+      html = '<small>' + safe(a.title) + '</small><p>' + safe(a.inventory) + '</p>';
+      if (!game.docked()) {
+        html =
+          '<p>Touch down on the round wooden platform to meet its crew.</p>' +
+          button('recall', 'Return to ' + s.home.name) +
+          button('atlas', 'Find a deck');
+      } else {
+        html +=
+          '<div class="liftways">' +
+          button('down', 'Descend ↓', 'gold') +
+          (site.j < 0 ? button('up', 'Ascend ↑') : '') +
+          '<small>' +
+          (a.hoist ? 'Powered lift · 4 s' : 'Hand winch · 8 s') +
+          '</small></div>';
+        for (const [group, desc] of [
+          ['Pack', 'Use the cargo frame for trade or a glider for flight.'],
+          ['Trade', a.economy],
+          ['Works', a.works],
+          ['Story', a.story],
+        ]) {
+          html +=
+            '<article><h3>' +
+            group +
+            '</h3><p>' +
+            safe(desc) +
+            '</p><div class="choices">' +
+            a.actions
+              .filter((x) => x.group === group)
+              .map(
+                (x) =>
+                  '<div>' +
+                  button('act-' + x.verb, x.label, '', x.disabled) +
+                  (x.disabled ? '<small>' + safe(x.reason) + '</small>' : '') +
+                  '</div>',
+              )
+              .join('') +
+            '</article>';
+        }
+        html +=
+          '<h3>Crew</h3><p>' +
+          a.people.map((n) => safe(n.name + ' · ' + n.job + ' · ' + n.shift)).join('<br>') +
+          '</p>';
+      }
+    } else if (page === 'atlas') {
+      title = 'Field atlas';
+      html = chart(s) + button('editor', 'Edit regions') + button('recall', 'Return to ' + s.home.name);
+    } else if (page === 'editor') {
+      title = 'Grow a world';
+      if (!keep) {
+        draft = config;
+        history = [];
+        valid = true;
+      }
+      html = editor(draft, recent);
+    } else {
+      title = 'Flight guide';
+      html =
+        '<p>Follow the gold lamps across the spans. Rising blue seeds mark warm air. Fly through their center to gain height.</p>' +
+        '<p><b>WASD</b> Move or bank · <b>Drag / Arrows</b> Look<br><b>G</b> Launch or fold · <b>Space</b> Jump, then deploy<br><b>Shift</b> Sprint or dive · <b>F</b> Pull up · <b>S / B</b> Flare<br><b>E</b> Visit deck · <b>M</b> Atlas · <b>V</b> Camera · <b>R</b> Recall</p>' +
+        '<p>Start braking about 25 metres before a landing. For freight, switch frames on deck and take a lift or bridge. Your last deck and world changes are saved separately for each recipe.</p>' +
+        button('atlas', 'Atlas') +
+        button('camera', first ? 'Chase camera' : 'First person') +
+        button('motion', still ? 'Enable camera motion' : 'Reduce motion') +
+        button('sound', prefs.mute ? 'Sound on' : 'Mute') +
+        button('recall', 'Return to deck') +
+        '<article><a href="./">The Common Lift ↗</a><a href="?story=signal">The Upward Signal ↗</a></article>';
+    }
+    box.dataset.page = page;
+    $('.wilds h2').textContent = title;
+    body.innerHTML = html;
+    body.scrollTop = scroll;
+    if (!keep) box.querySelector('button').focus();
+  }
+  function choose(cmd) {
+    if (['deck', 'editor', 'atlas', 'help'].includes(cmd)) return show(cmd === panel ? '' : cmd);
+    if (cmd === 'close') return show('');
+    if (cmd === 'glide') {
+      glide = true;
+      return;
+    }
+    if (cmd === 'recall') {
+      game.command(cmd);
+      return show('');
+    }
+    if (cmd.startsWith('act-')) {
+      feedback(game.command(cmd.slice(4)));
+      music.cue('bell');
+      show('deck', true);
+      view.draw(first, still);
+      return;
+    }
+    if (cmd === 'up' || cmd === 'down') {
+      game.command(cmd);
+      music.cue('bell');
+      show('');
+      return;
+    }
+    if (cmd.startsWith('aim-')) {
+      const a = neighbors(config, s.site)[+cmd.slice(4)];
+      s.yaw = Math.atan2(s.p.x - a.x, s.p.z - a.z);
+      s.pitch = -0.16;
+      feedback('Facing ' + a.name);
+      return show('');
+    }
+    if (cmd === 'camera') {
+      first = !first;
+      return show('');
+    }
+    if (cmd === 'motion') {
+      still = !still;
+      return show('help', true);
+    }
+    if (cmd === 'sound') {
+      prefs.mute = !prefs.mute;
+      return show('help', true);
+    }
+    if (cmd === 'reset' || cmd === 'undo') {
+      if (cmd === 'reset') {
+        history.push(draft);
+        draft = config;
+      } else draft = valid ? (history.pop() ?? config) : draft;
+      valid = true;
+      $('#notes').textContent = '';
+      return show('editor', true);
+    }
+    if (cmd === 'export' && valid) {
+      const file = new Blob([JSON.stringify(draft, null, 2)], { type: 'application/json' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(file);
+      a.download = 'Canopy-' + draft.seed + '.json';
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+    }
+    if (cmd === 'apply' && valid) {
+      if (JSON.stringify(draft) === JSON.stringify(config)) return show('');
+      try {
+        if (!store) throw Error();
+        game.save();
+        store.setItem(prefix + 'last', JSON.stringify(draft));
+        window.removeEventListener('pagehide', game.save);
+        location.assign('?world=regions');
+      } catch {
+        feedback('Enable browser storage to switch recipes.');
+      }
+    }
+  }
+  body.addEventListener('change', (e) => {
+    if (panel !== 'editor') return;
+    if (e.target.id === 'recents' && e.target.value !== '') {
+      history.push(draft);
+      draft = recent[Number(e.target.value)];
+      valid = true;
+      return show('editor', true);
+    }
+    if (!e.target.name) return;
+    try {
+      let changed = draft;
+      for (const input of body.querySelectorAll('[name]')) {
+        if (input.name.startsWith('weight-')) continue;
+        changed = edit(changed, input);
+      }
+      const weights = [...body.querySelectorAll('[name^="weight-"]')].map((el) =>
+        el.value === '' ? NaN : Number(el.value),
+      );
+      changed = edit({ ...changed, weights }, body.querySelector('[name="seed"]'));
+      history.push(draft);
+      draft = changed;
+      valid = true;
+      $('#preview').innerHTML = preview(draft);
+      $('#notes').textContent = 'Preview updated · saved worlds unchanged';
+    } catch (err) {
+      valid = false;
+      $('#notes').textContent = err.message;
+    }
+    body.querySelector('[data-do="apply"]').disabled = !valid;
+  });
+  body.addEventListener('input', (e) => {
+    if (e.target.type === 'range') e.target.nextElementSibling.textContent = e.target.value;
+  });
+  ui.addEventListener('click', (e) => {
+    const cmd = e.target.closest('[data-do]')?.dataset.do;
+    if (cmd) choose(cmd);
+  });
+  box.addEventListener('cancel', (e) => {
+    e.preventDefault();
+    show('');
+  });
+  addEventListener('keydown', (e) => {
+    if (e.altKey || e.ctrlKey || e.metaKey || e.repeat) return;
+    if (panel) {
+      if ((e.code === 'KeyE' && panel === 'deck') || (e.code === 'KeyM' && panel === 'atlas')) show('');
+      return;
+    }
+    if (e.target.tagName === 'BUTTON' && ['Space', 'Enter'].includes(e.code)) return;
+    keys.add(e.code);
+    const cmd = {
+      KeyE: 'deck',
+      KeyM: 'atlas',
+      KeyR: 'recall',
+      KeyV: 'camera',
+      Escape: 'help',
+      KeyG: 'glide',
+    }[e.code];
+    if (cmd) choose(cmd);
+    if (e.code === 'Space') {
+      jump = true;
+      e.preventDefault();
+    }
+  });
+  addEventListener('keyup', (e) => keys.delete(e.code));
+  addEventListener('blur', clear);
+  addEventListener('pagehide', game.save);
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) {
+      game.save();
+      clear();
+      music.hush();
+    }
+    last = undefined;
+  });
+  const pad = $('#pad');
+  function pointer(e) {
+    const b = buttons.get(e.pointerId);
+    if (!b) return;
+    if (b.kind === 'look') {
+      s.yaw -= (e.clientX - b.x) * 0.005;
+      s.pitch = Math.max(-1.37, Math.min(0.95, s.pitch - (e.clientY - b.y) * 0.004));
+      b.x = e.clientX;
+      b.y = e.clientY;
+    } else if (b.kind === 'walk') {
+      const box = pad.getBoundingClientRect(),
+        x = e.clientX - box.x - box.width / 2,
+        y = e.clientY - box.y - box.height / 2;
+      const r = Math.max(1, Math.hypot(x, y), box.width * 0.32);
+      stick = { x: x / r, y: -y / r };
+      $('#pad i').style.transform = 'translate(' + stick.x * 30 + 'px,' + -stick.y * 30 + 'px)';
+    }
+  }
+  host.addEventListener('pointerdown', (e) => {
+    if (panel) return;
+    const kind = e.target === canvas ? 'look' : pad.contains(e.target) ? 'walk' : e.target.dataset.hold;
+    if (!kind) return;
+    e.target.setPointerCapture(e.pointerId);
+    buttons.set(e.pointerId, { kind, x: e.clientX, y: e.clientY });
+    pointer(e);
+    if (kind.startsWith('Key') || kind.startsWith('Shift')) keys.add(kind);
+  });
+  host.addEventListener('pointermove', pointer);
+  for (const name of ['pointerup', 'pointercancel', 'lostpointercapture'])
+    host.addEventListener(name, (e) => {
+      const kind = buttons.get(e.pointerId)?.kind;
+      if (kind === 'walk') {
+        stick = dead();
+        $('#pad i').style.transform = '';
+      }
+      if (kind) keys.delete(kind);
+      buttons.delete(e.pointerId);
+    });
+  const held = (k) => Number(keys.has(k));
+  const write = (selector, v) => {
+    const el = $(selector);
+    if (el.textContent !== v) el.textContent = v;
+  };
+  function hud() {
+    const { site, p, book, air } = s,
+      degrees = ((Math.round((-s.yaw * 180) / Math.PI) % 360) + 360) % 360;
+    const heading = ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'][Math.round(degrees / 45) % 8];
+    write('#locale small', 'ATLAS  /  ' + heading + '  ·  ' + Math.round(p.y) + ' m');
+    write('#locale strong', site.name);
+    write('#signal', s.ttl > 0 ? s.note : '');
+    if (p.gliding) {
+      const look = [site, ...neighbors(config, site).slice(0, 4)]
+        .map((a) => {
+          const x = a.x - p.x,
+            z = a.z - p.z,
+            d = Math.hypot(x, z);
+          return { a, d, ahead: -(x * Math.sin(s.yaw) + z * Math.cos(s.yaw)) / Math.max(1, d) };
+        })
+        .filter((r) => r.d < 12 || r.ahead > 0.86)
+        .sort((a, b) => a.d - b.d)[0];
+      if (look && look.d < 125 && !(look.a === s.home && look.d < 12 && p.vy > 1)) {
+        const hint = look.d < 32 && p.y > look.a.y && p.y < look.a.y + 17 ? '  ·  Flare' : '';
+        write('#locale small', heading + '  ·  ' + Math.round(look.d) + ' m' + hint);
+        write('#locale strong', look.a.name);
+      }
+    }
+    write(
+      '.reading b',
+      s.ride
+        ? 'Lift · ' + s.ride.to.name
+        : p.gliding
+          ? Math.round(p.airspeed) + ' m/s   ' + (p.vy >= 0 ? '↑ ' : '↓ ') + Math.abs(p.vy).toFixed(1)
+          : !p.grounded
+            ? 'Freefall'
+            : book.cargo
+              ? book.cargo.goods + ' · ' + book.cargo.from
+              : book.rig === 'frame'
+                ? 'Freight frame'
+                : 'Day ' + book.day + '  ·  ' + book.credits + ' marks',
+    );
+    write(
+      '.reading small',
+      p.gliding
+        ? air.y > 1
+          ? 'Rising air +' + air.y.toFixed(1)
+          : 'Wind ' + Math.hypot(air.x, air.z).toFixed(1) + ' m/s'
+        : s.ride
+          ? 'In transit'
+          : game.docked()
+            ? 'Deck · E'
+            : 'Span',
+    );
+    write(
+      '.hotkeys',
+      s.ride
+        ? 'Lift in motion'
+        : p.gliding
+          ? 'A D   Bank     Shift   Dive     F   Pull up     S   Brake     G   Fold'
+          : book.rig === 'frame'
+            ? 'WASD   Walk     E   Trade     M   Atlas'
+            : 'WASD   Move     Drag   Look     G   Fly     M   Atlas',
+    );
+    write('[data-do="glide"]', p.gliding ? 'Fold' : 'Glide');
+    write('[data-hold="ShiftLeft"]', p.gliding ? 'Dive' : 'Run');
+  }
+  let autosave = 0;
+  function paint(now) {
+    if (!panel && !document.hidden) {
+      acc += Math.max(0, Math.min(0.25, (now - (last ?? now)) / 1000));
+      while (acc >= 1 / 60) {
+        const fly = s.p.gliding;
+        game.step(
+          {
+            forward: held('KeyW') - held('KeyS') + stick.y,
+            right: held('KeyD') - held('KeyA') + stick.x,
+            turn: held('ArrowRight') - held('ArrowLeft'),
+            look: held('ArrowUp') - held('ArrowDown'),
+            dive: held('ShiftLeft') || held('ShiftRight'),
+            run: held('ShiftLeft') || held('ShiftRight'),
+            climb: held('KeyF'),
+            brake: held('KeyB'),
+            jump,
+            glide,
+          },
+          1 / 60,
+        );
+        if (fly !== s.p.gliding) music.cue(fly ? 'land' : 'launch');
+        jump = glide = false;
+        acc -= 1 / 60;
+      }
+      if (s.elapsed - autosave >= 12) {
+        game.save();
+        autosave = s.elapsed;
+      }
+      music.atmosphere({ ...s.p, y: Math.max(0, Math.min(135, s.p.y)) });
+      view.draw(first, still);
+      hud();
+    }
+    last = now;
+    requestAnimationFrame(paint);
+  }
+  window.__REGIONS__ = {
+    snapshot: () =>
+      structuredClone({
+        config,
+        site: s.site,
+        home: s.home.id,
+        p: s.p,
+        book: s.book,
+        air: s.air,
+        elapsed: s.elapsed,
+        ride: s.ride,
+        first,
+        still,
+        panel,
+        yaw: s.yaw,
+        pitch: s.pitch,
+        note: s.note,
+        docked: game.docked(),
+        stats: view.stats(),
+      }),
+  };
+  document.documentElement.dataset.boot = 'ready';
+  if (game.save()) {
+    try {
+      store.setItem(prefix + 'last', JSON.stringify(config));
+    } catch {
+      feedback('Could not remember the selected recipe.');
+    }
+  }
+  paint(performance.now());
+}

@@ -460,7 +460,7 @@ export function display(host, game, save,options,audio,stop,view,restart) {
     const current=[title,note,t.id,altitude,s.pack.coins,compact,s.pack.level].join();
     if(current!==key){
       key=current;
-      if(!el('.top').firstChild||el('.top').dataset.status!==[t.id,s.pack.level,s.pack.coins].join()){el('.top').dataset.status=[t.id,s.pack.level,s.pack.coins].join();el('.top').innerHTML=`<div class="sign">${stamp('leaf')}<div><small>COMMON LIFT · ${altitude} m</small><b>${t.name}</b></div></div>`+
+      if(!el('.top').firstChild||el('.top').dataset.status!==[t.id,s.pack.level,s.pack.coins].join()){el('.top').dataset.status=[t.id,s.pack.level,s.pack.coins].join();el('.top').innerHTML=`<a class="sign" href="?world=regions" aria-label="Explore the open world">${stamp('leaf')}<div><small>OPEN WORLD ↗ · ${altitude} m</small><b>${t.name}</b></div></a>`+
         btn('Lv '+s.pack.level, 'page skills','wide')+btn(''+s.pack.coins,'page bag','wide')+btn('Travel','page map','wide')+
         btn('Deck','page town','primary')+btn('Journal','page journal')+btn('Menu','page help');}
       el('.sign b').textContent=b||s.car?zone.name:t.name;

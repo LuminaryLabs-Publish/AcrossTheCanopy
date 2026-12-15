@@ -71,7 +71,7 @@ export function createLivingForest(canvas, graphics, expedition = null) {
     far = program(gl, farVertex, farFragment);
   const loc = (p, k) => gl.getUniformLocation(p, k);
   const meshes = new Map(),
-    habitat = createHabitat(73, expedition?.exclude),
+    habitat = createHabitat(expedition?.seed ?? 73, expedition?.exclude),
     select = createVisibility();
   const geometry = new Map();
   const buffer = (type, data) => {
@@ -100,6 +100,24 @@ export function createLivingForest(canvas, graphics, expedition = null) {
     const record = { vao, vb, ib, count: data.length / 10 };
     meshes.set(key, record);
     return record;
+  }
+  // A resident grove owns one buffer. Replace it only on a real geometry change.
+  const residents = new Map();
+  function sync(regions) {
+    for (const [key, prior] of residents) {
+      if (regions.get(key) === prior) continue;
+      const record = meshes.get(key);
+      gl.deleteVertexArray(record.vao);
+      gl.deleteBuffer(record.vb);
+      gl.deleteBuffer(record.ib);
+      meshes.delete(key);
+      residents.delete(key);
+    }
+    for (const [key, region] of regions) {
+      if (residents.has(key)) continue;
+      upload(key, region.data);
+      residents.set(key, region);
+    }
   }
   gl.useProgram(surface);
   const software = /swiftshader|llvmpipe/i.test(
@@ -203,7 +221,7 @@ export function createLivingForest(canvas, graphics, expedition = null) {
     url.searchParams.set('renderer', 'wasm');
     location.replace(url);
   });
-  let budgetWidth=maxWidth;
+  let budgetWidth=expedition?.regional && software?800:maxWidth;
   let pendingWidth = 0,
     packet = null,
     stats = null,
@@ -253,6 +271,9 @@ export function createLivingForest(canvas, graphics, expedition = null) {
     }
     draw(r);
   }
+  let gpuMs=null;
+  const timer=expedition?.regional && gl.getExtension('EXT_disjoint_timer_query_webgl2');
+  const queries=[];
   function render(next) {
     if (pendingWidth) {
       if(expedition)budgetWidth=pendingWidth;
@@ -269,16 +290,31 @@ export function createLivingForest(canvas, graphics, expedition = null) {
       if(world.width!==width)world.width=width;
       if(world.height!==height)world.height=height;
     }
+    let timing;
+    if (timer) {
+      const disjoint=gl.getParameter(timer.GPU_DISJOINT_EXT);
+      while (queries.length && (disjoint || gl.getQueryParameter(queries[0],gl.QUERY_RESULT_AVAILABLE))) {
+        const q=queries.shift();
+        gpuMs=disjoint ? null : gl.getQueryParameter(q,gl.QUERY_RESULT)/1e6;
+        gl.deleteQuery(q);
+      }
+      if(queries.length<4){
+        timing=gl.createQuery();
+        if(timing)gl.beginQuery(timer.TIME_ELAPSED_EXT,timing);
+      }
+    }
     draws = triangles = submitted = 0;
     const { forward, right, up } = cameraBasis(c),
       s = Math.tan((c.fov * Math.PI) / 360);
     const vp = viewProjection(c, aspect, 1);
     for (let i = 2; i < 16; i += 4) vp[i] = 2 * vp[i] - vp[i + 1];
-    const cells = habitat.update(c.position);
-    if (!anchor || Math.hypot(c.position[0] - anchor[0], c.position[2] - anchor[2]) > 75) {
+    // The regional horizon is only a distant silhouette. All nearby trees
+    // are owned by the signed stream, including on origin changes.
+    const cells = expedition?.regional ? (anchor ? null : habitat.update([0,96,0])) : habitat.update(c.position);
+    if (!anchor || (!expedition?.regional && Math.hypot(c.position[0] - anchor[0], c.position[2] - anchor[2]) > 75)) {
       gl.activeTexture(gl.TEXTURE6);
       gl.bindTexture(gl.TEXTURE_2D, strip);
-      const panorama = horizon(cells, c.position, atlas);
+      const panorama = horizon(cells, expedition?.regional ? [0,96,0] : c.position, atlas);
       bakedPopulation = panorama.population;
       bins = panorama.bins;
       gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, panorama);
@@ -286,10 +322,13 @@ export function createLivingForest(canvas, graphics, expedition = null) {
       gl.generateMipmap(gl.TEXTURE_2D);
       anchor = c.position;
     }
-    const { batches, stats: metrics } = select(cells, { ...c, far: 186 }, aspect);
+    const { batches, stats: metrics } = expedition?.regional
+      ? {batches:[],stats:{totalTrees:next.regions.size}}
+      : select(cells, { ...c, far: 186 }, aspect);
     const cards = [];
     if(expedition){
-      const casters=next.visible.filter(id=>id!=='trunk'&&!String(id).startsWith('elder')).map(id=>meshes.get(id));
+      if (next.regions) sync(next.regions);
+      const casters=(next.casters ?? next.visible).filter(id=>id!=='trunk'&&!String(id).startsWith('elder')).map(id=>meshes.get(id));
       const movingCasters=[];
       for (const [key, data] of next.dynamic) {
         let record = meshes.get(key);
@@ -313,7 +352,7 @@ export function createLivingForest(canvas, graphics, expedition = null) {
     gl.disable(gl.DEPTH_TEST);
     gl.bindVertexArray(null);
     gl.useProgram(air);
-    gl.uniform1f(loc(air,'elevation'),c.position[1]);
+    gl.uniform1f(loc(air,'elevation'),next.elevation ?? c.position[1]);
     gl.uniform1i(loc(air, 'grove'), 6);
     gl.uniformMatrix3fv(loc(air, 'basis'), false, [
       ...right.map((x) => x * s * aspect),
@@ -329,6 +368,8 @@ export function createLivingForest(canvas, graphics, expedition = null) {
       gl.uniform1f(loc(p, 'time'), next.elapsed);
     }
     use(surface);
+    if (next.breeze) gl.uniform3fv(loc(surface, 'breeze'), next.breeze);
+    if (next.climate) gl.uniform4fv(loc(surface, 'climate'), next.climate);
     if (expedition) gl.uniform3fv(loc(surface, 'rider'), next.player);
     if (expedition) {
       for (const id of next.visible) {
@@ -369,6 +410,10 @@ export function createLivingForest(canvas, graphics, expedition = null) {
       use(far);
       draw(meshes.get('far'), new Float32Array(cards));
     }
+    if(timing){
+      gl.endQuery(timer.TIME_ELAPSED_EXT);
+      queries.push(timing);
+    }
     const half = (Math.atan(s * aspect) * 180) / Math.PI;
     let sectorTrees = 0;
     for (let i = -Math.floor(half); i < Math.floor(half); i++)
@@ -382,6 +427,7 @@ export function createLivingForest(canvas, graphics, expedition = null) {
       software,
       cardCount: cards.length / 6,
       drawCount: draws + 1,
+      ...(expedition?.regional ? {gpuMs} : {}),
       heroTriangles: (meshes.get('hero')?.count ?? meshes.get('trunk')?.count ?? 0) / 3,
     };
     count++;
@@ -468,6 +514,7 @@ export function createLivingForest(canvas, graphics, expedition = null) {
     },
     resizeSurface() {},
     dispose() {
+      for(const q of queries)gl.deleteQuery(q);
       maps();
       sun.dispose();
       gl.deleteTexture(spray);

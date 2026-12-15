@@ -115,6 +115,8 @@ export function createExpedition(payload) {
             if (s.works.includes(3)) b.glide *= 1.15;
             const old = p.y;
             if(s.car)return wind(s,dt);
+            if (s.job && s.job.mode !== 'line' && (s.job.mode === 'sling' || s.pack.items[s.job.item].count))
+              b.load = s.job.mode === 'sling' ? 1 : .5;
             fly(p, input, dt, sites, bridges, b);
             if(p.x<-53){const note=relay(s);if(note)return note;}
             if (p.y > 175) {

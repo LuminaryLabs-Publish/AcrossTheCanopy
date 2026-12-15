@@ -30,6 +30,15 @@ export function cameraBasis(camera) {
   const forward = [-Math.sin(yaw)*cp, Math.sin(pitch), -Math.cos(yaw)*cp];
   const right = [Math.cos(yaw), 0, -Math.sin(yaw)];
   const up = [right[1]*forward[2]-right[2]*forward[1], right[2]*forward[0]-right[0]*forward[2], right[0]*forward[1]-right[1]*forward[0]];
+  const roll = finite(camera.roll);
+  if (roll) {
+    const c = Math.cos(roll), s = Math.sin(roll);
+    for (let axis = 0; axis < 3; ++axis) {
+      const r = right[axis], u = up[axis];
+      right[axis] = c*r + s*u;
+      up[axis] = c*u - s*r;
+    }
+  }
   return { forward, right, up };
 }
 

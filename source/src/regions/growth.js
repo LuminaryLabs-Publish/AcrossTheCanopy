@@ -1,0 +1,505 @@
+// Regional growth axes. All coordinates are relative to the owning site, Y up.
+// No renderer, wall clock or neighbour residency participates in development.
+const clamp = (x, min = 0, max = 1) => Math.max(min, Math.min(max, x));
+const mix = (x, y, t) => x + (y - x) * t;
+const tau = Math.PI * 2;
+function seedOf(seed, key) {
+  let n = seed;
+  for (let i = 0; i < key.length; i++) n = Math.imul(n ^ key.charCodeAt(i), 16777619);
+  n = Math.imul(n ^ (n >>> 16), 0x7feb352d);
+  n = Math.imul(n ^ (n >>> 15), 0x846ca68b);
+  return (n ^ (n >>> 16)) >>> 0;
+}
+const random = (seed, key) => seedOf(seed, key) / 4294967296;
+
+// Inherited internode turn, lateral reach, replacement-leader rhythm and terminal rise.
+const habits = {
+  spire: { turn: 2.4, reach: 0.78, fork: 4, rise: 0.65 },
+  chalice: { turn: 2.02, reach: 1.18, fork: 3, rise: 0.41 },
+  plait: { turn: 2.83, reach: 0.94, fork: 2, rise: 0.53 },
+  curtain: { turn: 1.83, reach: 1.13, fork: 5, rise: -0.48 },
+  pennant: { turn: 2.98, reach: 1.24, fork: 4, rise: 0.21 },
+};
+const speciesByProfile = [
+  'spire',
+  'chalice',
+  'plait',
+  'chalice',
+  'curtain',
+  'spire',
+  'curtain',
+  'pennant',
+  'chalice',
+  'curtain',
+  'spire',
+  'curtain',
+  'plait',
+  'chalice',
+  'pennant',
+  'pennant',
+];
+const pointOn = (a, b, t) => a.map((v, i) => mix(v, b[i], t));
+function atHeight(path, y) {
+  const i = path.findIndex((p) => p[1] >= y);
+  if (i < 1) return path[i < 0 ? path.length - 1 : 0];
+  return pointOn(path[i - 1], path[i], (y - path[i - 1][1]) / (path[i][1] - path[i - 1][1]));
+}
+
+// Protect the central landing and both axes. The same quadrant constraint extends
+// down through lower decks because neighbouring vertical cells can overlap.
+function reserve([x, y, z, r], [sx, , sz]) {
+  const margin = 11.1 + r;
+  return [
+    Math.sign(sx) * clamp(x * Math.sign(sx), margin, 49 - r),
+    y,
+    Math.sign(sz) * clamp(z * Math.sign(sz), margin, 49 - r),
+    r,
+  ];
+}
+
+function shoot(tree, site, parent, origin, key, role, angle, length, rise, r) {
+  const [x, y, z, base] = origin;
+  const root = role === 'root';
+  const count = role === 'twig' ? 3 : tree.generation ? 4 : 7;
+  const seed = seedOf(tree.seed, key);
+  const hook = random(seed, 'hook') - 0.5;
+  const path = [[x, y, z, r]];
+  for (let i = 1; i <= count; i++) {
+    const t = i / count,
+      d = base * 0.87 + t * length;
+    const a = angle + hook * t * (tree.species === 'plait' ? 2 : 0.92);
+    const dy = root
+      ? -length * (t + t * t)
+      : length * (0.16 * t + (rise - 0.16) * t * t + hook * 0.21 * Math.sin(Math.PI * t));
+    const p = [
+      x + d * Math.cos(a) + t * t * length * site.wind * 0.22,
+      y + dy,
+      z + d * Math.sin(a),
+      r * (1 - 0.88 * t),
+    ];
+    const q = reserve(p, origin);
+    // Redirect leaders touching a lane, preserving the first clear internode.
+    const last = path.at(-1);
+    if (Math.hypot(q[0] - last[0], q[1] - last[1], q[2] - last[2]) < 0.06) break;
+    path.push(q);
+  }
+  if (path.length < 2 || Math.hypot(path[1][0] - x, path[1][2] - z) < base * 0.65) return;
+  const axis = {
+    id: tree.id + '/' + key,
+    parentId: parent.id,
+    role,
+    path,
+    joint: 'joined',
+    order: (parent.order ?? 0) + 1,
+    capacity: 12 * r * r,
+    load: 0,
+  };
+  tree.branches.push(axis);
+  return axis;
+}
+
+function crown(tree, site) {
+  const { path, seed, species, generation } = tree;
+  const habit = habits[species];
+  const phase = random(seed, 'phase') * tau;
+  const n = generation
+    ? 2 + Math.floor(random(seed, 'count') * 3)
+    : Math.floor(7 + site.density * 4 + random(seed, 'count') * 4);
+  const high = path.at(-1)[1],
+    low = generation ? mix(path[0][1], high, 0.25) : -41;
+  for (let i = 0; i < n; i++) {
+    const t = (i + 0.38) / n;
+    const key = 'limb' + i;
+    const a = phase + ((site.orientation ?? 0) * Math.PI) / 180 + habit.turn * i + random(seed, key) * 0.49;
+    const origin = atHeight(path, mix(low, high, t));
+    const fork = (i + (seed % habit.fork)) % habit.fork === 0;
+    const crownSpread = (0.78 + 0.48 * random(seed, 'crown')) * (1 - 0.8 * (site.aperture ?? 0));
+    const length =
+      (generation ? (high - path[0][1]) * 0.39 : 21 * crownSpread) *
+      habit.reach *
+      (0.6 + random(seed, 'reach' + i) * 0.69) *
+      (1 - 0.43 * t ** 3);
+    const slope = (fork ? 1.09 : habit.rise) * (0.7 + site.light * 0.45) + random(seed, 'sun' + i) * 0.34;
+    const branch = shoot(
+      tree,
+      site,
+      tree,
+      origin,
+      key,
+      fork ? 'fork' : 'bough',
+      a,
+      length,
+      slope,
+      origin[3] * (fork ? 0.397 : 0.32),
+    );
+    if (generation || !branch || branch.path.length < 5 || random(seed, 'twig' + i) > 0.73) continue;
+    const start = branch.path[3 + (i % 2)];
+    shoot(
+      tree,
+      site,
+      branch,
+      start,
+      'twig' + i,
+      'twig',
+      a + (i % 2 ? 1 : -1) * 1.12,
+      length * 0.46,
+      0.29 + site.light * 0.58,
+      start[3] * 0.39,
+    );
+  }
+}
+
+function ancient(site, index, day) {
+  const seed = seedOf(site.seed, 'giant' + index);
+  const species = speciesByProfile[index ? Math.floor(random(seed, 'species') * 8) : site.profile - 1];
+  const x = index ? (index === 3 ? -1 : 1) * (24 + random(seed, 'x') * 12 + 13 * (site.aperture ?? 0)) : -21;
+  const z = index ? (index === 1 ? -1 : 1) * (23 + random(seed, 'z') * 12 + 13 * (site.aperture ?? 0)) : -19;
+  const bend = random(seed, 'turn') * tau;
+  const girth = (0.85 + site.age * 0.36) * (index ? 0.71 : 1);
+  const height = index ? 40 + random(seed, 'height') * 25 : 59 + site.light * 7;
+  const path = [];
+  for (let i = 0; i <= 18; i++) {
+    const t = i / 18,
+      y = mix(-110, height, t);
+    const wave = y * (species === 'plait' ? 0.115 : 0.061);
+    const bow = (species === 'plait' ? 5 : 3) * (0.55 + 0.93 * random(seed, 'bow'));
+    const lean = site.wind * (species === 'pennant' ? 16 : 6) * Math.max(0, y / height) ** 2;
+    const sweep = species === 'pennant' ? -lean * (0.48 + random(seed, 'sweep') * 0.6) : 0;
+    const r = girth * (1 + 8.7 * (1 - t) ** 0.6 + 1.4 * (1 - t) ** 5);
+    path.push(
+      reserve(
+        [
+          x + bow * (Math.sin(bend + wave) - Math.sin(bend)) + lean,
+          y,
+          z + bow * (Math.cos(bend + wave) - Math.cos(bend)) + sweep,
+          r,
+        ],
+        [x, y, z],
+      ),
+    );
+  }
+  const tree = {
+    id: site.id + '/giant' + index,
+    role: 'ancient',
+    generation: 0,
+    parentId: null,
+    species,
+    seed,
+    path,
+    branches: [],
+    anchor: { id: site.id + '/deep' + index, position: path[0].slice(0, 3) },
+    age: 160 + Math.floor(800 * site.age + day / 365),
+    capacity: 1000 * girth ** 2,
+    load: 0,
+    rot: 0,
+    fungi: 0,
+    hollow: false,
+  };
+  const roots = 3 + Math.floor(random(seed, 'roots') * 3);
+  for (let i = 0; i < roots; i++) {
+    const p = atHeight(path, -58 - 7 * i);
+    shoot(
+      tree,
+      site,
+      tree,
+      p,
+      'root' + i,
+      'root',
+      bend + (i * tau) / roots,
+      16 + 8 * site.moisture,
+      -1,
+      p[3] * 0.36,
+    );
+  }
+  crown(tree, site);
+  return tree;
+}
+
+// Sites sharing two giants can contain a living graft or suspended deadwood.
+// The protected flight volume sits below these contacts, even at maximum sag.
+function span(a, b, y, r, sag) {
+  const left = atHeight(a.path, y),
+    right = atHeight(b.path, y + 2);
+  return Array.from({ length: 10 }, (_, i) => {
+    const t = i / 9,
+      p = pointOn(left, right, t);
+    const arc = Math.sin(t * Math.PI);
+    return [p[0], p[1] - arc * sag, p[2] - arc * 3, r * (1 - t * 0.21)];
+  });
+}
+
+function history(site, stand) {
+  const { trees, events, day } = stand;
+  const [a, b] = trees;
+  if (!b) return;
+  if (site.profile === 3) {
+    const graft = {
+      id: a.id + '/graft',
+      parentId: a.id,
+      role: 'bough',
+      joint: 'graft',
+      path: span(a, b, 28, 1.04, 4),
+      targetId: b.id,
+      order: 1,
+      capacity: 22,
+      load: 0,
+    };
+    a.branches.push(graft);
+    events.push({ id: graft.id, day: -81, type: 'graft', cause: 'pressed cambium', targetId: b.id });
+  }
+  const old = site.profile === 4 ? 2 : [5, 6, 11, 13].includes(site.profile) ? 1 : 0;
+  // Keep a bounded historic cohort and one later storm, without stepping days on load.
+  for (let i = 0; i <= old; i++) {
+    const id = site.id + '/fall' + i,
+      seed = seedOf(site.seed, id);
+    const date =
+      i < old
+        ? -24 + 6 * i
+        : 2 + Math.floor((1 - (site.disturbance ?? 0.25)) * 4 + random(seed, 'storm') * 4);
+    const age = day - date;
+    if (age < 0) continue;
+    const binding = site.moisture >= 0.44 && site.light < 0.83;
+    const life = (i < old ? 86 : 32) + (binding ? 30 : 0);
+    const change = (offset, type, cause) => {
+      if (age >= offset) events.push({ id, day: date + offset, type, cause });
+    };
+    change(0, 'fall', 'storm');
+    change(0, 'catch', 'opposing trunks');
+    change(4, 'rot', 'water in split bark');
+    if (binding) change(8, 'bind', 'fungal shelf');
+    change(life, 'collapse', 'catch decayed');
+    if (age >= life) continue; // Remove dependent hosts before allocating any new loads.
+    const rot = clamp((age - 4) / life),
+      fungi = binding ? clamp((age - 7) / 9) : 0;
+    const path = span(a, b, 24 + i * 10, 2.42 - 0.24 * i, i % 2 ? -2.5 : 3.3);
+    const mass = path[0][3] * 8 * (1 - 0.25 * rot);
+    if (a.capacity - a.load < mass || b.capacity - b.load < mass) {
+      stand.rejected.push({ id, reason: 'catch overload' });
+      continue;
+    }
+    a.load += mass;
+    b.load += mass;
+    trees.push({
+      id,
+      parentId: a.id,
+      targetId: b.id,
+      seed,
+      species: a.species,
+      role: 'fallen',
+      joint: 'caught',
+      generation: 0,
+      age: a.age,
+      fallenDay: date,
+      path,
+      capacity: 16 * (1 - rot) + 7 * fungi,
+      load: 0,
+      branches: [],
+      rot,
+      fungi,
+      hollow: false,
+    });
+  }
+  const caught = trees.filter((tree) => tree.role === 'fallen' && day >= tree.fallenDay + 4);
+  if (caught.length >= 2) {
+    for (const tree of caught) tree.hollow = true;
+    events.push({
+      id: a.id,
+      type: 'hollow',
+      day: Math.max(...caught.map((t) => t.fallenDay + 4)),
+      cause: 'overlapping catches',
+      members: caught.map((t) => t.id),
+    });
+  }
+}
+
+function collect(site, stand, tree) {
+  const dead = tree.role === 'fallen';
+  const hosts = dead ? [tree] : tree.branches.filter((b) => b.role === 'fork' || b.role === 'bough');
+  return hosts
+    .map((host) => {
+      const key = host.id + '/soil',
+        seed = seedOf(tree.seed, key);
+      const pos = host.path[Math.floor((host.path.length - 1) * (dead ? 0.25 : 0.45))];
+      const fork = host.role === 'fork';
+      const area = pos[3] ** 2 * (fork ? 3 : 1.7);
+      const soil = dead
+        ? clamp(tree.rot * 3 + tree.fungi * 0.36)
+        : clamp(
+            (fork ? 0.44 : 0.08) + site.density * 0.31 + random(seed, 'litter') * 0.35 - 0.18 * site.wind,
+          );
+      const water = clamp(site.moisture * (0.7 + random(seed, 'drip') * 0.43 + soil * 0.34));
+      const opening = stand.events.some((e) => e.type === 'collapse') ? 0.13 : 0;
+      const light = clamp(
+        opening + site.light * (0.62 + 0.53 * random(seed, 'sky')) + site.gap * 0.21 + (dead ? 0.18 : 0),
+      );
+      const capacity = Math.min(host.capacity, 8 * pos[3] ** 2 * (1 - tree.rot * 0.68));
+      const pocket = {
+        id: key,
+        treeId: tree.id,
+        branchId: host.id,
+        position: pos.slice(0, 3),
+        capacity,
+        load: 0,
+        water,
+        light,
+        soil,
+        area,
+      };
+      stand.pockets.push(pocket);
+      return { pocket, host, seed, score: water + light + soil + Math.min(area, 1) };
+    })
+    .sort((a, b) => b.score - a.score || a.seed - b.seed);
+}
+
+function seedling(site, parent, pocket, seed, height, radius, age) {
+  const start = pocket.position,
+    generation = parent.generation + 1;
+  const species = speciesByProfile[Math.floor(random(seed, 'variety') * 8)];
+  const a = tau * random(seed, 'sun');
+  const path = Array.from({ length: 6 }, (_, i) => {
+    const t = i / 5,
+      reach = height * t * (0.27 - t * 0.13);
+    return reserve(
+      [
+        start[0] + reach * (Math.sin(a + t) + site.wind * 0.34),
+        start[1] + height * t,
+        start[2] + reach * Math.cos(a + t),
+        radius * (1 - 0.89 * t),
+      ],
+      start,
+    );
+  });
+  // A fallen axis may cross the lane above the traveller. Keep the taproot
+  // exactly on that axis; the contacts are separate, never welded as branches.
+  path[0] = [...start, radius];
+  const child = {
+    id: pocket.id + '/child',
+    parentId: parent.id,
+    pocketId: pocket.id,
+    hostId: pocket.branchId,
+    joint: 'rooted',
+    generation,
+    seed,
+    role: 'sapling',
+    age,
+    species,
+    path,
+    branches: [],
+    capacity: radius ** 2 * 10,
+    load: 0,
+    rot: 0,
+    fungi: 0,
+    hollow: false,
+  };
+  crown(child, site);
+  return child;
+}
+
+function colonize(site, stand, tree, ancestors = []) {
+  if (tree.generation >= 2 || (tree.generation > 0 && stand.day - tree.rootedDay < 8)) return;
+  const dead = tree.role === 'fallen',
+    juvenile = tree.generation > 0;
+  const budget = juvenile || dead ? 1 : site.profile === 11 || site.density > 0.7 ? 2 : 1;
+  let occupied = 0;
+  for (const { pocket, host, seed } of collect(site, stand, tree)) {
+    const reject = (reason) => stand.rejected.push({ id: pocket.id, reason });
+    if (pocket.water < 0.18) {
+      reject('dry');
+      continue;
+    }
+    if (pocket.soil < 0.3) {
+      reject('bare');
+      continue;
+    }
+    if (pocket.light < 0.14) {
+      reject('shade');
+      continue;
+    }
+    if (pocket.area < (juvenile ? 0.009 : 0.21)) {
+      reject('rooting area');
+      continue;
+    }
+    if (dead && stand.day - tree.fallenDay < 11) {
+      reject('fresh fall');
+      continue;
+    }
+    const rooted = dead ? tree.fallenDay + 11 : juvenile ? tree.rootedDay + 8 : -15;
+    // Accelerated establishment slows after the juvenile phase. A descendant
+    // cannot age past its supporting cohort even in a long-running save.
+    const days = stand.day - rooted;
+    const age = Math.min(
+      tree.age - 1,
+      1 + Math.floor(Math.min(days, 36) / 4) + Math.floor(Math.max(days - 36, 0) / 365),
+    );
+    const scale = Math.min(1, 0.28 + age * 0.15);
+    const height = (juvenile ? 4 : 15) * (0.75 + 0.44 * pocket.light + random(seed, 'size') * 0.36) * scale;
+    const radius = height * (juvenile ? 0.04 : 0.057);
+    const mass = radius ** 2 * height * 0.107;
+    // A load travels through its host axis, the host tree and every older pocket.
+    const supports = dead ? stand.trees.filter((t) => t.id === tree.parentId || t.id === tree.targetId) : [];
+    const chain = [...new Set([...ancestors, ...supports, tree, host, pocket])];
+    if (chain.some((p) => p.capacity - p.load < mass)) {
+      reject('overload');
+      continue;
+    }
+    if (occupied >= budget || stand.trees.length >= 16) {
+      reject('competition');
+      continue;
+    }
+    const [x, y, z] = pocket.position;
+    if (
+      stand.trees.some(
+        (t) =>
+          t.generation &&
+          Math.hypot(t.path[0][0] - x, t.path[0][1] - y, t.path[0][2] - z) < (radius + t.path[0][3]) * 3,
+      )
+    ) {
+      reject('occupied roots');
+      continue;
+    }
+    const child = seedling(site, tree, pocket, seed, height, radius, age);
+    child.rootedDay = rooted;
+    for (const p of chain) p.load += mass;
+    occupied++;
+    child.mass = mass;
+    stand.trees.push(child);
+    stand.events.push({ id: child.id, day: rooted, type: 'root', cause: pocket.id });
+    colonize(site, stand, child, chain);
+  }
+}
+
+/** Pure, bounded simulation at a saved game day. Trees and axes appear parent-first.
+ * Each pocket identifies the exact axis and centreline position supporting its child.
+ * Capacities and loads share game mass units. Events are ordered in simulation days.
+ */
+export function growStand(site, day = 0) {
+  if (
+    !site ||
+    typeof site.id !== 'string' ||
+    !site.id ||
+    !Number.isInteger(site.seed) ||
+    site.seed < 0 ||
+    site.seed > 0xffffffff ||
+    !Number.isInteger(site.profile) ||
+    site.profile < 1 ||
+    site.profile > 16 ||
+    ['age', 'wind', 'moisture', 'light', 'density', 'gap'].some(
+      (k) => !Number.isFinite(site[k]) || site[k] !== clamp(site[k]),
+    ) ||
+    !Number.isFinite(day) ||
+    !Number.isSafeInteger(Math.floor(day)) ||
+    day < 0
+  )
+    throw new RangeError('Invalid stand site or game day');
+  day = Math.floor(day);
+  const count = Math.max(
+    [3, 4, 5, 6, 11, 13].includes(site.profile) ? 2 : 1,
+    1 + Math.floor(site.density * 3.15),
+  );
+  const trees = Array.from({ length: count }, (_, i) => ancient(site, i, day));
+  const stand = { day, trees, events: [], rejected: [], pockets: [] };
+  history(site, stand);
+  for (const tree of trees.slice().sort((a, b) => b.rot - a.rot)) colonize(site, stand, tree);
+  stand.events.sort((a, b) => a.day - b.day);
+  return stand;
+}

@@ -1,0 +1,411 @@
+.wilds {
+  --ink: #102e2a;
+  --dull: #bbd4c5;
+  --gold: #f7c677;
+  --line: #eed8ac45;
+  --edge: clamp(12px, 2.4vmin, 28px);
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  color: #fff8df;
+  font:
+    16px/1.38 DM,
+    sans-serif;
+}
+.wilds :is(button, a, dialog, .hands > *) {
+  pointer-events: auto;
+}
+.wilds button,
+.wilds a,
+.wilds input,
+.wilds select {
+  font:
+    700 0.94em DM,
+    sans-serif;
+  background: #0d2825ed;
+  color: inherit;
+  min-height: 44px;
+  padding: 10px 16px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  cursor: pointer;
+  text-decoration: none;
+  touch-action: manipulation;
+}
+.wilds button:hover:not(:disabled),
+.wilds a:hover {
+  background: #286156;
+  color: #fff;
+}
+.wilds :focus-visible {
+  outline: 3px solid #8afce9;
+  outline-offset: 2px;
+}
+.wilds button:disabled {
+  opacity: 0.62;
+  cursor: default;
+}
+.wilds button.gold {
+  color: #2f241a;
+  background: var(--gold);
+  border-color: #fff2bc;
+}
+.wilds small {
+  display: block;
+  color: var(--dull);
+  font-size: 13px;
+  letter-spacing: 0.015em;
+}
+.wilds .ribbon {
+  position: absolute;
+  top: max(env(safe-area-inset-top), var(--edge));
+  left: var(--edge);
+  right: var(--edge);
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+}
+.wilds #locale {
+  padding: 12px 17px;
+  text-align: left;
+  border-left: 4px solid var(--gold);
+  box-shadow: 0 5px 22px #03190f35;
+}
+.wilds #locale small,
+.reading small {
+  color: var(--gold);
+  font: 700 11px DM;
+  letter-spacing: 0.13em;
+  text-transform: uppercase;
+}
+.wilds #locale strong {
+  display: block;
+  font:
+    700 clamp(18px, 2.1vw, 30px)/1.2 Fraunces,
+    serif;
+}
+.wilds nav,
+.wilds .liftways,
+.wilds .choices,
+.wilds .apply {
+  display: flex;
+  gap: 7px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.wilds nav {
+  justify-content: flex-end;
+}
+.wilds .reading,
+.wilds .hotkeys,
+.wilds #signal:not(:empty) {
+  position: absolute;
+  bottom: max(env(safe-area-inset-bottom), var(--edge));
+  background: #0a2522e8;
+  box-shadow: 0 3px 16px #0002;
+  border: 1px solid var(--line);
+  padding: 10px 15px;
+  border-radius: 9px;
+}
+.wilds .reading {
+  left: var(--edge);
+  font-variant-numeric: tabular-nums;
+}
+.wilds .reading b {
+  font:
+    700 18px Fraunces,
+    serif;
+}
+.wilds .hotkeys {
+  right: var(--edge);
+  font-size: 14px;
+  white-space: pre;
+}
+.wilds #signal:not(:empty) {
+  bottom: 16%;
+  left: 50%;
+  transform: translateX(-50%);
+  color: var(--gold);
+  text-align: center;
+}
+.wilds dialog {
+  width: min(620px, 96vw);
+  max-width: 96vw;
+  max-height: 91dvh;
+  padding: 0;
+  background: linear-gradient(155deg, #25483b, #0b2827 75%);
+  border-radius: 18px;
+  color: inherit;
+  border: 1px solid #f7cb826e;
+  box-shadow: 0 18px 90px #011d1ada;
+}
+.wilds dialog[open] {
+  display: flex;
+  flex-direction: column;
+}
+.wilds dialog::backdrop {
+  background: #05181562;
+}
+.wilds dialog[data-page='editor'] {
+  width: min(920px, 96vw);
+}
+.wilds header {
+  padding: 16px 22px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  border-bottom: 1px solid var(--line);
+}
+.wilds h2,
+.wilds h3 {
+  font:
+    700 clamp(22px, 3vw, 32px)/1.1 Fraunces,
+    serif;
+  margin: 0;
+}
+.wilds h3 {
+  font-size: 21px;
+  color: var(--gold);
+  margin-top: 14px;
+}
+.wilds section {
+  padding: 16px 22px 28px;
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+.wilds article {
+  margin: 15px 0;
+  padding-top: 2px;
+  border-top: 1px solid var(--line);
+}
+.wilds p {
+  margin: 8px 0 13px;
+  line-height: 1.55;
+}
+.wilds .choices {
+  align-items: flex-start;
+}
+.wilds .choices > div {
+  max-width: 230px;
+}
+.wilds section :is(button, a) {
+  margin: 2px;
+}
+.wilds section a {
+  display: inline-flex;
+  margin-top: 12px;
+}
+.wilds #notes:not(:empty) {
+  padding: 10px 22px;
+  background: #f6c877;
+  color: #243324;
+  font-weight: bold;
+}
+.wilds .compass-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 5px;
+}
+.wilds .compass-grid button {
+  font:
+    700 18px Fraunces,
+    serif;
+  text-align: left;
+}
+.wilds .compass-grid small {
+  font: 700 13px DM;
+  color: var(--gold);
+}
+.wilds .studio {
+  display: grid;
+  grid-template-columns: 1fr 1.06fr;
+  gap: 20px;
+}
+.wilds #preview {
+  align-self: start;
+  position: sticky;
+  top: 0;
+}
+.wilds #preview svg {
+  background: #0d2928;
+  max-height: 32dvh;
+  width: 100%;
+  border-radius: 12px;
+}
+.wilds .studio label {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 5px;
+  min-height: 44px;
+}
+.wilds summary {
+  padding: 12px 0;
+  color: var(--gold);
+  cursor: pointer;
+}
+.wilds input,
+.wilds select {
+  max-width: 47%;
+  padding: 4px 10px;
+  min-height: 39px;
+  font: inherit;
+  accent-color: var(--gold);
+  user-select: auto;
+}
+.wilds input[type='range'] {
+  margin-left: auto;
+  padding: 0;
+  width: 42%;
+}
+.wilds output {
+  width: 40px;
+  text-align: right;
+}
+.wilds .apply {
+  position: sticky;
+  bottom: -28px;
+  margin: 15px -6px -28px;
+  background: #0b2827;
+  padding: 12px 0;
+}
+.wilds .hands {
+  display: none;
+}
+@media (max-width: 740px) {
+  .wilds .studio {
+    display: block;
+  }
+  .wilds #preview {
+    position: static;
+  }
+  .wilds #preview svg {
+    max-height: 22dvh;
+  }
+  .wilds .hotkeys {
+    display: none;
+  }
+  .wilds #locale {
+    padding: 8px 9px;
+    max-width: 46%;
+  }
+  .wilds #locale small {
+    letter-spacing: 0.025em;
+    font-size: 10px;
+  }
+  .wilds nav button,
+  .wilds .apply button {
+    font-size: 13px;
+    padding: 6px 9px;
+  }
+  .wilds nav,
+  .wilds .ribbon {
+    gap: 4px;
+  }
+  .wilds section,
+  .wilds header {
+    padding: 12px;
+  }
+  .wilds .apply {
+    bottom: -12px;
+    margin-bottom: -12px;
+    gap: 2px;
+  }
+  .wilds dialog {
+    font-size: 15px;
+  }
+}
+@media (pointer: coarse), (hover: none) {
+  .wilds .hotkeys {
+    display: none;
+  }
+  .wilds .hands {
+    display: flex;
+    position: absolute;
+    bottom: max(15px, env(safe-area-inset-bottom));
+    left: 18px;
+    right: 18px;
+    justify-content: space-between;
+    align-items: end;
+  }
+  .wilds .reading {
+    bottom: auto;
+    top: 90px;
+    left: var(--edge);
+    font-size: 12px;
+    padding: 5px 9px;
+  }
+  .wilds .reading b {
+    font-size: 14px;
+  }
+  .wilds #pad {
+    width: 100px;
+    height: 100px;
+    display: grid;
+    place-items: center;
+    background: #193c3566;
+    border: 1px solid #fffc;
+    border-radius: 50%;
+  }
+  .wilds #pad i {
+    width: 40px;
+    height: 40px;
+    background: #ffe6accc;
+    border-radius: 50%;
+  }
+  .wilds .levers {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 5px;
+  }
+  .wilds .hands :is(button, #pad, #pad i) {
+    touch-action: none;
+  }
+  .wilds .hands button {
+    padding: 7px 11px;
+    min-height: 48px;
+  }
+  .wilds #signal:not(:empty) {
+    bottom: 138px;
+    width: max-content;
+    max-width: 85vw;
+  }
+}
+@media (max-height: 450px) {
+  .wilds .reading {
+    top: auto;
+    bottom: 122px;
+  }
+  .wilds .reading small,
+  .wilds .hotkeys {
+    display: none;
+  }
+  .wilds #signal:not(:empty) {
+    bottom: 10px;
+    max-width: 33vw;
+    font-size: 12px;
+  }
+}
+
+.wilds .levels {
+  padding-left: 12px;
+  border-left: 2px solid var(--gold);
+  margin-top: 12px;
+}
+.wilds .levels > div {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 0;
+}
+.wilds .levels b {
+  text-align: right;
+}
+.wilds label:has(#recents) {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 12px;
+}

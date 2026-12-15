@@ -106,6 +106,10 @@ async function bootstrap() {
 async function start(){
  const params=new URLSearchParams(location.search)
  if(!params.has('story')&&!params.has('capture')&&params.get('renderer')!=='wasm'&&document.createElement('canvas').getContext('webgl2')){
+   if (params.get('world') === 'regions') {
+     const {play}=await import('./regions/play.js')
+     return play(params)
+   }
    const {play}=await import('./world/play.js')
    return play()
  }

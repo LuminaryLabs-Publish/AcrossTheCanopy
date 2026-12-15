@@ -4,6 +4,8 @@ import { crewIndex } from './commons.js';
 import { sites, bridges, spots, service, atCounter } from './sites.js';
 import { resident } from './people.js';
 import { actor } from './actors.js';
+import { flyer } from './courier.js';
+import { ventLift } from './flight.js';
 import { village } from './village.js';
 import { giant, makeSkeleton } from './giant.js';
 import { createLivingForest } from '../providers/living-forest.js';
@@ -50,14 +52,16 @@ function trail(p, elapsed) {
   ];
   for (const t of sites) {
     if (Math.hypot(t.x - p.x, t.z - p.z) > 35) continue;
-    for (let j = 0; j < 5; j++) {
-      const f = (elapsed * 0.42 + j * 0.2) % 1;
-      const y = t.y + 0.025 + (j === 0 ? 0 : 3.2 * f),
-        r = j === 0 ? 1.5 : 0.42 + f * 0.85;
+    const {ventX, ventZ} = service(t);
+    const rise = ventLift(ventX, ventZ, [t]);
+    for (let j = 0; j < 9; j++) {
+      const f = (elapsed * rise / 17 + j / 9) % 1;
+      const y = t.y + 0.025 + (j === 0 ? 0 : 15 * f),
+        r = j === 0 ? 1.5 : 0.62 + f * 1.85;
       for (let i = 0; i < 32; i++) {
         const a = i * 0.19635 + elapsed,
           b = a + 0.199,
-          at = (w, k) => arc(service(t).ventX, y, service(t).ventZ, w, k);
+          at = (w, k) => arc(ventX, y, ventZ, w, k);
         if (j !== 0 && i % 8 > 4) continue;
         data.push(
           ...at(r, a),
@@ -275,10 +279,11 @@ export function buildScene(canvas) {
         goods.push(tool('bell',town.x+3.4,y+4.3,town.z-12.55,elapsed));
       dynamic.push(['shift',combine(goods)]);
     }
+    const heading = p.gliding && Math.hypot(p.vx,p.vz) > .4 ? Math.atan2(-p.vx,-p.vz) : state.facing;
     if(!first&&state.job&&state.job.mode!=='line'&&(state.job.mode==='sling'||state.pack.items[state.job.item].count))
-      dynamic.push(['sling',tool('case',p.x+Math.sin(state.facing)*.31,p.y+.92,p.z+Math.cos(state.facing)*.31,state.facing,state.job.mode==='sling'?1:.65)]);
+      dynamic.push(['sling',tool('case',p.x+Math.sin(heading)*.31,p.y+.92,p.z+Math.cos(heading)*.31,heading,state.job.mode==='sling'?1:.65)]);
     if (!first)
-      dynamic.push(['player', move(actor(42, state.phase, p.gliding,null,state.pack.equipment), p.x, p.y, p.z, state.facing)]);
+      dynamic.push(['player', flyer(state,heading)]);
     renderer.beginFrame({ frame: ++frame });
     renderer.executePass({
       packet: { visible, dynamic, camera, elapsed, revision: frame, player: [p.x, p.y, p.z] },

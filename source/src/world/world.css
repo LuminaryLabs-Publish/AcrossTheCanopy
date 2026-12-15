@@ -178,3 +178,6 @@
  .lift nav button .stamp{display:none}
  .lift nav button{min-width:44px}
 }
+
+.lift a.sign{pointer-events:auto;text-decoration:none;color:inherit}
+.lift a.sign:hover small,.lift a.sign:focus-visible small{text-decoration:underline}
