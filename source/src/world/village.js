@@ -37,6 +37,8 @@ const palettes = [
   ],
 ];
 const M = { wood: 7, color: 8, metal: 9 };
+import { makeSkeleton } from './giant.js';
+import { repairWalk } from './sites.js';
 export function village(site) {
   const s = typeof site === 'number' ? { id: site, x: 0, z: 0, y: 38 + 22 * site, r: 16 } : site;
   if (!s || !Number.isInteger(s.id) || s.id < 0 || s.id > 4)
@@ -136,6 +138,19 @@ export function village(site) {
       variant ? wood : stone,
       variant ? M.wood : M.color,
     );
+    // Inward-facing doors, framed lights and cross bracing on the commons side.
+    for (const dx of [0.16, w - 0.29]) box(x + dx, 0.32, z + d - 0.22, 0.13, h - 0.28, 0.19, trim);
+    box(x + 0.38 * w, 0.42, z + d - 0.17, 0.24 * w, h * 0.61, 0.18, wood);
+    for (const dx of [0.18, 0.69]) {
+      box(x + w * dx, h * 0.54, z + d - 0.17, 0.15 * w, 0.47, 0.2, glow, M.color);
+      box(x + w * dx - 0.03, h * 0.54 - 0.06, z + d - 0.19, 0.15 * w + 0.06, 0.08, 0.24, trim);
+      box(x + w * (dx + 0.07), h * 0.54, z + d + 0.03, 0.045, 0.47, 0.03, wood);
+    }
+    for (const side of [0, 1]) {
+      const edge = x + side * w;
+      beam(V(edge, h, z + d + 0.09), V(x + w * 0.5, h + 1.1, z + d + 0.09), 0.09, trim);
+    }
+    box(x + 0.12, h - 0.12, z + d - 0.19, w - 0.24, 0.16, 0.29, trim);
     roof(x - 0.22, z - 0.18, w + 0.44, d + 0.36, h, h + 1.1, wood);
     box(x + w * 0.42, 0.42, z - 0.03, w * 0.18, h * 0.63, 0.16, wood);
     for (const f of [0.13, 0.68]) {
@@ -172,6 +187,33 @@ export function village(site) {
       kind === 1 ? metal : trim,
       kind === 1 ? M.metal : M.color,
     );
+    roof(x - 0.14, z - 0.12, w + 0.28, d + 0.24, h + 0.18, h + 0.89, wood);
+    for (let k = 0; k < 5; k++)
+      cyl(
+        x + 0.4 + 0.46 * k,
+        1.57,
+        z + 0.68,
+        0.19,
+        0.22 + 0.08 * (k % 3),
+        k % 2 ? glow : trim,
+        M.color,
+        6,
+        0.12,
+      );
+    // Painted scalloped valance, eave tie and hanging work lanterns.
+    const dye=[[.74,.24,.09],[.17,.47,.23],[.81,.39,.12],[.11,.52,.51],[.36,.32,.58]][s.id];
+    for(let i=0;i<9;i++){
+      const u=x+i*w/9;
+      const col=i%3?[.95,.76,.43]:dye;
+      box(u,h-.21,z+d+.09,w/9,.24,.12,col,M.color);
+      t(V(u,h-.21,z+d+.12),V(u+w/9,h-.21,z+d+.12),V(u+w/18,h-.37,z+d+.12),col);
+    }
+    for(const dx of [.19,w-.17]){
+      beam(V(x+dx,h+.05,z+d-.09),V(x+dx+.25,h+.05,z+.16),.074,trim);
+      cyl(x+dx,h-.68,z+d-.12,.162,.31,glow,M.color,6,.104);
+    }
+    for(let j=0;j<9;j++)box(x+.17+j*(w-.34)/9,.68,z+d-.165,(w-.35)/9-.024,.83,.06,j%2?trim:wood);
+    box(x+.08,1.51,z+.13,w-.18,.072,d-.19,trim);
     box(x + 0.3, 0.48, z - 0.03, w - 0.6, 0.52, 0.08, glow, M.color);
   }
   // Continuous radial courses under all bridge approaches.
@@ -217,11 +259,6 @@ export function village(site) {
     booth(11, -5.2, 1);
     booth(-14.2, 4.8, 2);
     booth(11, 4.8, 0);
-    beam(V(-13, 3, -8), V(-8, 3, -8), 0.18, metal, M.metal, 8);
-    for (let z = -7; z <= -4; z += 2) beam(V(-13, 0, z), V(-13, 3, z), 0.12, wood);
-    box(-12.8, 3.05, -8, 3, 0.15, 2.7, glow, M.color);
-    cyl(-12.5, 0, -5.5, 0.25, 4.8, metal, M.metal, 8, 0.19);
-    box(-13.4, 3, -5.9, 1.6, 1.8, 0.8, wood);
   }
   if (s.id === 1) {
     for (const [x, z] of [
@@ -348,6 +385,55 @@ export function village(site) {
     cyl(x, 0, z, 0.13, 2.2, wood);
     box(x - 0.28, 2.2, z - 0.28, 0.56, 0.36, 0.56, glow, M.color);
     box(x - 0.34, 2.55, z - 0.34, 0.68, 0.1, 0.68, metal, M.metal);
+  }
+  // Lashed ring beam and compression struts land on the actual load-bearing tips.
+  for(let k=0;k<36;k++){
+    const ring=(j,r,h)=>V(r*Math.cos(j*Math.PI/18),h,r*Math.sin(j*Math.PI/18));
+    q(ring(k,16,0),ring(k+1,16,0),ring(k+1,16,-.64),ring(k,16,-.64),wood,M.wood);
+    t(ring(k,16,-.64),ring(k+1,16,-.64),V(0,-.64,0),trim,M.wood);
+    beam(ring(k,16,-.19),ring(k+1,16,-.19),.092,glow,M.color,4);
+    if(k%3===0)beam(ring(k,16,-.63),V(0,-.73,0),.24,wood,M.wood,5);
+  }
+  const limbs=makeSkeleton([s],3).wood.filter(v=>v.id.startsWith('deck-buttress'));
+  for(const limb of limbs){
+    const [a,h,b]=limb.path.at(-1),x=a-X,z=b-Z;
+    cyl(x,h-Y,z,.48,Y-h-.38,wood,M.wood,7,.71);
+    beam([a,h,b],V(x*.37,-.65,z*.37),.34,wood);
+    for(let j=0;j<3;j++)cyl(x,h-Y+.11*j,z,.59+.036*j,.08,trim,M.color,7);
+  }
+  // Hanging line pennants in each guild's colours; open span above player height.
+  const fabric=[[.82,.25,.09],[.27,.69,.31],[.94,.55,.08],[.08,.61,.65],[.40,.41,.72]][s.id];
+  for(const side of [-1,1]){
+    const x=side*3.4;
+    cyl(x,0,-12.55,.105,5.2,wood,M.wood,6);
+    cyl(x,5.17,-12.55,.24,.47,glow,M.metal,6,.01);
+    const line=i=>V(side*(3.4+i),5.14-.91*Math.sin(i*Math.PI/7),-12.55+i*.68);
+    for(let j=0;j<7;j++){
+      beam(line(j),line(j+1),.031,trim,M.wood,3);
+      const tip=line(j+.5);tip[1]-=j%2?.72:1.15;
+      t(line(j),line(j+1),tip,j%2?[.99,.86,.56]:fabric);
+    }
+  }
+  if(s.id===0){
+    const p=(v,w,h)=>[X-v,repairWalk(s,X-v,Z-6)-.01+h,Z-6+w];
+    for(let j=0;j<17;j++){
+      const u=13.8+j*.6,v=u+.6;
+      q(p(u,-1.6,.02),p(u,1.6,.02),p(v,1.6,.02),p(v,-1.6,.02),j%3?wood:trim,M.wood);
+      for(const side of [-1.49,1.49]){
+        beam(p(u,side,-.14),p(v,side,-.14),.165,wood,M.wood,4);
+        beam(p(u,side,.85),p(v,side,.85),.045,trim,M.color,4);
+        if(j%4===0){
+          beam(p(u,side,-.18),p(u,side,1),.084,wood);
+          if(j<12)cyl(-u,p(u,side,1)[1]-Y,-6+side,.17,.23,glow,M.color,6);
+        }
+      }
+    }
+    for(const side of [-1.5,1.5])beam(p(22,side,0),V(-10,-.68,-6+side),.22,wood);
+    for(let i=0;i<8;i++){
+      const a=i*.65;
+      cyl(-23+.48*Math.sin(a),-4.5,-6+.48*Math.cos(a),.12,.71+Math.cos(a)*.25,trim,M.wood,4,.16);
+    }
+    for(let j=0;j<3;j++)cyl(-23,-4.2+.085*j,-6,.56,.052,glow,M.color,10);
   }
   if (o.length / 30 > 15000) throw Error('triangle budget exceeded');
   return new Float32Array(o);

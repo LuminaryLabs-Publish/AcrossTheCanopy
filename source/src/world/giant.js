@@ -50,17 +50,17 @@ function supportBranch(site, index, side) {
   const tx = -uz;
   const tz = ux;
   const reach = Math.max(0, (site.r || 16) - 2.5);
-  const terminal = 2.2 + side * 3.7;
+  const terminal = side * (6.4 + Math.sin(index)*.45);
   const targetX = site.x - ux * reach + tx * terminal;
   const targetZ = site.z - uz * reach + tz * terminal;
-  const startY = Math.max(-10, site.y - 19 - index * 0.3);
+  const startY = Math.max(-10, site.y - 19 - index * 0.3 - side*2.15);
   const start = [TREE_X + ux * 7.6, startY, TREE_Z + uz * 7.6];
-  const end = [targetX, site.y - 1.7 - Math.abs(side) * 0.5, targetZ];
+  const end = [targetX, site.y - 1.26 - Math.abs(side)*.25, targetZ];
   // The long reach stays low; the final sweep climbs beneath the deck's outer rim.
   const lowT = 0.76;
-  const lowX = mix(start[0], end[0], lowT);
-  const lowZ = mix(start[2], end[2], lowT);
-  const lowY = site.y - (index === 0 ? 13.5 : 10.5);
+  const lowX = mix(start[0], end[0], lowT)+tx*side*(4+index*.35);
+  const lowZ = mix(start[2], end[2], lowT)+tz*side*(4+index*.35);
+  const lowY = site.y - (index === 0 ? 13.5 : 10.5)+side*1.42;
   const p0 = [start[0], start[1], start[2]];
   const p1 = [
     start[0] + ux * dist * 0.22 + tx * side * 2,
@@ -69,11 +69,11 @@ function supportBranch(site, index, side) {
   ];
   const p2 = [lowX - ux * 4, lowY, lowZ - uz * 4];
   const p3 = [lowX, lowY, lowZ];
-  const pathA = bezierPath(p0, p1, p2, p3, index === 0 ? 5.1 : 3.1, 17, 1.08);
+  const pathA = bezierPath(p0, p1, p2, p3, (index === 0 ? 5.1 : 3.1)*(side?.72:1), 17, side?1.02:1.58);
   const p4 = [lowX, lowY, lowZ];
   const p5 = [lowX + ux * 2.4 + tx * side, site.y - 6.2, lowZ + uz * 2.4 + tz * side];
   const p6 = [end[0] - ux * 1.8, site.y - 2.6, end[2] - uz * 1.8];
-  const pathB = bezierPath(p4, p5, p6, end, index === 0 ? 1.75 : 1.25, 13, 0.22).slice(1);
+  const pathB = bezierPath(p4, p5, p6, end, side?1.02:1.58, 13, side?.48:.73).slice(1);
   return [...pathA, ...pathB];
 }
 
@@ -189,7 +189,7 @@ function foliageMass({ center, scale, key }, out) {
     }
 }
 
-function makeSkeleton(sites, pass) {
+export function makeSkeleton(sites, pass) {
   const trunk = trunkPath(2.3, pass);
   const wood = [{ id: 'main', parent: null, path: trunk }];
   const leaves = [];
@@ -198,6 +198,13 @@ function makeSkeleton(sites, pass) {
     // Three flowing boughs meet the deck from its inner edge, leaving the 11 m commons open.
     for (const side of [-1, 0, 1]) {
       const path = supportBranch(site, index, side);
+      // Follow the actual trunk centre, even at the narrow upper decks.
+      const joint = trunk[Math.round(((path[0][1] + 44) * GIANT_GROWTH_LAYERS) / 226)];
+      for (let j = 0; j < 5; j++) {
+        const w = 1 - smooth(j / 5);
+        for (const k of [0, 2]) path[j][k] = mix(path[j][k], joint[k], w);
+        path[j][3] *= 1 + 0.32 * w;
+      }
       wood.push({ id: `deck-buttress-${site.id}-${side}`, parent: 'main', path });
       if (index === 0) {
         const end = path.at(-1);
@@ -224,6 +231,18 @@ function makeSkeleton(sites, pass) {
     }
   }
   const crown = crownSkeleton(4.2, pass);
+  for (const limb of crown.wood) {
+    if (limb.parent === 'main') {
+      const socket = trunk[Math.round(((limb.path[0][1] + 44) * GIANT_GROWTH_LAYERS) / 226)];
+      for (const k of [0, 2]) limb.path[0][k] = socket[k];
+    } else {
+      // Local taper tracks the available parent cross section.
+      const parent = crown.wood.find((b) => b.id === limb.parent);
+      const node = parent.path.find((p) => p[0] === limb.path[0][0]);
+      for (const [i, p] of limb.path.entries())
+        p[3] *= Math.min(1, node[3] * 0.84) * (1 + 0.36 * Math.exp(-i));
+    }
+  }
   wood.push(...crown.wood);
   leaves.push(...crown.leaves);
   return { wood, leaves, masses: crown.masses };

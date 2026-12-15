@@ -1,3 +1,4 @@
+import { service, repairWalk } from './sites.js';
 const GRAVITY = 18;
 const WALK_SPEED = 4.2;
 const GLIDE_SPEED = 7.2;
@@ -47,10 +48,24 @@ function bridgeSupport(x, z, bridge, sites) {
   return siteHeight(a) + (siteHeight(b) - siteHeight(a)) * rampT;
 }
 
-function supportAt(x, z, sites, bridges) {
+function supportAt(x, z, sites, bridges, feet) {
   let height = -Infinity;
   let kind = null;
   for (const site of sites) {
+    const deck=repairWalk(site,x,z);
+    if(deck!==null && deck>height) { height=deck;kind='walk'; }
+    const rail=service(site);
+    // One-way launch boards never replace the safe deck beneath them.
+    if (
+      feet >= rail.top - .12 &&
+      Math.abs(x - rail.x) <= 1.56 &&
+      z - rail.z >= -2.47 &&
+      z - rail.z <= .29 &&
+      rail.top > height
+    ) {
+      height = rail.top;
+      kind = 'perch';
+    }
     if (pointOnSite(x, z, site) && siteHeight(site) > height) {
       height = siteHeight(site);
       kind = 'site';
@@ -107,16 +122,38 @@ export function fly(p, controls = {}, dt = 1 / 60, sites = [], bridges = [], boo
     return p;
   }
 
-  const currentSupport = supportAt(p.x, p.z, sites, bridges);
-  if (currentSupport && p.y >= currentSupport.y - 0.12 && p.y <= currentSupport.y + 0.08 && p.vy <= 0) {
+  const currentSupport = supportAt(p.x, p.z, sites, bridges, p.y);
+  if (
+    (!p.climbing || p.grounded) &&
+    currentSupport &&
+    p.y >= currentSupport.y - 0.12 &&
+    p.y <= currentSupport.y + 0.08 &&
+    p.vy <= 0
+  ) {
     p.y = currentSupport.y;
     p.vy = 0;
     p.grounded = true;
     p.gliding = false;
     const safeSite = closestSite(p.x, p.z, sites);
-    if (safeSite >= 0 && pointOnSite(p.x, p.z, sites[safeSite])) p.respawn = safeSite;
+    if (currentSupport.kind === 'site' && safeSite >= 0 && pointOnSite(p.x, p.z, sites[safeSite]))
+      p.respawn = safeSite;
   } else if (p.grounded) p.grounded = false;
 
+  // The rail is offset from both the bridge and the thermal. Hold to stay
+  // attached at the top. Releasing into a glide preserves launch height.
+  const rail = sites.find(
+    (s) => p.y >= s.y - 0.08 && p.y <= service(s).top + .1 && Math.hypot(p.x - service(s).x, p.z - service(s).z) < 1.25,
+  );
+  p.climbing = Boolean(rail && controls.climb && !controls.glide);
+  if (p.climbing) {
+    p.x = service(rail).x;
+    p.z = service(rail).z;
+    p.y = Math.min(service(rail).top, p.y + step * (controls.run ? 4.8 : 3.1));
+    p.grounded = p.y >= service(rail).top;
+    p.gliding = p._jumpDown = false;
+    p.vx = p.vz = p.vy = 0;
+    return p;
+  }
   const jumpDown = controls.jump === true;
   if (p.grounded && jumpDown && !p._jumpDown) {
     p.vy = 7.2 * Math.max(0.5, finite(boost.jump, 1));
@@ -133,7 +170,14 @@ export function fly(p, controls = {}, dt = 1 / 60, sites = [], bridges = [], boo
     dz /= inputLength;
   }
   const glideBonus = Math.max(0.25, finite(boost.glide, 1));
-  const speed = (p.gliding ? GLIDE_SPEED * glideBonus : WALK_SPEED) * Math.max(0.25, finite(boost.speed, 1));
+  // Feathering the wing trades reach for a slower approach. A hard reversal
+  // sheds lift during the turn instead of changing the heading instantly.
+  const braking = p.gliding && controls.brake;
+  const reversal = clamp(-(p.vx * dx + p.vz * dz) / GLIDE_SPEED, 0, 1);
+  const sink = (braking ? 1.66 : 2.25) + 1.6 * reversal;
+  const speed =
+    (p.gliding ? GLIDE_SPEED * glideBonus * (braking ? 0.44 : 1) : WALK_SPEED) *
+    Math.max(0.25, finite(boost.speed, 1));
   const airSteer = p.gliding ? 1 : p.grounded ? 1 : 0.35;
   const targetVx = dx * speed * airSteer;
   const targetVz = dz * speed * airSteer;
@@ -148,18 +192,18 @@ export function fly(p, controls = {}, dt = 1 / 60, sites = [], bridges = [], boo
   p.x += p.vx * step;
   p.z += p.vz * step;
 
-  const thermalCenter = sites.map((site) => ({ x: finite(site.x) + 6, z: finite(site.z) }));
+  const thermalCenter = sites.map((site) => ({ x: service(site).ventX, z: service(site).ventZ }));
   const inThermal = thermalCenter.some(
     (thermal) => planarDistance(p.x, p.z, thermal.x, thermal.z) <= THERMAL_RADIUS,
   );
   if (!p.grounded) {
     if (inThermal) p.vy = Math.min(6, finite(p.vy) + THERMAL_LIFT * step);
-    else p.vy = Math.max(p.gliding ? -2.25 / glideBonus : -18, finite(p.vy) - GRAVITY * step);
+    else p.vy = Math.max(p.gliding ? -sink / glideBonus : -18, finite(p.vy) - GRAVITY * step);
     if (p.gliding && inThermal) p.vy = Math.max(p.vy, 1.25);
     p.y += p.vy * step;
   }
 
-  const landing = supportAt(p.x, p.z, sites, bridges);
+  const landing = supportAt(p.x, p.z, sites, bridges, oldY);
   if (p.grounded && landing) p.y = landing.y;
   if (landing && oldY >= landing.y - 0.12 && p.y <= landing.y && p.vy <= 0) {
     p.y = landing.y;

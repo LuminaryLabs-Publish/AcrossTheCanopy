@@ -109,6 +109,13 @@ async function start(){
    const {play}=await import('./world/play.js')
    return play()
  }
+ if(!params.has('story')&&!params.has('capture')){
+   const notice=document.createElement('p')
+   notice.className='boot-error'
+   notice.innerHTML='The Common Lift needs WebGL2. The Upward Signal is a separate adventure with its own save. <a href="./">Retry expedition</a> · <a href="?story=signal&renderer=wasm">Start Signal</a>'
+   document.querySelector('#app').replaceChildren(notice)
+   return
+ }
  await bootstrap()
  const link=document.createElement('a')
  link.className='signal-back'
@@ -123,5 +130,7 @@ start().catch((error) => {
   notice.className = 'boot-error';
   notice.setAttribute('role', 'alert');
   notice.textContent = `Across the Canopy could not start NexusGL. Reload to retry. ${error.message}`;
+  const retry=document.createElement('a');
+  retry.href=location.href;retry.textContent=' Retry now';notice.append(retry);
   document.querySelector('#app')?.replaceChildren(notice);
 });

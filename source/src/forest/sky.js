@@ -19,7 +19,7 @@ void main(){
  air=mix(air,vec3(.052,.16,.18),smoothstep(.0,.88,-y));
  vec2 uv=vec2(.5+atan(ray.x,-ray.z)/6.283185,.5-.63662*y/max(.01,length(ray.xz)));
  vec4 groveColor=texture(grove,uv);
- air=mix(air,mix(groveColor.rgb,mist,.40),groveColor.a*(1.-smoothstep(.42,.50,abs(uv.y-.5))));
+ air=mix(air,mix(groveColor.rgb,mist,.23+.33*smoothstep(.05,.35,abs(uv.y-.5))),groveColor.a*(1.-smoothstep(.28,.50,abs(uv.y-.5))));
  color=vec4(air,1.);
 }`;
 

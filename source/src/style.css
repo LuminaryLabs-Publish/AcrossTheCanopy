@@ -52,3 +52,6 @@ html[data-boot='failed'] #world {
   background: linear-gradient(160deg, #472927, #101a17);
 }
 .forest-layer { grid-area: 1 / 1; width:min(100vw,177.7778vh); height:min(100vh,56.25vw); pointer-events:none } #world { grid-area:1 / 1; position:relative }
+
+.boot-error a{color:#ffe6a9;font-weight:bold}
+.signal-back{position:fixed;right:8px;bottom:8px;padding:12px;background:#17372f;border:1px solid #daa864;border-radius:5px;color:#fff2d0;min-height:44px}

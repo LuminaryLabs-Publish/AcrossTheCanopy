@@ -1,3 +1,4 @@
+import {gestures,settings,sound} from './controls.js';
 import { buildScene } from './scene.js';
 import { display } from './interface.js';
 import { slot, createExpedition } from './expedition.js';
@@ -20,11 +21,16 @@ export function play() {
       return false;
     }
   };
-  const ui = display(host, game, save);
+  host.classList.add('explorer');
+  document.title='Across the Canopy · The Common Lift';
+  const options=settings(),audio=sound(options.prefs,game.cues());
+  const ui = display(host, game, save,options,audio,()=>{
+    reset();audio.hush();
+  },()=>{first=!first;},()=>{first=false;pitch=-.23;yaw=0;});
   let yaw = 0,
     pitch = -0.23,
     first = false,
-    drag = null,
+
     keys = new Set(),
     jump = false;
   function look(dx, dy) {
@@ -33,29 +39,36 @@ export function play() {
   }
   const reset = () => {
     keys.clear();
-    drag = null;
+    touch.cancel();
     jump = false;
   };
-  canvas.onpointerdown = (e) => {
-    drag = e.pointerId;
-    canvas.setPointerCapture(drag);
-  };
-  canvas.onpointermove = (e) => {
-    if (e.pointerId === drag) look(e.movementX, e.movementY);
-  };
-  canvas.onlostpointercapture = () => (drag = null);
-  addEventListener('blur', reset);
+  const touch=gestures(host,canvas,()=>jump=true,look,()=>ui.page);
+  addEventListener('pointercancel',reset);
+  addEventListener('orientationchange',reset);
+  addEventListener('resize',reset);
+  addEventListener('blur',()=>{reset();audio.hush();save();});
+  document.querySelector('.forest-layer').addEventListener('webglcontextlost',e=>{
+    e.preventDefault();reset();save();ui.show('lost');
+  });
   addEventListener('pagehide', save);
   document.addEventListener('visibilitychange', () => {
     if (document.hidden) {
-      reset();
+      reset();audio.hush();
       save();
     }
   });
   addEventListener('keydown', (e) => {
     if (e.ctrlKey || e.metaKey || e.altKey) return;
     let k = e.key.toLowerCase();
-    if (k === ' ' || k.startsWith('arrow')) e.preventDefault();
+    if(k==='tab'&&ui.page){
+      const list=[...host.querySelectorAll('section button:not(:disabled)')];
+      if((e.shiftKey&&document.activeElement===list[0])||(!e.shiftKey&&document.activeElement===list.at(-1))){
+        e.preventDefault();list[e.shiftKey?list.length-1:0].focus();
+      }
+      return;
+    }
+    if(k===' '&&document.activeElement?.tagName==='BUTTON'&&ui.page)return;
+    if (!ui.page&&(k === ' ' || k.startsWith('arrow'))) e.preventDefault();
     if (e.repeat) return;
     if (k === 'escape') {
       ui.show(ui.page ? '' : 'help');
@@ -80,7 +93,7 @@ export function play() {
     elapsed = 0,
     acc = 0,
     paused = false;
-  const held = (k) => Number(keys.has(k));
+  const held = (k) => Number(keys.has(k)||touch.held(k));
   function frame(now) {
     const dt = Math.max(0, Math.min(0.2, (now - last) * 0.001));
     last = now;
@@ -89,20 +102,28 @@ export function play() {
       paused = false;
       elapsed += dt;
       yaw += (held('arrowleft') - held('arrowright')) * dt * 1.7;
-      const forward = held('w') - held('s') + held('arrowup') - held('arrowdown'),
-        right = held('d') - held('a');
+      const [x,z]=touch.axes();
+      const forward = z+held('w') - held('s') + held('arrowup') - held('arrowdown'),
+        right = x+held('d') - held('a');
       acc += dt;
       while (acc >= 1 / 60) {
+        const ground=s.p.grounded,old=s.p.y;
         const msg = game.step(
           {
             dx: Math.cos(yaw) * right - Math.sin(yaw) * forward,
             dz: -Math.sin(yaw) * right - Math.cos(yaw) * forward,
             jump,
+            climb: !!held('f'),
+            brake: !!held('b'),
             run: !!held('shift'),
             glide: !!held(' ') || !!held('g'),
           },
           1 / 60,
         );
+        if(s.p.y>old+10)audio.cue('rescue');
+        else if(!ground&&s.p.grounded)audio.cue('land');
+        else if(s.p.climbing&&Math.floor(old)!==Math.floor(s.p.y))audio.cue('rope');
+        else if(ground&&s.p.grounded&&Math.floor((elapsed-acc)*3)!==Math.floor((elapsed-acc+1/60)*3)&&(forward||right))audio.cue('boot');
         jump = false;
         acc -= 1 / 60;
         if (msg) {
@@ -110,6 +131,7 @@ export function play() {
           save();
         }
       }
+      audio.atmosphere(s.p);
       if (now - autosave >= 6000) {
         autosave = now;
         save();
@@ -131,11 +153,12 @@ export function play() {
         ],
         yaw,
         pitch,
-        fov: 65,
+        aspect:innerWidth/Math.max(1,innerHeight),
+        fov: innerWidth<innerHeight?85:65,
         far: 720,
       };
-    const project = scene.draw(s, cam, elapsed, first);
-    ui.update(project);
+    const project = scene.draw(s, cam, options.prefs.still?0:elapsed, first);
+    ui.update(project,held("b"));
     requestAnimationFrame(frame);
   }
   globalThis.__COMMON_LIFT__ = Object.freeze({
@@ -144,5 +167,5 @@ export function play() {
     save,
   });
   requestAnimationFrame(frame);
-  if (!loaded) ui.notify('WASD to move · Drag to look · Hold Space to glide · E to meet the crew');
+  if(!save())ui.notify('Storage unavailable · session only');
 }

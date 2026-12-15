@@ -45,3 +45,37 @@ The factory repeats 15 recipes, comparing mesh hashes. The Blender file is an in
 ## Scope and limits
 
 This is a bounded open exploration chapter with two endings, repeatable freight and five community improvements. The world master informed the mobility and class model. Settlement names, specific technologies and quest details are game proposals implemented for this chapter. The larger 12-region plan remains open. The background forest is scenery. Workshops and rooms use menus. Buildings have no authored interiors or dedicated collision meshes. The population is a deterministic roster with rotating crews, without continuous individual simulation. Geometry is stylized, with shared house silhouettes and compact faces. The trunk has 225 growth intervals. Its attachments are joined by intersection. Physical GPU, XR, play length and production art approval remain unqualified.
+
+## Wave 1 local build
+
+Use the build in `source/dist` for this revision. The previous repository-root snapshot remains unchanged. The dependency in `source/package.json` and its lockfile is NexusEngine 0.0.5 at `0c393ff8d936af59ee330355c860f218b459503b`.
+
+* Open **Market** on a deck to barter local goods for imports. At Stonewake on the first day, gather three forest fibers for one sunfruit. Each crew trades once per shift. Rest to change the order. Complete three trades at the same site to open a second stall and reduce that site's material charge by one, down to a minimum of one. The offer changes with the shift. Existing sales, quests, fares and public works remain separate.
+* Hold **F** beside the launch ladder to climb. Hold **Shift** to climb faster. The boards above the ladder support a standing launch. Jump with **Space** and keep holding it to glide, then hold **B** to slow your approach. Reversing direction costs altitude. The flight deck preserves your last safe settlement for **R** recovery. The continuous bridges and cable stations still serve all five decks.
+* Each completed public work adds fruit to the local tree. Market expansions and public works persist in the existing expedition save. Earlier saves start with empty trade histories. The story at `?story=signal` retains its own save.
+
+Rebuild the market assets from the game repository root with Blender 4.3.2. Substitute an existing absolute directory for the evidence destination.
+
+```sh
+blender -b -t 2 --factory-startup --python-exit-code 1 -P scripts/market.py -- /absolute/evidence/directory
+```
+
+The exporter saves `Market.blend` there and writes the runtime mesh module in `source/src/world`. It checks that the remeshed wood is one connected manifold before exporting. The scene places these trees on settlement decks and support limbs. The giant tree's trunk and limbs still use separate intersecting tubes with centreline attachments and flared collars. The renderer varies material response with elevation and moisture. No collision meshes were added for the decorative trees or stalls. The launch boards and ladders have traversal logic. No physical GPU, mobile or XR qualification is implied.
+
+## M02 candidate, private sandbox
+
+Use the editable source directory. Run npm run validate, then serve the resulting dist directory at the root or at a nested path with a trailing slash. Keep the engine pinned at 0c393ff8d936af59ee330355c860f218b459503b. The earlier root snapshot is retained for comparison.
+
+- Open Menu and Settings to select touch controls, larger reading size, high contrast, reduced motion, status transparency and independent wind, action and mute options. Settings use a separate atc-options key. Keyboard and touch share the same fixed-step controls. Drag the scene to turn. Push to the outside of the pad to run. Hold Climb at the east tower. Hold Glide to launch and Brake to slow a descent. Rescue returns to your last safe deck.
+- In Deck, accept freight for the named receiver. Gather at least one unit. Use the normal carry method, reserve the outside strap and four extra weight, or send it for three coins. The loose method consumes one item on delivery. A strap or cable removes the unit at dispatch and carries it separately. Unload or cancel at the dispatch deck to reclaim reserved goods and unused fare. Delivery is still confirmed in person on the receiving deck. File saved receipts from Deck, Journal or Pack.
+- From Stonewake follow lamps west past the striped awning. Walk back uphill or recover. Ask a local about the knot. The repair does not change the eleven-task order.
+- The Common Lift needs WebGL2. The Upward Signal remains separate at ?story=signal with its own saves.
+
+### Reproduce the market bake
+
+From the checkout root, supply an absolute output directory that already exists. The Blender command rewrites the baked market-mesh.js. The blend file retains the authored meshes on separate offsets. Export precedes the layout offsets. The verification command reads the same arrays as scene.js, writes binaries to the audit directory and compares two generations per seed. Replace --verify with a NexusFactory checkout path to use the external ProceduralKit registry.
+
+```sh
+blender -b -t 2 --factory-startup --python-exit-code 1 -P scripts/market.py -- "$OUTPUT"
+node scripts/lift-factory.mjs --verify "$OUTPUT/recipes"
+```

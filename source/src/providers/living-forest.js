@@ -188,11 +188,12 @@ export function createLivingForest(canvas, graphics, expedition = null) {
   world.height = (world.width * 9) / 16;
   world.className = 'forest-layer';
   canvas.before(world);
-  world.addEventListener('webglcontextlost', () => {
+  if(!expedition)world.addEventListener('webglcontextlost', () => {
     const url = new URL(location.href);
     url.searchParams.set('renderer', 'wasm');
     location.replace(url);
   });
+  let budgetWidth=maxWidth;
   let pendingWidth = 0,
     packet = null,
     stats = null,
@@ -244,17 +245,24 @@ export function createLivingForest(canvas, graphics, expedition = null) {
   }
   function render(next) {
     if (pendingWidth) {
+      if(expedition)budgetWidth=pendingWidth;
       world.width = pendingWidth;
       world.height = (pendingWidth * 9) / 16;
       pendingWidth = 0;
     }
     const start = performance.now(),
       c = next.camera,
-      aspect = 16 / 9;
+      aspect = c.aspect || 16/9;
+    if(expedition){
+      const height=Math.max(1,Math.min(software?800:1440,Math.round(Math.sqrt((software?360000:budgetWidth*budgetWidth*.5625)/aspect))));
+      const width=Math.max(1,Math.round(height*aspect));
+      if(world.width!==width)world.width=width;
+      if(world.height!==height)world.height=height;
+    }
     draws = triangles = submitted = 0;
     const { forward, right, up } = cameraBasis(c),
       s = Math.tan((c.fov * Math.PI) / 360);
-    const vp = viewProjection(c, 16, 9);
+    const vp = viewProjection(c, aspect, 1);
     for (let i = 2; i < 16; i += 4) vp[i] = 2 * vp[i] - vp[i + 1];
     const cells = habitat.update(c.position);
     if (!anchor || Math.hypot(c.position[0] - anchor[0], c.position[2] - anchor[2]) > 75) {
@@ -351,7 +359,7 @@ export function createLivingForest(canvas, graphics, expedition = null) {
       last = start;
       if (!software && fps < 27 && world.width > 720) {
         // Resize before the next draw. Changing width clears the current frame.
-        pendingWidth = Math.max(720, world.width - 320);
+        pendingWidth = Math.max(720, (expedition?budgetWidth:world.width) - 320);
       }
     }
     if (!expedition) {

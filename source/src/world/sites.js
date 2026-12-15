@@ -62,3 +62,20 @@ export const spots = [
   [7, 4],
   [0, -8],
 ];
+
+// Shared metres. Visuals, controls and field notes all use these service points.
+export function service(s) {
+  return {
+    x:s.x+7.65, z:s.z-8.35, top:s.y+10,
+    ventX:s.x+6, ventZ:s.z, marketX:s.x-9.4, marketZ:s.z-9,
+    next:sites[s.id+1],
+  };
+}
+export const atCounter=(p,s=nearest(p))=>onDeck(p,s)&&Math.hypot(p.x-service(s).marketX,p.z-service(s).marketZ)<3.4;
+// The west repair walk starts inside the rim. Its far landing is a dead end.
+export function repairWalk(s,x,z){
+  if(s.id!==0 || Math.abs(z-s.z+6)>1.6) return null;
+  const t=s.x-x;
+  if(t<13||t>24)return null;
+  return s.y-Math.min(4.5,Math.max(0,t-15.8)*.75);
+}

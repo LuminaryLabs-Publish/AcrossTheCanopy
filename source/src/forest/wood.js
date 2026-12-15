@@ -272,6 +272,11 @@ export function growWood(seed, lod, hero = null) {
     : makeTemplate(seed);
   if (hero)
     for (const branch of tree.wood) {
+      // Flare the cambium along the base of a fork, before transport of its ring normals.
+      if(branch.id?.startsWith('crown-fork')||branch.id?.startsWith('deck-buttress')){
+        const weights=[1.44,1.27,1.09,1.025];
+        weights.forEach((v,i)=>{branch.path[i][3]*=v;});
+      }
       const tip = branch.path.at(-1);
       if (/root/i.test(branch.id) && tip?.[1] > -0.09)
         branch.path.push([tip[0], -0.09, tip[2], Math.max(0.008, tip[3] * 0.35)]);

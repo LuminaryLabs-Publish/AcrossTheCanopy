@@ -186,7 +186,7 @@ function addItem(pack, id, amount) {
 }
 
 export function carriedWeight(pack) {
-  return Object.values(pack?.items ?? {}).reduce(
+  return (pack?.strapped||0)+Object.values(pack?.items ?? {}).reduce(
     (sum, entry) => sum + (entry.count ?? 0) * (entry.weight ?? 0),
     0,
   );
@@ -377,3 +377,32 @@ export function bonuses(pack) {
 }
 
 export const progression = Object.freeze({ xpForNextLevel: xpForNext });
+
+// Optional sling takes one outside strap. Hand-carried jobs remain compatible.
+export const crateWeight=4;
+export function transfer(s,mode,site){
+  const {job,pack}=s;
+  if(!job||job.from!==site)return 'Return to the dispatch deck.';
+  const goods=pack.items[job.item];
+  if(job.mode)return 'Unload the existing shipment first.';
+  if(!goods.count)return 'Gather one '+items[job.item].name+' first.';
+  if(mode==='line'&&pack.coins<3)return 'Freight needs 3 coins.';
+  if(mode==='sling'&&carriedWeight(pack)+crateWeight>capacity(pack))return 'Make room for 4 more weight.';
+  if(!['line','sling'].includes(mode))return 'Choose a carrier.';
+  goods.count--;
+  job.mode=mode;
+  if(mode==='line')pack.coins-=3;
+  else pack.strapped=crateWeight+items[job.item].weight;
+  return mode==='line'?'Sent by cable · 3 coins paid.':'Crate secured · outside strap occupied.';
+}
+export function unload(s,site){
+  const {job,pack}=s;
+  if(!job?.mode||job.from!==site)return 'Unload at the dispatch deck.';
+  const goods=pack.items[job.item];
+  if(goods.count>=goods.maxStack || (job.mode==='line'&&carriedWeight(pack)+goods.weight>capacity(pack)))return 'Make room before unloading.';
+  goods.count++;
+  if(job.mode==='line')pack.coins+=3;
+  delete pack.strapped;
+  delete job.mode;
+  return 'Goods returned · any unused fare refunded.';
+}

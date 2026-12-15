@@ -1,0 +1,94 @@
+// Touch sources remain separate from keyboard state. A release affects one source.
+export function gestures(root,canvas,jump,look,paused) {
+  const down=new Map();
+  const cancel=()=>{down.clear();root.querySelectorAll('.held').forEach(n=>n.classList.remove('held'));};
+  function move(e) {
+    const d=down.get(e.pointerId); if(!d||paused())return;
+    const x=e.clientX-d.x,y=e.clientY-d.y;
+    if(d.code==='look'){
+      look(x,y);d.x+=x;d.y+=y;
+    }
+    if(d.code==='stick'){
+      const size=Math.hypot(x,y);
+      d.axes=size<9?[0,0]:[x/Math.max(size,32),-y/Math.max(size,32)];
+      d.run=size>=46;
+    }
+  }
+  function start(e) {
+    if(paused()||e.button>0)return;
+    const node=e.target.closest('[data-hold]')||(e.target===canvas&&canvas);
+    if(!node)return;
+    const code=node.dataset.hold||'look',r=node.getBoundingClientRect(),stick=code==='stick';
+    if(code===' ')jump();
+    node.classList.add('held');
+    down.set(e.pointerId,{code,node,x:stick?r.x+r.width/2:e.clientX,y:stick?r.y+r.height/2:e.clientY});
+    node.setPointerCapture(e.pointerId);
+    move(e);
+  }
+  function up(e){
+    const d=down.get(e.pointerId);
+    if(d){down.delete(e.pointerId);d.node.classList.remove('held');}
+  }
+  root.addEventListener('pointerdown',start);
+  root.addEventListener('pointermove',move);
+  root.addEventListener('lostpointercapture',up);
+  root.addEventListener('pointerup',up);
+  return { cancel,held:k=>Array.from(down.values()).some(d=>d.code===k||(k==='shift'&&d.run)),axes:()=>Array.from(down.values()).find(d=>d.axes)?.axes||[0,0] };
+}
+
+export function settings(){
+  const prefs={mute:false,ambient:true,effects:true,contrast:false,still:matchMedia('(prefers-reduced-motion:reduce)').matches,scale:false,fade:false,touch:navigator.maxTouchPoints>0};
+  const apply=()=>{
+    for(const [k,v] of Object.entries(prefs))document.documentElement.classList.toggle('lift-'+k,v);
+  };
+  try{
+    const stored=JSON.parse(localStorage.getItem('atc-options'));
+    for(const k in prefs)if(typeof stored?.[k]==='boolean')prefs[k]=stored[k];
+  }catch{}
+  apply();
+  return {prefs,toggle(k){
+    if(!Object.hasOwn(prefs,k))return;
+    prefs[k]=!prefs[k];apply();
+    try{localStorage.setItem('atc-options',JSON.stringify(prefs));}catch{}
+  }};
+}
+
+// The engine owns cue descriptors. Web Audio renders original tones locally.
+export function sound(prefs,notes){
+  let ctx,air,gain,filter;
+  function unlock(){
+    if(!window.AudioContext)return;
+    if(!ctx){
+      ctx=new AudioContext();
+      const buffer=ctx.createBuffer(1,ctx.sampleRate*3,ctx.sampleRate);
+      const a=buffer.getChannelData(0);
+      for(let i=0;i<a.length;i++)a[i]=Math.random()*2-1;
+      air=ctx.createBufferSource();air.buffer=buffer;air.loop=true;
+      filter=ctx.createBiquadFilter();filter.type='bandpass';filter.frequency.value=280;
+      gain=ctx.createGain();gain.gain.value=0;
+      air.connect(filter).connect(gain).connect(ctx.destination);air.start();
+    }
+    if(ctx.state==='suspended')ctx.resume().catch(()=>{});
+  }
+  for(const type of ['keydown','pointerdown'])addEventListener(type,unlock,{capture:true});
+  function hush(){if(ctx)gain.gain.setTargetAtTime(0,ctx.currentTime,.025);}
+  function atmosphere(p){
+    if(!ctx)return;
+    if(prefs.mute||!prefs.ambient||document.hidden)return hush();
+    filter.frequency.setTargetAtTime(p.gliding?(p.vy>0?940:545):205+p.y,ctx.currentTime,.2);
+    gain.gain.setTargetAtTime((p.gliding?.108:.043)*(p.y<34?.32:1),ctx.currentTime,.15);
+  }
+  function cue(name){
+    if(!ctx||prefs.mute||!prefs.effects||document.hidden)return;
+    notes[name].forEach((hz,i)=>{
+      const o=ctx.createOscillator(),v=ctx.createGain(),t=ctx.currentTime+i*.089;
+      o.type=hz<250?'triangle':'sine';
+      o.frequency.setValueAtTime(hz,t);
+      o.frequency.exponentialRampToValueAtTime(hz*(hz<250?.53:1.01),t+.11);
+      v.gain.setValueAtTime(.001,t);v.gain.exponentialRampToValueAtTime(.095,t+.006);
+      v.gain.exponentialRampToValueAtTime(.001,t+(hz<250?.078:.34));
+      o.connect(v).connect(ctx.destination);o.start(t);o.stop(t+.36);
+    });
+  }
+  return {hush,atmosphere,cue};
+}

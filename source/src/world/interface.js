@@ -1,5 +1,7 @@
-import { crewIndex, projects, standing, ticket } from './commons.js';
-import { sites, nearest, onDeck, spots } from './sites.js';
+import {stamp,sketch} from './insignia.js';
+import { offer, exchangeIssue,cargoOffer } from './exchange.js';
+import { crewIndex, projects,reward, standing, ticket } from './commons.js';
+import { sites, nearest, onDeck, spots,service,atCounter } from './sites.js';
 import { items, stock, skills, recipes, capacity, carriedWeight } from './pack.js';
 import { resident } from './people.js';
 import { quests, available } from './campaign.js';
@@ -10,7 +12,7 @@ const escape = (t) =>
     .replaceAll('>', '&gt;')
     .replaceAll('"', '&quot;');
 const btn = (text, cmd, css = '') =>
-  '<button class="' + css + '" data-cmd="' + cmd + '">' + escape(text) + '</button>';
+  '<button class="' + css + '" data-cmd="' + cmd + '">' + (cmd.startsWith('page ')&&tabs[cmd.slice(5)]?stamp(cmd.slice(5)):'')+escape(text) + '</button>';
 const row = (title, desc, actions = '') =>
   '<article><div><strong>' +
   escape(title) +
@@ -30,11 +32,11 @@ const tabs = {
   help: 'Menu',
 };
 const chapter = ['I', 'II', 'III', 'IV', 'V'];
-export function display(host, game, save) {
+export function display(host, game, save,options,audio,stop,view,restart) {
   const div = document.createElement('div');
   div.className = 'lift';
   div.innerHTML =
-    '<div class="top"></div><div class="pins"></div><div class="hint"></div><div class="toast" role="status"></div><section hidden><header></header><nav></nav><main></main><footer></footer></section>';
+    '<div class="top"></div><div class="pins"></div><div class="hint"></div><div class="toast" role="status"></div><div class="actions"><button data-hold="stick" aria-label="Move">✥</button><div class="hands"><button data-hold="f">Climb</button><button data-hold=" ">Glide</button><button data-hold="b">Brake</button><button data-cmd="rescue">Rescue</button></div></div><section hidden role="dialog" aria-modal="true" aria-label="Explorer journal"><header></header><nav></nav><main></main><footer></footer></section>';
   host.append(div);
   const el = (q) => div.querySelector(q),
     panel = el('section'),
@@ -46,17 +48,26 @@ export function display(host, game, save) {
     timer,
     key = '',
     directory = 0;
+  const queue=[];
+  function nextNotice(){
+    const current=queue.shift()||'';
+    el('.toast').textContent=current;
+    if(current)timer=setTimeout(nextNotice,2400);
+  }
   function notify(message) {
     if (!message) return;
-    clearTimeout(timer);
-    el('.toast').textContent = message;
-    timer = setTimeout(() => (el('.toast').textContent = ''), 3400);
+    if(!queue.includes(message)&&el('.toast').textContent!==message)queue.push(message);
+    if(!el('.toast').textContent)nextNotice();
   }
   function show(tab, keep = false) {
+    stop();
+    const previousFocus=keep?document.activeElement?.dataset?.cmd:'';
+    div.classList.toggle('paused',!!tab);
+    panel.dataset.page=tab;
     page = tab;
     panel.hidden = !tab;
     if (!tab) {
-      key = '';
+      host.querySelector('#world').focus();key = '';
       return;
     }
     if (!keep) notice = '';
@@ -70,6 +81,10 @@ export function display(host, game, save) {
       land = onDeck(s.p, t);
     const amount = (k) => p.items[k]?.count || 0;
     const job = s.job;
+    const quote=cargoOffer(s,i);
+    const desc='1 '+items[quote.item].name+' · '+sites[quote.from].name+' → '+sites[quote.dest].name+' · +'+reward(s)+' coins · +55 XP';
+    const holding=job?.mode==='line'?'Cable · 3 coins paid':job?.mode==='sling'?'Strapped · +4 weight':amount(quote.item)?'Hand carry · ready':'Gather one at origin';
+    const freight=()=>'<div class="freight">'+stamp('freight')+row('Consignment',desc+' · '+holding)+'</div>';
     const personName = (q) => resident(q.site, q.npc).name;
     const stockHere = stock(i);
     const destination = (site) => {
@@ -84,12 +99,12 @@ export function display(host, game, save) {
         )
       : '';
     el('header').innerHTML =
-      '<div><small>THE COMMON LIFT　 /　 ' +
+      stamp('compass')+'<div><small>THE COMMON LIFT　 /　 ' +
       (land ? 'DECK ' + chapter[i] : 'IN TRANSIT') +
       '</small><h2>' +
       escape(land ? t.name : 'Above the forest') +
       '</h2></div>' +
-      btn('Resume ×', 'close');
+      btn('Resume', 'close');
     el('nav').innerHTML = Object.entries(tabs)
       .map(([k, v]) => btn(v, 'page ' + k, page === k || (k === 'people' && page === 'talk') ? 'active' : ''))
       .join('');
@@ -114,10 +129,25 @@ export function display(host, game, save) {
     let h = '';
     if (tab === 'town') {
       const project = projects[i];
+      const trade = offer(s, i);
+      const keeper = resident(i, crewIndex(i, 5, s.day));
       h = land
-        ? message(t.detail) +
+        ? message(t.detail) + (atCounter(s.p,t)?heading('At the counter · '+keeper.name):'')+
           goal +
-          heading(t.tech) +
+          row(
+            keeper.name + ' · Market',
+            trade.cost +
+              ' ' +
+              items[trade.give].name +
+              ' → 1 ' +
+              items[trade.take].name +
+              ' · ' +
+              (trade.total >= 3 ? 'Cooperative rate' : trade.total + '/3 shifts to open a second stall'),
+            (exchangeIssue(s,i)?'<small>'+escape(exchangeIssue(s,i))+'</small>':'')+
+            (trade.complete?'<button disabled>Restock tomorrow</button>':btn('Barter', 'exchange')),
+
+          ) +
+          heading(t.tech+' · '+carriedWeight(p).toFixed(1)+' / '+capacity(p)+' weight') +
           stockHere
             .map((k) =>
               row(
@@ -142,20 +172,14 @@ export function display(host, game, save) {
             s.works.includes(i) ? 'Built' : btn('Build', 'build'),
           ) +
           heading('Freight & shelter') +
-          row(
-            job ? 'Carry ' + items[job.item].name + ' to ' + sites[job.dest].name : 'Local deliveries',
-            '' +
-              ((s.works.includes(0) ? 19 : 16) + standing(s).extra) +
-              ' coins · 55 XP each · ' +
-              s.runs +
-              ' delivered',
-            btn(job ? 'Deliver' : 'Take job', 'cargo') + (job ? btn('Cancel', 'cancel') : ''),
-          ) +
+          freight()+row('Freight run '+(s.runs+1),job?'One crate · one outside strap · unload at origin for refund.':'Carry loose, strap a crate or pay the cable.',
+            btn(job?'Deliver':'Take job','cargo')+(job?btn('Cancel','cancel'):'')+
+            (job&&job.from===i?(job.mode?btn('Unload','unload'):btn('Strap +4','sling')+btn('Send · 3 coins','line')):''))+
           row('Bunkhouse', 'Rest until the next shift', btn('Rest', 'rest'))
         : midair;
     } else if (tab === 'map') {
       h =
-        message('Walk the plank bridges, glide down, or ride the cable. Check the fare before boarding.') +
+        sketch(s,sites)+message('Walk the plank bridges, glide down, or ride the cable. Check the fare before boarding.') +
         sites
           .slice()
           .reverse()
@@ -171,12 +195,11 @@ export function display(host, game, save) {
     } else if (tab === 'journal') {
       h =
         (q ? goal + message(q.hint) : heading('Charter signed')) +
-        (job
-          ? row(
-              'Freight',
-              items[job.item].name + ' from ' + sites[job.from].name + ' → ' + sites[job.dest].name,
-            )
-          : '') +
+        (job?freight():'')+
+        sketch(s,sites)+
+        heading('Field notes · '+s.seen.length+' / 5 decks')+
+        message(s.seen.map(i=>sites[i].name).join('   •   '))+
+        message(s.knot?'Double knot · a lost basket saved. Ask Stonewake’s workers about the repair.':'Follow the lamps west of Stonewake market. Who tied the fresh knot?')+
         heading(c.done.length + ' of ' + quests.length + ' chapters') +
         quests
           .filter((a) => c.done.includes(a.id))
@@ -196,7 +219,7 @@ export function display(host, game, save) {
       };
       h = land
         ? heading('Deck crew') +
-          [0, 1, 2, 3, 4].map((n) => displayPerson(crewIndex(i, n, s.day))).join('') +
+          [0, 1, 2, 3, 4, 5].map((n) => displayPerson(crewIndex(i, n, s.day))).join('') +
           heading('Shift ' + s.day + ' · household register') +
           btn('Previous', 'prev') +
           btn(start + 1 + '–' + (start + 10) + ' / 1,000', 'next') +
@@ -205,7 +228,7 @@ export function display(host, game, save) {
         : midair;
     } else if (tab === 'talk') {
       const who = resident(i, person);
-      h = heading(who.role) + message(speech) + btn('Ask more', 'talk ' + person);
+      h = heading(who.name+' · '+who.role) + message(speech) + btn('Ask more', 'talk ' + person);
       if (q && person === q.npc && q.site === i) {
         h +=
           heading(q.title) +
@@ -226,7 +249,7 @@ export function display(host, game, save) {
       }
     } else if (tab === 'bag') {
       h =
-        heading('Pouch · ' + carriedWeight(p) + ' / ' + capacity(p) + ' weight · ' + p.health + ' health') +
+        (job?freight():'')+heading('Satchel · ' + carriedWeight(p).toFixed(1) + ' / ' + capacity(p) + ' weight · ' + p.health + ' health') +
         Object.keys(items)
           .filter(amount)
           .map((k) =>
@@ -299,6 +322,10 @@ export function display(host, game, save) {
         message('The Common Lift is complete. The five decks remain open for travel, trade and new work.') +
         btn('Keep exploring', 'close', 'primary') +
         btn('Play The Upward Signal', 'signal');
+    } else if(tab==='lost'){
+      h=heading('Rendering interrupted')+message('Reload to try this expedition again. Signal opens a separate adventure.')+btn('Retry','retry')+btn('Play The Upward Signal','signal');
+    } else if(tab==='settings'){
+      h=heading('Field settings')+Object.entries({touch:'Touch controls',scale:'Large HUD',contrast:'High contrast',fade:'Translucent HUD',still:'Reduced motion',mute:'Mute all',ambient:'Wind ambience',effects:'Action sounds'}).map(([k,v])=>row(v,'',btn(options.prefs[k]?'On':'Off','opt '+k,options.prefs[k]?'active':''))).join('');
     } else if (tab === 'reset') {
       h =
         message('Erase this expedition and start again? Your Upward Signal save is separate.') +
@@ -306,9 +333,10 @@ export function display(host, game, save) {
         btn('Cancel', 'page help');
     } else {
       h =
-        heading('Across the Canopy') +
+        heading('Across the Canopy') +btn('Settings','page settings','primary')+btn('Switch view','view')+
+        message('Touch · steer with the left pad, drag the view, hold Climb at the rail. Hold Glide to jump and fly. Brake slows descent.')+
         message(
-          'WASD to walk · Shift to run · drag to look · V to change view. Jump with Space and hold it to glide. Jump in the golden updraft at the east side of a deck for lift.',
+          'WASD to walk · Shift to run · drag to look · V to change view. Jump with Space and hold it to glide. Hold F at the ladder to climb, then hold Space to launch. Hold B to brake. Jump in the golden updraft at the east side of a deck for lift.',
         ) +
         message(
           'E opens the local deck. M travel · I pack · K skills · J journal · R recover · Esc menu. Progress saves here in this browser.',
@@ -318,11 +346,19 @@ export function display(host, game, save) {
         btn('New game', 'page reset') +
         btn('Play The Upward Signal', 'signal');
     }
-    body.innerHTML = h;
+    body.innerHTML = (s.receipts.length&&['bag','journal','town'].includes(tab)?'<div class="receipt">'+stamp('freight')+'<div>'+escape(s.receipts[0])+'</div>'+btn('File ('+s.receipts.length+')','dismiss')+'</div>':'')+h;
+    for(const button of panel.querySelectorAll('[data-cmd="cargo"]'))button.dataset.order=s.runs+(job?'in':'out');
+    const focus=previousFocus&&Array.from(panel.querySelectorAll('button')).find(b=>b.dataset.cmd===previousFocus);
+    (focus||el('nav .active')||el('header button')).focus({preventScroll:true});
+    if(!keep)el('nav .active')?.scrollIntoView({block:'nearest',inline:'nearest'});
+    el('footer').setAttribute('role','status');
     body.scrollTop = previous;
   }
   function command(cmd) {
     let [verb, id, n] = cmd.split(' ');
+    if(verb==='opt'){options.toggle(id);return show('settings',true);}
+    if(verb==='retry')return location.reload();
+    if(verb==='view'){view();return show('');}
     if (verb === 'page') return show(id);
     if (verb === 'close') return show('');
     if (verb === 'signal') {
@@ -339,12 +375,15 @@ export function display(host, game, save) {
       return show(page, true);
     }
     if (verb === 'reset') {
-      game.reset();
+      game.reset();restart();queue.length=0;clearTimeout(timer);nextNotice();directory=0;
       save();
       return show('');
     }
+    const count=game.read().receipts.length;
     const result = game.act(verb, id, Number(n || 0));
     save();
+    if(game.read().receipts.length>count)audio.cue(verb==='cargo'?'freight':'exchange');
+    if(verb==='rescue')audio.cue('rescue');
     if (verb === 'ride' || verb === 'rescue') {
       notify(result);
       return show('');
@@ -361,91 +400,60 @@ export function display(host, game, save) {
   }
   div.addEventListener('click', (e) => {
     let cmd = e.target.closest('[data-cmd]')?.dataset.cmd;
+    if(e.detail>1&&cmd==='cargo')return;
+    if(cmd==='cargo')cmd+=' '+e.target.closest('button').dataset.order;
     if (cmd) command(cmd);
   });
-  function update(project) {
-    const s = game.read(),
-      p = s.pack,
-      t = nearest(s.p),
-      q = available(s.campaign)[0];
-    const current = [t.id, s.day, p.level, p.xp, p.coins, q?.id, s.p.gliding, onDeck(s.p)].join();
-    if (key !== current) {
-      key = current;
-      el('.top').innerHTML =
-        '<div><small>ACROSS THE CANOPY　 /　 ' +
-        chapter[t.id] +
-        '</small><b>' +
-        t.name +
-        '</b></div>' +
-        btn('Lv ' + p.level + '　·　' + p.xp + ' XP', 'page skills') +
-        btn('Pack　' + p.coins + ' ◇', 'page bag') +
-        btn('Travel', 'page map') +
-        btn('☰', 'page help');
-      el('.hint').innerHTML =
-        '<div><small>' +
-        (s.p.gliding
-          ? 'GLIDING'
-          : q
-            ? sites[q.site].name + '　/　' + (s.campaign.done.length + 1) + ' OF ' + quests.length
-            : 'CHARTER SIGNED') +
-        '</small><strong>' +
-        escape(q?.title || 'Free exploration') +
-        '</strong></div>' +
-        btn('E　Deck', 'page town', 'primary') +
-        btn('J　Journal', 'page journal');
+  let compact=false;
+  el('.hint').addEventListener('click',e=>{
+    if(e.target.closest('[data-fold]')){compact=!compact;key='';}
+  });
+  function update(project,brake){
+    if(page)return;
+    const s=game.read(),p=s.p,t=nearest(p),a=service(t),q=available(s.campaign)[0];
+    const altitude=Math.round(p.y),distance=Math.hypot(p.x-a.x,p.z-a.z);
+    const onRail=p.climbing||distance<1.55||p.grounded&&p.y===a.top;
+    const air=!p.grounded&&!p.climbing;
+    const inLift=Math.hypot(p.x-a.ventX,p.z-a.ventZ)<=4.5;
+    const next=a.next,upper=next?next.name+' '+next.y+' m':'Summit';
+    const title=air?(p.gliding?(brake?'Braking':inLift?'Rising air':'Gliding'):'Falling') :
+      onRail?'Launch · '+upper : atCounter(p,t)?'Market · open Deck':
+      p.x<-14&&t.id===0?'Repair walk · east to safety':
+      s.job?'1 '+items[s.job.item].name+' → '+sites[s.job.dest].name:q?.title||'Free exploration';
+    const note=air?(options.prefs.touch?'Hold Glide · Rescue':'Space · glide / R · rescue'):onRail?(altitude===a.top?'Thermal east · bridge safe':options.prefs.touch?'Hold Climb':'Hold F · climb'):s.job?'Consignment':q?sites[q.site].name+' · '+(s.campaign.done.length+1)+' / 11':'Charter signed';
+    const current=[title,note,t.id,altitude,s.pack.coins,compact,s.pack.level].join();
+    if(current!==key){
+      key=current;
+      if(!el('.top').firstChild||el('.top').dataset.status!==[t.id,s.pack.level,s.pack.coins].join()){el('.top').dataset.status=[t.id,s.pack.level,s.pack.coins].join();el('.top').innerHTML=`<div class="sign">${stamp('leaf')}<div><small>COMMON LIFT · ${altitude} m</small><b>${t.name}</b></div></div>`+
+        btn('Lv '+s.pack.level, 'page skills','wide')+btn(''+s.pack.coins,'page bag','wide')+btn('Travel','page map','wide')+
+        btn('Deck','page town','primary')+btn('Journal','page journal')+btn('Menu','page help');}
+      el('.sign small').textContent='COMMON LIFT · '+altitude+' m';
+      el('.hint').innerHTML=`<button data-fold aria-expanded="${!compact}" aria-label="Toggle objective">${stamp(s.job?'freight':'compass')}${compact&&!air?'':'<div><small>'+escape(note)+'</small><strong>'+escape(title)+'</strong></div>'}</button>`;
     }
-    const pins = el('.pins');
-    const pos = (x, y, z) => {
-      const point = project(x, y, z);
-      return point && point[0] > 1 && point[0] < 99 && point[1] > 8 && point[1] < 88
-        ? 'left:' + point[0] + '%;top:' + point[1] + '%'
-        : null;
-    };
-    let markers = '';
-    if (onDeck(s.p, t)) {
-      for (const [slot, [x, z]] of spots.entries()) {
-        if ((q?.site === t.id && q.npc === slot) || Math.hypot(t.x + x - s.p.x, t.z + z - s.p.z) > 4)
-          continue;
-        const id = crewIndex(t.id, slot, s.day),
-          at = pos(t.x + x, t.y + 2.35, t.z + z);
-        if (at)
-          markers +=
-            '<button style="' +
-            at +
-            '" data-cmd="talk ' +
-            id +
-            '">' +
-            escape(resident(t.id, id).name.split(' ')[0]) +
-            '</button>';
+    div.classList.toggle('alert',air||onRail);
+    if(s.p.vy< -7&&!p.gliding)div.dataset.danger='fall';else delete div.dataset.danger;
+    const marks=[];
+    function pin(x,y,z,label,cmd,kind){
+      const xy=project(x,y,z);if(!xy)return;
+      const [u,v]=xy,w=innerWidth*u/100,h=innerHeight*v/100;
+      const width=label.length*8+32;
+      if(w<width/2+12||w>innerWidth-width/2-12||h<99||h>innerHeight-115||
+        (Math.abs(u-50)<14&&v>42&&v<83)||marks.some(m=>Math.abs(m.w-w)<(width+m.width)/2+12&&Math.abs(h-m.h)<52))return;
+      const tag=cmd?'button':'span';
+      marks.push({w,h,width,html:`<${tag} class="${kind}" style="left:${u}%;top:${v}%" ${cmd?'data-cmd="'+cmd+'"':''}>${escape(label)}</${tag}>`});
+    }
+    if(onDeck(p,t)&&!air&&!onRail){
+      if(q?.site===t.id){
+        const [x,z]=spots[q.npc];
+        pin(t.x+x,t.y+2.83,t.z+z,'◆ '+resident(t.id,q.npc).name.split(' ')[0],'talk '+q.npc,'quest');
       }
+      pin(a.marketX,t.y+4.32,a.marketZ,'Market','page town','market');
+      pin(a.x,t.y+3.1,a.z,'Climb · '+a.top+' m','','rail');
+      pin(a.ventX,t.y+1.24,a.ventZ,'↑ Lift','','warm');
     }
-    if (onDeck(s.p, t) && q?.site === t.id) {
-      const [x, z] = spots[q.npc];
-      let style = pos(t.x + x, t.y + 2.5, t.z + z);
-      if (style)
-        markers +=
-          '<button style="' +
-          style +
-          '" data-cmd="talk ' +
-          q.npc +
-          '">◆ ' +
-          escape(resident(t.id, q.npc).name) +
-          '</button>';
-    }
-    const vent = pos(t.x + 6, t.y + 0.75, t.z);
-    if (vent) markers += '<span style="' + vent + '">↑ Thermal</span>';
-    if (pins.dataset.markers !== markers) {
-      pins.dataset.markers = markers;
-      pins.innerHTML = markers;
-    }
+    if(next&&!air)pin(next.x,next.y+3,next.z,'Bridge · '+upper,'','path');
+    const html=marks.map(m=>m.html).join(''),pins=el('.pins');
+    if(pins.dataset.markers!==html){pins.dataset.markers=html;pins.innerHTML=html;}
   }
-  return {
-    show,
-    notify,
-    update,
-    command,
-    get page() {
-      return page;
-    },
-  };
+  return {show,notify,update,command,get page(){return page;}};
 }

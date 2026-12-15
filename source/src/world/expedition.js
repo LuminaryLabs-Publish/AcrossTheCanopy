@@ -1,10 +1,13 @@
-import { contribute, standing, ticket } from './commons.js';
+import {createPresentationKit} from 'nexusengine/domains/presentation';
+import {createAudioKit} from 'nexusengine/domains/presentation/audio';
+import { barter, cargoOffer, offer } from './exchange.js';
+import { contribute, reward, ticket } from './commons.js';
 import { createDataKit } from 'nexusengine/domains/runtime/data';
 import { createEngine, defineResource } from 'nexusengine';
 import { defineDomainServiceKit } from 'nexusengine/domain-service-kit';
 import { createPersistenceKit } from 'nexusengine/domains/runtime/persistence';
-import { sites, bridges, nearest, onDeck } from './sites.js';
-import { newPack, transact, grant, bonuses, items, stock } from './pack.js';
+import { sites, bridges, nearest, onDeck, repairWalk } from './sites.js';
+import { newPack, transact, grant, bonuses, items, transfer, unload } from './pack.js';
 import { resident, talk } from './people.js';
 import { newCampaign, resolve, available, quests } from './campaign.js';
 import { spawn, fly } from './flight.js';
@@ -25,14 +28,33 @@ export const fresh = () => ({
   facing: 0,
   day: 1,
   works: [],
+  orders: sites.map(() => ({ day: 0, total: 0 })),
   flightTime: 0,
   firstFlight: false,
+  knot:false, receipts:[],
 });
 export function valid(s) {
   return (
     s?.version === 1 &&
     Number.isSafeInteger(s.day) &&
     s.day > 0 &&
+    (s.orders === undefined ||
+      (Array.isArray(s.orders) &&
+        s.orders.length === sites.length &&
+        sites.every(({ id }) => {
+          const order = s.orders[id];
+          return (
+            Number.isSafeInteger(order?.day) &&
+            order.day >= 0 &&
+            order.day <= s.day &&
+            Number.isSafeInteger(order.total) &&
+            order.total >= 0 &&
+            order.total <= order.day
+          );
+        }))) &&
+    (!s.job || (sites[s.job.from] && sites[s.job.dest] && Object.hasOwn(items,s.job.item) && [undefined,'line','sling'].includes(s.job.mode))) &&
+    (s.pack?.strapped||0)===(s.job?.mode==='sling'?4+items[s.job.item].weight:0) &&
+    (s.receipts===undefined||Array.isArray(s.receipts)&&s.receipts.every(r=>typeof r==='string')) &&
     sites[s.p?.respawn] &&
     [s.p.x, s.p.y, s.p.z].every(Number.isFinite) &&
     Array.isArray(s.seen) &&
@@ -54,6 +76,11 @@ export function createExpedition(payload) {
   validateRoutes(sites, bridges);
   const engine = createEngine({ driveSequenceNodesWithTick: false });
   engine.installKit(createDataKit());
+  engine.installKit(createPresentationKit());
+  engine.installKit(createAudioKit());
+  engine.n.audio.setDescriptor('cues','lift',{
+    boot:[112],rope:[208,175],land:[156,415],exchange:[659,988],rescue:[523,392,523],freight:[392,587,784]
+  });
   engine.installKit(createPersistenceKit({ descriptors: { saveSlots: {} } }));
   engine.installKit(
     defineDomainServiceKit({
@@ -73,6 +100,7 @@ export function createExpedition(payload) {
         const read = () => world.getResource(Expedition);
         return {
           read,
+          cues:()=>engine.n.audio.getDescriptors("cues").lift,
           reset() {
             world.setResource(Expedition, fresh());
           },
@@ -90,10 +118,15 @@ export function createExpedition(payload) {
             }
             if (p.y > old + 10) {
               s.pack.health = Math.max(1, s.pack.health - 12);
+              return 'Rescued · '+sites[p.respawn].name+' · cargo safe';
+            }
+            if(!s.knot && p.grounded && p.x < -21.5 && repairWalk(sites[0],p.x,p.z)===p.y){
+              s.knot=true;
+              return 'Repair knot found · follow the lamps east';
             }
             if (input.dx || input.dz) {
               s.phase = (s.phase + dt * (input.run ? 13 : 8)) % (2 * Math.PI);
-              s.facing = Math.atan2(-input.dx, -input.dz);
+              s.facing = Math.atan2(-(input.dx||0), -(input.dz||0));
             } else s.phase = 0;
             if (p.gliding) {
               s.flightTime += dt;
@@ -114,12 +147,20 @@ export function createExpedition(payload) {
             const s = read(),
               town = nearest(s.p),
               i = town.id;
+            if(verb==='dismiss'){s.receipts.shift();return 'Receipt filed.'}
             if (verb === 'rescue') {
               s.p = spawn(sites[s.p.respawn]);
               return 'Back on the last safe deck.';
             }
             if (!onDeck(s.p, town) && !['use', 'equip', 'unequip', 'drop', 'learn'].includes(verb))
               return 'Land on a settlement deck first.';
+            if(verb==='sling'||verb==='line')return transfer(s,verb,i);
+            if(verb==='unload')return unload(s,i);
+            if (verb === 'exchange'){
+              const t=offer(s,i),msg=barter(s,i);
+              if(s.orders[i].total!==t.total)s.receipts.push(town.name+' · '+t.cost+' '+items[t.give].name+' → 1 '+items[t.take].name);
+              return msg;
+            }
             if (verb === 'ride') {
               const dest = Number(id);
               if (!sites[dest] || dest === i) return 'Select another station.';
@@ -151,7 +192,7 @@ export function createExpedition(payload) {
                 visits = s.met[who.id] || 0;
               s.met[who.id] = visits + 1;
               if (!visits) grant(s.pack, { xp: 6 });
-              return talk(who, visits);
+              return talk(who, visits)+(s.knot&&i===0?' That double knot? We tie one each time we save a lost basket. The new roof will keep the rope dry.':'');
             }
             if (verb === 'quest') {
               if (s.campaign.done.includes(id)) return 'This part of the hearing is already recorded.';
@@ -160,23 +201,26 @@ export function createExpedition(payload) {
               return resolve(s.campaign, s.pack, id, choice).message;
             }
             if (verb === 'cargo') {
+              if(id && id!==String(s.runs)+(s.job?'in':'out'))return 'Order already changed.';
               if (s.job) {
                 if (s.job.dest !== i) return 'Deliver to ' + sites[s.job.dest].name + '.';
-                if (s.pack.items[s.job.item].count < 1)
+                if (!s.job.mode && s.pack.items[s.job.item].count < 1)
                   return 'Bring ' + items[s.job.item].name + ' from ' + sites[s.job.from].name;
-                s.pack.items[s.job.item].count--;
+                const order=s.job;
+                if(!order.mode)s.pack.items[order.item].count--;
+                delete s.pack.strapped;
                 s.job = null;
-                const coins = (s.works.includes(0) ? 19 : 16) + standing(s).extra;
+                const coins = reward(s);
                 s.runs++;
+                s.receipts.unshift('1 '+items[order.item].name+' · '+sites[order.from].name+' → '+town.name+' · +'+coins+' coins · +55 XP');
                 grant(s.pack, { xp: 55, coins });
                 return 'Consignment delivered · +55 XP · +' + coins + ' coins';
               }
-              const goods = stock(i);
-              if (!goods.length) return 'No outgoing freight today.';
-              s.job = { from: i, dest: (i + 1 + (s.runs % 4)) % 5, item: goods[s.runs % goods.length] };
+              s.job=cargoOffer(s,i);
               return 'Collect ' + items[s.job.item].name + ' here and carry it to ' + sites[s.job.dest].name;
             }
             if (verb === 'cancel') {
+              if(s.job?.mode){const msg=unload(s,i);if(s.job.mode)return msg;}
               s.job = null;
               return 'Consignment released.';
             }

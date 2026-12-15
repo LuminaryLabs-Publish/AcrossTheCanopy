@@ -29,6 +29,10 @@ void main(){
   float phase=dot(originHeight.xyz,vec3(.071,.113,.053));
   float normalizedY=clamp(position.y,0.0,1.0);
   float sway=sin(time*1.13+phase+normalizedY*4.1)*.0022*originHeight.w*normalizedY*normalizedY*max(foliage,branchMotion)*isTree;
+  if(matId==1. && isTree==0.) {
+    // An anchored blade root (uv.y=0) and fluttering tip.
+    sway+=(.052+.055*smoothstep(30.,140.,p.y))*uv.y*uv.y*sin(time*(1.42+.007*p.y)+p.x*.72+p.y*.57+p.z*.3);
+  }
   p.x+=sway;
   float c=cos(yawTint.x),s=sin(yawTint.x);
   vec3 local=vec3(c*p.x+s*p.z,p.y,-s*p.x+c*p.z);
@@ -74,18 +78,37 @@ void main(){
     float joint=smoothstep(.465,.493,edge.y)+smoothstep(.491,.5,edge.x);
     float grain=texture(barkMap,uv.yx*vec2(.07,.023)).r;
     float variety=fract(sin(dot(floor(board),vec2(11.1,83.)))*581.2);
-    vec3 wood=mix(vec3(.34,.155,.073),vec3(.49,.31,.145),t);
+    vec3 wood=mix(vec3(.29,.132,.064),vec3(.45,.295,.144),t);
     wood*=.6+.24*variety+grain*1.95;
     wood*=1.-.55*clamp(joint,0.,1.);
     float ring=min(abs(r-5.),min(abs(r-5.30),abs(r-10.9)));
     float stripe=abs(min(abs(p.x),abs(p.y))-1.79);
     float line=1.-smoothstep(.026,.068,min(ring,stripe));
     wood=mix(wood,vec3(.81,.55,.19),line*.8);
+    // Project local crown centres along the sun vector. Broad shade breaks into small gaps.
+    float cover=max(1.-smoothstep(1.15,3.72,length(p-vec2(12.27,-9.93))),
+                    1.-smoothstep(.72,3.25,length(p-vec2(-4.53,10.94))));
+    cover=max(cover,1.-smoothstep(1.2,3.15,length(p-vec2(-8.,-10.))));
+    cover=max(cover,1.-smoothstep(2.3,6.7,length(p-vec2(-6.32,1.32))));
+    cover=max(cover,1.-smoothstep(1.68,5.8,length(p-vec2(13.16,1.43))));
+    cover=max(cover,1.-smoothstep(2.15,6.84,length(p-vec2(-4.97,-15.4))));
+    float upper=(1.-smoothstep(28.,54.,length(vWorld.xz+vec2(-.512,.378)*(150.-vWorld.y)-vec2(32.,-40.))));
+    vec2 leafUv=p*.096+vec2(.008,.012)*sin(time*.47);
+    float broken=smoothstep(.07,.155,texture(leafMap,leafUv).g);
+    float shadow=clamp(cover*(.93-.68*broken)+upper*(.63-.4*broken),0.,1.);
+    wood*=mix(vec3(1.07,1.01,.89),vec3(.23,.37,.45),shadow);
     float dapple=.85+.09*sin(1.1*p.x+sin(p.y*2.3)+time*.17)+.07*cos(p.y*1.87+.5*sin(p.x*4.));
     float shade=length((vWorld.xz-rider.xz-vec2(.14,-.08))*vec2(1.,1.45))+abs(vWorld.y-rider.y)*.18;
     shade=min(shade,min(length(p-vec2(-3.,-3.)),length(p-vec2(3.,-3.))));
     shade=min(shade,min(length(p-vec2(-7.,2.)),length(p-vec2(7.,4.))));
-    shade=min(shade,length(p-vec2(0.,-8.)));
+    shade=min(shade,length(p-vec2(-2.65,-8.)));
+    shade=min(shade,min(length(p-vec2(-10.1,4.15)),length(p-vec2(10.5,3.75))));
+    shade=min(shade,max(0.,length(p-vec2(-7.98,-7.63))-.22));
+    shade=min(shade,max(0.,length(p-vec2(-9.4,-9.))-1.35));
+    shade=min(shade,max(0.,length(p-vec2(7.65,-9.45))-.8));
+    shade=min(shade,length(p-vec2(10.3,-8.25)));
+    vec2 nail=vec2((edge.x-.476)*3.5,edge.y-.30);
+    wood=mix(wood,vec3(.094,.053,.023),1.-smoothstep(.018,.046,length(nail)));
     wood*=dapple*(.3+.7*smoothstep(0.,.8,shade));
     outColor=vec4(linearToSrgb(mix(wood,vec3(.34,.51,.49),fogAmount(vWorld))),1.);
     return;
@@ -97,7 +120,8 @@ void main(){
       vec3 h=normalize(l+normalize(eye-vWorld));
       float ndl=max(0.,dot(n,l)),shine=pow(max(0.,dot(n,h)),48.);
       float metal=step(8.5,id);
-      vec3 radiance=displayColor*(vec3(.39,.42,.43)+vec3(1.,.9,.64)*ndl)
+      if(dot(n,eye-vWorld)<0.)n=-n;
+      vec3 radiance=displayColor*(vec3(.51,.56,.58)+vec3(1.,.9,.64)*ndl)
         +shine*mix(vec3(.05),displayColor*1.25,metal);
       outColor=vec4(linearToSrgb(mix(radiance,vec3(.34,.51,.49),fogAmount(vWorld))),1.);
       return;
@@ -139,13 +163,19 @@ void main(){
   vec3 base=texel.rgb;
   base=mix(base,base*vec3(.38,1.16,.64),moss*.72);
   base=mix(base,base*vec3(.55,1.02,.50),vine*.76);
+  // Cool waxy lower leaves give way to ochre, drier shoots at the crown.
+  float exposure=smoothstep(35.,143.,vWorld.y+.8*sin(vWorld.z));
+  float damp=(1.-exposure)*(.55+.45*textureAO);
+  if(leafy) base*=mix(vec3(.57,1.1,.88),vec3(1.65,1.06,.53), exposure);
+  else if(id<.5) base=mix(base,base*vec3(.56,1.29,.61),
+    damp*smoothstep(.16,.92,geometric.y)*(.5+.5*sin(vWorld.x*2.+vWorld.z)));
   float tint=1.0+(vTint-.5)*.22;
   base*=tint*(.70+.30*clamp(vShade,0.0,1.0));
   vec3 L=normalize(vec3(-.42,.82,.31));
   float ndl=max(dot(detailN,L),0.0);
   float backlight=leafy?pow(max(dot(-geometric,L),0.0),2.0)*.25:0.0;
   vec3 V=normalize(eye-vWorld),H=normalize(L+V);
-  float roughness=leafy?.72:.88,alpha=roughness*roughness,alpha2=alpha*alpha;
+  float roughness=leafy?mix(.76,.39,damp):mix(.9,.69,damp),alpha=roughness*roughness,alpha2=alpha*alpha;
   float nh=max(dot(detailN,H),0.0),nv=max(dot(detailN,V),.001);
   float denom=nh*nh*(alpha2-1.0)+1.0;
   float D=alpha2/(3.14159265*denom*denom+.0001);
@@ -154,7 +184,7 @@ void main(){
   vec3 F0=leafy?vec3(.045,.055,.035):vec3(.035);
   vec3 F=F0+(1.0-F0)*pow(1.0-max(dot(H,V),0.0),5.0);
   vec3 spec=D*G*F/max(4.0*ndl*nv,.001);
-  vec3 ambient=vec3(.075,.16,.145)*textureAO*clamp(vShade,.25,1.0);
+  vec3 ambient=vec3(.12,.25,.21)*textureAO*clamp(vShade,.25,1.0);
   vec3 sun=vec3(1.0,.68,.35)*(0.40+0.78*ndl);
   vec3 color=base*(ambient+sun+vec3(.13,.22,.20)*backlight)+spec*vec3(1.0,.72,.48)*ndl*.35;
   // Painterly edge glints retain a luminous canopy without metallic sheen.

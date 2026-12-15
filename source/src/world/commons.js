@@ -56,3 +56,5 @@ export function ticket(s, from, to) {
   if (s.campaign.ending === 'charter') return to === 0 || from === 0 ? 0 : 1;
   return s.seen.includes(to) ? 0 : standing(s).fare;
 }
+
+export const reward=s=>(s.works.includes(0)?19:16)+standing(s).extra;
