@@ -1,3 +1,4 @@
+import { courier } from './courier.js';
 // LW4 visual pass 3: differentiated citizen silhouettes, budget trim and reinforced glider ribs.
 // Unindexed triangles: position, normal, red, green, material, blue.
 const TAU = Math.PI * 2;
@@ -54,7 +55,7 @@ const palettes = [
   },
 ];
 
-function geometry(look, phase, gliding, task) {
+function geometry(look, phase, gliding, task, equipment) {
   const out = [],
     id = Math.abs(Math.trunc(look)) || 0;
   const p = palettes[id % palettes.length],
@@ -103,7 +104,7 @@ function geometry(look, phase, gliding, task) {
       }
   }
   function tube(a, b, ra, rb, color, material = 8, sides = 4) {
-    sides = Math.min(sides, 3);
+    sides = Math.min(sides, 5);
     const axis = norm(sub(b, a));
     let u = norm(cross(axis, [0, 0, 1]));
     if (Math.hypot(...u) < 0.1) u = norm(cross(axis, [1, 0, 0]));
@@ -143,24 +144,45 @@ function geometry(look, phase, gliding, task) {
       }
   }
 
+  // Closed silhouette for cloth and footwear. A hem follows the tailored
+  // panel rather than treating the chest and belt as separate round beads.
+  function tailor(profile,color,material=8,n=8) {
+    const at=(ring,i)=>{
+      const [h,w,d,x=0,z=0]=ring,a=i*TAU/n;
+      return [x+w*Math.cos(a),y(h),z+d*Math.sin(a)];
+    };
+    for(let j=1;j<profile.length;j++)for(let i=0;i<n;i++){
+      const a=at(profile[j-1],i),b=at(profile[j-1],i+1),c=at(profile[j],i),d=at(profile[j],i+1);
+      tri(a,c,d,color,material);tri(d,b,a,color,material);
+    }
+  }
+
   // Feet, articulated shins and trousers.
   for (const side of [-1, 1]) {
     const swing = walking ? gait * side * 0.19 : 0;
-    const ankle = [side * 0.105 * sx, y(0.16), -swing * 0.15];
-    const knee = [side * 0.115 * sx, y(0.49), swing * 0.28];
+    const ankle = [side * 0.105 * sx, y(0.16)+Math.abs(swing)*.18, -swing];
+    const knee = [side * 0.115 * sx, y(0.49), -swing * 0.7-.041];
     const hip = [side * 0.105 * sx, y(0.88), 0];
-    ellipsoid([side * 0.105 * sx, y(0.075), -0.055], [0.105 * sx, 0.075, 0.17], p.cloth, 8, 10, 5);
+    const off=ankle[0],z=ankle[2],raise=Math.abs(swing)*.18;
+    tailor([[.01+raise,.096,.167,off,z-.044],[.07+raise,.108,.175,off,z-.045],[.16+raise,.081,.088,off,z],[.23+raise,.081,.09,off,z]],[.24,.14,.12],8,6);
     tube(ankle, knee, 0.071 * sx, 0.094 * sx, p.cloth, 8, 7);
     tube(knee, hip, 0.092 * sx, 0.112 * sx, p.cloth, 8, 7);
     // Boot cuff and an inset seam make the lower silhouette legible at distance.
-    if (id % 3 === 0) ellipsoid([side * 0.105 * sx, y(0.21), 0], [0.077 * sx, 0.045, 0.078], p.trim, 8, 8, 4);
+    if (id % 3 === 0) ellipsoid([off, y(0.21)+raise, z], [0.077 * sx, 0.045, 0.078], p.trim, 8, 8, 4);
   }
   // Tunic, shoulder mantle, contrasting hem, belt and cross-body working strap.
-  ellipsoid([0, y(1.14), 0], [0.235 * sx, 0.34, 0.145], p.cloth, 8, 12, 8);
-  ellipsoid([0, y(0.91), 0], [0.258 * sx, coatLength * 0.34, 0.162], p.cloth, 8, 12, 5);
-  ellipsoid([0, y(0.82), 0], [0.255 * sx, 0.043, 0.164], p.trim, 8, 12, 4);
-  ellipsoid([0, y(0.97), -0.012], [0.261 * sx, 0.048, 0.169], p.metal, 9, 12, 4);
-  ellipsoid([0, y(0.97), -0.151], [0.052, 0.067, 0.025], p.trim, 9, 8, 5);
+  const hem=.965-coatLength*.55;
+  tailor([[hem,.27*sx,.164],[.96,.215*sx,.145],[1.2,.238*sx,.162],[1.346,.251*sx,.143],[1.439,.101,.082]],p.cloth);
+  tailor([[hem,.274*sx,.169],[hem+.05,.27*sx,.161]],p.trim);
+  tailor([[.925,.236*sx,.16],[1.005,.228*sx,.154]],[.25,.14,.13]);
+  tailor([[1.35,.274*sx,.156],[1.405,.218*sx,.128],[1.426,.15,.12]],p.trim);
+  ellipsoid([0,y(.97),-.152],[.052,.065,.022],p.metal,9);
+  tube([-.155*sx,y(1.385),-.101],[.163*sx,y(1.005),-.137],.029,.031,p.metal,9,4);
+  if(equipment?.charm){
+    tube([-.16,y(1.4),.12],[0,y(1.2),.18],.022,.018,p.trim,9);
+    tube([.16,y(1.4),.12],[0,y(1.2),.18],.022,.018,p.trim,9);
+    ellipsoid([0,y(1.2),.19],[.095,.135,.054],[.24,1,.8],11);
+  }
   // Neck and head, with brows, eyes, nose, ears and a swept hair cap.
   tube([0, y(1.4), 0], [0, y(1.53), 0], 0.071, 0.065, p.skin, 8, 8);
   ellipsoid([0, y(1.68), -0.008], [0.137 * sx, 0.173, 0.13], p.skin, 8, 12, 8);
@@ -179,8 +201,8 @@ function geometry(look, phase, gliding, task) {
   for (const side of [-1, 1]) {
     const swing = walking ? -gait * side * 0.23 : 0;
     const shoulder = [side * 0.235 * sx, y(1.36), 0],
-      elbow = [side * 0.315 * sx, y(1.07) + swing, 0.012],
-      wrist = [side * 0.33 * sx, y(0.87) + swing * 1.3, -0.01];
+      elbow = [side * 0.312 * sx, y(1.095) + Math.abs(swing)*.12, 0.012-swing*.54],
+      wrist = [side * 0.31 * sx, y(0.874) + Math.abs(swing)*.23, -0.056-swing];
     if(task!=null){
       elbow[1]+=.16+task*.16;
       elbow[2]-=.15;
@@ -258,7 +280,7 @@ function geometry(look, phase, gliding, task) {
     ellipsoid([0.18 * sx, y(1.0), -0.12], [0.075, 0.09, 0.055], p.metal, 9, 8, 4);
   }
 
-  if(id===42||task!==null){
+  if(task!==null){
     // Broad brim, band and officer's plume, visible in chase and on the line.
     const green=[.09,.34,.28],ochre=[.96,.56,.14];
     ellipsoid([0,y(1.81),0],[.38,.046,.34],green);
@@ -266,7 +288,7 @@ function geometry(look, phase, gliding, task) {
     tube([0,y(1.81),0],[0,y(1.90),0],.28,.245,ochre);
     tube([.12,y(1.85),.035],[.38,y(2.18),.03],.075,.01,ochre);
     ellipsoid([0,y(1.49),.02],[.26,.09,.21],ochre);
-    if(id===42)panel([[-.19,y(1.50),.19],[.04,y(1.50),.18],[-.32,y(1.06),.25],[-.19,y(1.13),.26]],ochre);
+
   }
   if (gliding) {
     // Two swept cloth membranes; ribs follow the leading edge and attach at the wrists.
@@ -304,6 +326,7 @@ function geometry(look, phase, gliding, task) {
 }
 
 /** Create a locally rooted, 1.9 m articulated citizen; gliding equips the player wing rig. */
-export function actor(look = 0, phase = 0, gliding = false, task=null) {
-  return geometry(look, phase, gliding, task);
+export function actor(look = 0, phase = 0, gliding = false, task=null, equipment=null) {
+  if(look===42 && task===null)return courier(phase,gliding,equipment);
+  return geometry(look, phase, gliding, task, equipment);
 }

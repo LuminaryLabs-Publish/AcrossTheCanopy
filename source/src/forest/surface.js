@@ -42,7 +42,7 @@ void main(){
     vec3 axis=normalize(vec3(eye.z-world.z,0.,world.x-eye.x));
     world+=(axis*(uv.x-.5)*2.0+vec3(0.,(.5-uv.y)*2.55,0.))*materialShade.y*originHeight.w;
   }
-  vWorld=world; vNormal=normalize(mix(normal,n,isTree)); vUv=uv;
+  vWorld=world; vNormal=matId==12.?normal:normalize(mix(normal,n,isTree)); vUv=uv;
   vMaterial=matId; vShade=materialShade.y; vTint=yawTint.y; vHeight=p.y;
   gl_Position=vp*vec4(world,1.0);
 }`;
@@ -57,9 +57,114 @@ uniform vec3 eye; uniform float time; uniform vec3 rider;
 out vec4 outColor;
 vec3 srgbToLinear(vec3 c){return mix(c/12.92,pow((c+.055)/1.055,vec3(2.4)),step(vec3(.04045),c));}
 vec3 linearToSrgb(vec3 c){c=max(c,vec3(0.0));return mix(c*12.92,1.055*pow(c,vec3(1.0/2.4))-.055,step(vec3(.0031308),c));}
-float fogAmount(vec3 p){float distanceFog=.78*smoothstep(20.0,245.0,length(p-eye))+.22*smoothstep(225.0,660.0,length(p-eye));float depthFog=1.0-smoothstep(-30.0,22.0,p.y);return clamp(max(distanceFog,depthFog*.68),0.0,.92);}
-void main(){
+float fogAmount(vec3 p){float distanceFog=.78*smoothstep(20.0,245.0,length(p-eye))+.22*smoothstep(225.0,660.0,length(p-eye));float depthFog=(1.0-smoothstep(-116.,40.,p.y))*smoothstep(6.,88.,length(p-eye));return clamp(max(distanceFog,depthFog*.68),0.0,.92);}
+uniform highp sampler2DShadow sunMap;
+uniform vec3 sunOrigin;
+uniform sampler2D fibres;
+float lightField(vec3 p){
+  vec3 rel=p-sunOrigin;
+  vec2 uv=(rel.xz+vec2(.68,-.38)*rel.y)/38.4+.5;
+  float fade=max(max(abs(uv.x-.5),abs(uv.y-.5)),abs(rel.y)/52.);
+  if(fade>.49)return 1.;
+  vec3 v=vec3(uv,.5-rel.y/52.-.00078);
+  vec2 d=vec2(.0011,.00049);
+  float a=texture(sunMap,v+vec3(d,0.))+texture(sunMap,v-vec3(d,0.))
+         +texture(sunMap,v+vec3(-d.y,d.x,0.))+texture(sunMap,v+vec3(d.y,-d.x,0.));
+  return mix(a*.25,1.,smoothstep(.405,.49,fade));
+}
+float canopy(vec3 p){
+  vec2 q=p.xz+vec2(.68,-.38)*p.y+vec2(.13,.08)*sin(time*.63);
+  vec4 grain=texture(fibres,q*.061);
+  return smoothstep(.31,.59,.55*grain.a+.30*grain.b+.15*grain.g);
+}
+vec3 lambert(vec3 n,float sun){
+  vec3 light=normalize(vec3(-.68,1.,.38));
+  vec3 ambient=mix(vec3(.35,.20,.13),vec3(.29,.42,.53),n.y*.5+.5);
+  return ambient+vec3(1.35,1.05,.66)*max(0.,dot(n,light))*sun;
+}
+void illuminate(){
   float id=vMaterial;
+  float sun=lightField(vWorld)*(.14+.86*canopy(vWorld));
+  if(id>=13.){
+    vec3 n=normalize(vNormal),view=normalize(eye-vWorld);
+    vec4 patina=texture(fibres,vWorld.xz*.23+vWorld.y*vec2(.014,.031));
+    float wet=1.-smoothstep(-112.,12.,vWorld.y);
+    vec3 milk=mix(vec3(.91,.66,.42),vec3(.54,.84,.77),wet);
+    vec3 skin;
+    if(id==13.){
+      float radius=length(vUv);
+      float phase=atan(vUv.y,vUv.x+.00001);
+      float radial=radius+.021*patina.b+.012*sin(phase*7.);
+      float blade=cos(phase*54.+sin(phase*9.)*1.7+patina.b);
+      float ridges=cos(24.*radial+patina.b*2.);
+      float gill=smoothstep(.018,.137,-vShade);
+      float seam=1.-smoothstep(.024,.154,abs(vShade+.019));
+      float dust=smoothstep(.72,.86,patina.g)*smoothstep(.35,.64,vShade);
+      vec3 plum=mix(vec3(.64,.29,.19),vec3(.43,.22,.43),wet);
+      skin=mix(plum,vec3(.78,.41,.36),.45*patina.a+.19*ridges+.14*patina.b);
+      skin*=.74+.29*patina.r+.24*patina.b;
+      skin=mix(skin,milk,dust*.7);
+      vec3 under=mix(vec3(.28,.14,.18),milk,.31+.17*blade+.10*patina.g);
+      skin=mix(skin,under,gill);
+      skin=mix(skin,milk,seam*.81);
+      float sheen=pow(max(0.,dot(n,normalize(view+vec3(-.53,.79,.3)))),24.);
+      skin*=sqrt(lambert(n,sun))+.17;
+      skin+=milk*(.14*sheen+.17*seam+.14*gill*radius);
+    }else{
+      vec4 fibrils=texture(fibres,vec2(dot(vWorld.xz,vec2(.73,.39)),vWorld.y*.057));
+      float veil=1.-smoothstep(.014,.061,abs(vUv.y-.69));
+      float grooves=sin(37.*vUv.x+.31*sin(vShade*4.)+patina.g);
+      skin=mix(vec3(.27,.14,.14),vec3(.91,.71,.52),.29+.32*fibrils.b+.18*fibrils.g+.079*grooves);
+      skin*=.48+.53*smoothstep(.0,.25,vUv.y)-.26*smoothstep(.81,1.,vUv.y);
+      skin=mix(skin,milk,veil*.58);
+      skin*=sqrt(lambert(n,sun))+.13;
+    }
+    outColor=vec4(mix(skin,vec3(.31,.46,.51),fogAmount(vWorld)),1.);
+    return;
+  }
+  if(id==12.){
+    // Local tangent axes in metres and cap radius. All ridges have the same
+    // spatial frequency from a bracket fungus to a full winch landing.
+    vec2 p=vNormal.xz;
+    float r=max(.01,length(p)), d=r/max(.01,vNormal.y);
+    vec2 radial=p/r;
+    float wet=1.-smoothstep(-82.,45.,vWorld.y);
+    vec2 uv=vWorld.xz;
+    vec3 grain=texture(barkMap,uv*.113).rgb;
+    vec2 veins=texture(barkNormal,uv*.055+grain.r*.018).rg-.5;
+    vec4 bloom=texture(fibres,uv*.126);
+    float age=r+.14*bloom.b+.067*sin(p.x*2.+p.y)+.18*sin(p.y+.55*p.x)+veins.r*.35;
+    float ring=.5+.5*sin(age*12.+sin(age*4.));
+    float stria=smoothstep(.78,.95,ring)*(1.-smoothstep(15.,49.,length(vWorld-eye)));
+    float rim=smoothstep(.66,1.,d);
+    vec3 albedo=vec3(vUv,vShade);
+    float deep=1.-smoothstep(-126.,15.,vWorld.y);
+    vec3 margin=mix(vec3(.99,.78,.43),vec3(.39,.92,.82),wet);
+    vec3 skin=mix(albedo*.74,albedo*1.05,ring*.58+grain.r*.6);
+    skin=mix(skin,margin,(.25*stria+.54*rim)*(.58+.42*rim));
+    vec3 normal=normalize(vec3(veins.r*1.15+radial.x*(stria*.19+rim*.55),1.,veins.y*1.15+radial.y*(stria*.19+rim*.55)));
+    float lit=max(0.,dot(normal,normalize(vec3(-.65,1.,.32))));
+    float gloss=pow(max(0.,dot(normal,normalize(normalize(eye-vWorld)+normalize(vec3(-.65,1.,.32))))),36.);
+    float shade=length((vWorld.xz-rider.xz-vec2(.034,-.027))*vec2(1.,1.65))+abs(vWorld.y-rider.y)*.22;
+    float glints=smoothstep(.73,.86,texture(leafMap,uv*.17).g+.4*veins.y);
+    float markings=1.-smoothstep(.02,.065,abs(r-2.7));
+    float landing=step(7.,vNormal.y)*step(54.,vWorld.z-p.y);
+    float compass=max(1.-smoothstep(.03,.07,abs(p.x)),1.-smoothstep(.03,.07,abs(p.y)));
+    markings=max(markings,compass*smoothstep(2.15,2.42,r)*(1.-smoothstep(3.,3.25,r)));
+    float lines=pow(max(0.,cos(age*36.+veins.x*3.)),8.);
+    skin*=.69+.32*bloom.r+.28*bloom.b+.09*lines;
+    skin=skin*(.60+.55*lit*sun)+.27*gloss*sun+margin*(glints*.66+rim*rim*.18);
+    skin+=margin*smoothstep(.78,.87,bloom.g)*(.1+.25*wet);
+    skin=mix(skin,margin,landing*markings*.8);
+    skin*=.42+.58*smoothstep(.06,.92,shade);
+    skin*=mix(vec3(1.),vec3(.66,.88,1.),deep);
+    outColor=vec4(mix(skin,vec3(.32,.5,.54),fogAmount(vWorld)),1.);
+    return;
+  }
+  if(id>10.5){
+    outColor=vec4(mix(vec3(vUv,vShade),vec3(.2,.41,.46),fogAmount(vWorld)),1.);
+    return;
+  }
   if(id==5.){
     vec4 a=texture(spray,vUv);
     if(a.a<.41)discard;
@@ -71,34 +176,31 @@ void main(){
     vec2 p=vWorld.xz-centre;
     float r=length(p);
     float t=clamp((vWorld.y-38.)/88.,0.,1.);
-    vec2 uv=vec2(p.x,p.y+.09*sin(.71*p.x+.39*p.y));
+    vec2 uv=p;
     vec2 board=uv*vec2(.235,2.35);
     board.x+=floor(board.y)*.43;
     vec2 edge=abs(fract(board)-.5);
     float joint=smoothstep(.465,.493,edge.y)+smoothstep(.491,.5,edge.x);
-    float grain=texture(barkMap,uv.yx*vec2(.07,.023)).r;
+    vec4 weather=texture(fibres,uv*vec2(.046,.48));
+    float knot=length((fract(board+vec2(.22,.04))-.5)*vec2(5.,1.));
+    float bend=exp(-knot*8.);
+    vec4 chips=texture(fibres,uv*vec2(.047,.77)+vec2(.0,bend*.15));
+    float fibresV=cos(uv.y*85.+chips.b*8.+weather.b*2.+bend*6.);
+    float grain=.16*chips.g+.12*weather.r+.075*fibresV+.17*weather.a;
+    grain*=1.-.62*bend;
     float variety=fract(sin(dot(floor(board),vec2(11.1,83.)))*581.2);
     vec3 wood=mix(vec3(.29,.132,.064),vec3(.45,.295,.144),t);
-    wood*=.6+.24*variety+grain*1.95;
+    wood*=.46+.26*variety+grain*1.29;
+    wood=mix(wood,vec3(.43,.34,.25),smoothstep(.57,.93,weather.b)*.28);
+    wood+=vec3(.12,.084,.041)*smoothstep(.43,.46,edge.y);
     wood*=1.-.55*clamp(joint,0.,1.);
     float ring=min(abs(r-5.),min(abs(r-5.30),abs(r-10.9)));
     float stripe=abs(min(abs(p.x),abs(p.y))-1.79);
     float line=1.-smoothstep(.026,.068,min(ring,stripe));
     wood=mix(wood,vec3(.81,.55,.19),line*.8);
-    // Project local crown centres along the sun vector. Broad shade breaks into small gaps.
-    float cover=max(1.-smoothstep(1.15,3.72,length(p-vec2(12.27,-9.93))),
-                    1.-smoothstep(.72,3.25,length(p-vec2(-4.53,10.94))));
-    cover=max(cover,1.-smoothstep(1.2,3.15,length(p-vec2(-8.,-10.))));
-    cover=max(cover,1.-smoothstep(2.3,6.7,length(p-vec2(-6.32,1.32))));
-    cover=max(cover,1.-smoothstep(1.68,5.8,length(p-vec2(13.16,1.43))));
-    cover=max(cover,1.-smoothstep(2.15,6.84,length(p-vec2(-4.97,-15.4))));
-    float upper=(1.-smoothstep(28.,54.,length(vWorld.xz+vec2(-.512,.378)*(150.-vWorld.y)-vec2(32.,-40.))));
-    vec2 leafUv=p*.096+vec2(.008,.012)*sin(time*.47);
-    float broken=smoothstep(.07,.155,texture(leafMap,leafUv).g);
-    float shadow=clamp(cover*(.93-.68*broken)+upper*(.63-.4*broken),0.,1.);
-    wood*=mix(vec3(1.07,1.01,.89),vec3(.23,.37,.45),shadow);
-    float dapple=.85+.09*sin(1.1*p.x+sin(p.y*2.3)+time*.17)+.07*cos(p.y*1.87+.5*sin(p.x*4.));
-    float shade=length((vWorld.xz-rider.xz-vec2(.14,-.08))*vec2(1.,1.45))+abs(vWorld.y-rider.y)*.18;
+    wood*=lambert(normalize(vec3(.06*(chips.g-.5),1.,.22*fibresV)),sun);
+    float dapple=.91;
+    float shade=length((vWorld.xz-rider.xz-vec2(.034,-.027))*vec2(1.,1.45))+abs(vWorld.y-rider.y)*.18;
     shade=min(shade,min(length(p-vec2(-3.,-3.)),length(p-vec2(3.,-3.))));
     shade=min(shade,min(length(p-vec2(-7.,2.)),length(p-vec2(7.,4.))));
     shade=min(shade,length(p-vec2(-2.65,-8.)));
@@ -109,37 +211,35 @@ void main(){
     shade=min(shade,length(p-vec2(10.3,-8.25)));
     vec2 nail=vec2((edge.x-.476)*3.5,edge.y-.30);
     wood=mix(wood,vec3(.094,.053,.023),1.-smoothstep(.018,.046,length(nail)));
-    wood*=dapple*(.3+.7*smoothstep(0.,.8,shade));
+    wood*=dapple*(.095+.905*smoothstep(.09,.60,shade));
     outColor=vec4(linearToSrgb(mix(wood,vec3(.34,.51,.49),fogAmount(vWorld))),1.);
     return;
   }
   if(id>6.5){
     vec3 displayColor=srgbToLinear(vec3(vUv,clamp(vShade,0.0,1.0)));
-    if(id>=7.5){
-      vec3 n=normalize(vNormal),l=normalize(vec3(-.42,.82,.31));
-      vec3 h=normalize(l+normalize(eye-vWorld));
-      float ndl=max(0.,dot(n,l)),shine=pow(max(0.,dot(n,h)),48.);
-      float metal=step(8.5,id);
-      if(dot(n,eye-vWorld)<0.)n=-n;
-      vec3 radiance=displayColor*(vec3(.51,.56,.58)+vec3(1.,.9,.64)*ndl)
-        +shine*mix(vec3(.05),displayColor*1.25,metal);
-      outColor=vec4(linearToSrgb(mix(radiance,vec3(.34,.51,.49),fogAmount(vWorld))),1.);
-      return;
+    vec3 n=normalize(vNormal),l=normalize(vec3(-.68,1.,.38)),view=normalize(eye-vWorld);
+    if(dot(n,view)<0.)n=-n;
+    vec2 coord=abs(n.y)>.72?vWorld.xz:vec2(abs(n.x)>abs(n.z)?vWorld.z:vWorld.x,vWorld.y);
+    if(id<7.5&&abs(n.y)<.72)coord=coord.yx;
+    vec4 tooth=texture(fibres,coord*vec2(.43,1.45));
+    float steel=step(8.5,id);
+    if(id<7.5){
+      float line=sin(coord.y*103.+tooth.b*7.);
+      displayColor*=.42+.50*tooth.r+.67*tooth.b+.14*line;
+      n=normalize(n+vec3(.08*line,.07*tooth.g,0.));
+    }else{
+      vec2 weave=sin(coord*195.);
+      float patina=smoothstep(.53,.79,tooth.b)*steel;
+      displayColor=mix(displayColor,vec3(.033,.14,.12),patina*.63);
+      displayColor*=.68+.29*tooth.r+.32*tooth.g+.085*weave.x*weave.y;
     }
-    vec3 n=normalize(vNormal), l=normalize(vec3(-.42,.82,.31));
-    if(dot(n,eye-vWorld)<0.)n=-n;
-    float d=max(dot(n,l),0.0);
-    vec3 lit=displayColor*(vec3(.24,.36,.36)+vec3(1.18,.91,.58)*d);
-    if(d>.70){
-      vec2 board=vec2(vWorld.x*.20,vWorld.z*1.12);
-      float seam=smoothstep(.0,.044,abs(fract(board.y)-.5));
-      float streak=sin(board.y*96.+2.*sin(board.x*4.))*0.025;
-      float shadow=.78+.12*sin(vWorld.x*.8+sin(vWorld.z))+.09*cos(vWorld.z*1.7+sin(vWorld.x));
-      lit*=shadow*(.46+.54*seam+streak+.11*fract(sin(floor(board.y+.5))*178.));
-    }
-    float fog=fogAmount(vWorld);
-    vec3 fogColor=vec3(.34,.51,.49);
-    outColor=vec4(linearToSrgb(mix(lit,fogColor,fog)),1.0);return;
+    float rim=pow(1.-max(0.,dot(n,view)),3.);
+    float shine=pow(max(0.,dot(n,normalize(l+view))),mix(25.,50.,steel));
+    vec3 radiance=displayColor*(lambert(n,sun)+vec3(.13,.088,.048))
+      +shine*mix(vec3(.055),displayColor*1.25,steel)*sun
+      +vec3(.94,.74,.44)*rim*(.042+.12*sun+.13*steel);
+    outColor=vec4(linearToSrgb(mix(radiance,vec3(.34,.51,.49),fogAmount(vWorld))),1.);
+    return;
   }
   bool leafy=(id>0.5&&id<1.5)||(id>3.5&&id<5.5);
   vec2 texUv=vUv;
@@ -147,7 +247,7 @@ void main(){
   vec4 texel=leafy?texture(leafMap,texUv):texture(barkMap,texUv);
   vec3 geometric=normalize(vNormal);
   if(id>4.5){
-    vec3 coarse=texel.rgb*(.30+.46*max(dot(geometric,normalize(vec3(-.42,.82,.31))),0.0));
+    vec3 coarse=texel.rgb*(.30+.46*max(dot(geometric,normalize(vec3(-.68,1.,.38))),0.0));
     float fog=fogAmount(vWorld);
     outColor=vec4(linearToSrgb(mix(coarse,vec3(.34,.51,.49),fog)),1.0);return;
   }
@@ -161,6 +261,11 @@ void main(){
   float vine=step(2.5,id)*step(id,3.5);
   // SRGB8_ALPHA8 sampling already decodes albedo to linear space.
   vec3 base=texel.rgb;
+  if(!leafy){
+    vec4 scales=texture(fibres,vWorld.xz*.09+vWorld.y*vec2(.016,-.03));
+    base*=.42+.75*scales.b+.29*scales.r;
+    base=mix(base,vec3(.082,.145,.045),smoothstep(.54,.78,scales.a)*.81);
+  }
   base=mix(base,base*vec3(.38,1.16,.64),moss*.72);
   base=mix(base,base*vec3(.55,1.02,.50),vine*.76);
   // Cool waxy lower leaves give way to ochre, drier shoots at the crown.
@@ -171,7 +276,7 @@ void main(){
     damp*smoothstep(.16,.92,geometric.y)*(.5+.5*sin(vWorld.x*2.+vWorld.z)));
   float tint=1.0+(vTint-.5)*.22;
   base*=tint*(.70+.30*clamp(vShade,0.0,1.0));
-  vec3 L=normalize(vec3(-.42,.82,.31));
+  vec3 L=normalize(vec3(-.68,1.,.38));
   float ndl=max(dot(detailN,L),0.0);
   float backlight=leafy?pow(max(dot(-geometric,L),0.0),2.0)*.25:0.0;
   vec3 V=normalize(eye-vWorld),H=normalize(L+V);
@@ -185,8 +290,8 @@ void main(){
   vec3 F=F0+(1.0-F0)*pow(1.0-max(dot(H,V),0.0),5.0);
   vec3 spec=D*G*F/max(4.0*ndl*nv,.001);
   vec3 ambient=vec3(.12,.25,.21)*textureAO*clamp(vShade,.25,1.0);
-  vec3 sun=vec3(1.0,.68,.35)*(0.40+0.78*ndl);
-  vec3 color=base*(ambient+sun+vec3(.13,.22,.20)*backlight)+spec*vec3(1.0,.72,.48)*ndl*.35;
+  vec3 direct=vec3(1.0,.68,.35)*(.30+sun*(.22+1.08*ndl));
+  vec3 color=base*(ambient+direct+vec3(.13,.22,.20)*backlight)+spec*vec3(1.0,.72,.48)*ndl*.35;
   // Painterly edge glints retain a luminous canopy without metallic sheen.
   float rim=pow(1.0-max(dot(normalize(eye-vWorld),geometric),0.0),3.0);
   color+=vec3(1.0,.57,.24)*rim*(leafy?.16:.055);
@@ -194,6 +299,25 @@ void main(){
   vec3 fogColor=vec3(.34,.51,.49);
   color=mix(color,fogColor,clamp(fog,0.0,.88));
   outColor=vec4(linearToSrgb(color),1.0);
+}
+void main(){
+ illuminate();
+ float depth=1.-smoothstep(-125.,42.,eye.y);
+ float dusk=.5+.5*sin(time*.075);
+ float rain=dusk*smoothstep(-5.,35.,eye.y)*(1.-smoothstep(50.,99.,eye.y));
+ float haze=smoothstep(6.,78.,distance(vWorld,eye));
+ vec3 cold=vec3(.058,.16,.23)+vec3(.029,.061,.062)*sin(vWorld.y*.18+time*.14);
+ if(vMaterial<10.5){
+   float shafts=.5+.5*sin(vWorld.x*.5+vWorld.y*.29+sin(vWorld.z*.66)+time*.19);
+   outColor.rgb*=mix(vec3(1.04,1.,.95),vec3(.54,.76,.94),depth);
+   outColor.rgb*=1.-.14*rain;
+   outColor.rgb+=vec3(.067,.052,.028)*shafts*shafts*(1.-depth);
+ }
+ float mist=1.-exp(-.013*max(0.,distance(eye,vWorld)-5.));
+ vec3 pearl=mix(vec3(.60,.73,.72),vec3(1.,.87,.56),smoothstep(70.,180.,eye.y));
+ outColor.rgb=mix(outColor.rgb,pearl,mist*.59*(1.-depth));
+ outColor.rgb=mix(outColor.rgb,cold,haze*depth*.88);
+ outColor.rgb=mix(outColor.rgb,vec3(.45,.6,.64),rain*haze*.52);
 }`;
 
 function hash(x, y, seed = 0) {
@@ -311,6 +435,19 @@ export function makeTextureData(kind, size = 1024) {
   return { data, normal };
 }
 
+// Four independent periodic noise scales for weathering, cloth and projected foliage.
+function fibreData(size){
+  const data=new Uint8Array(size*size*4);
+  for(const [channel,n] of [211,92,29,7].entries()){
+    const mix=(a,b,t)=>a+(b-a)*t*t*(3-2*t);
+    for(let y=0;y<size;y++)for(let x=0;x<size;x++){
+      const u=x*n/size,v=y*n/size,i=Math.floor(u),j=Math.floor(v);
+      const a=hash(i,j,n),b=hash((i+1)%n,j,n),c=hash(i,(j+1)%n,n),d=hash((i+1)%n,(j+1)%n,n);
+      data[(x+y*size)*4+channel]=255*mix(mix(a,b,u-i),mix(c,d,u-i),v-j);
+    }
+  }
+  return data;
+}
 function upload(gl, bytes, size, srgb = false) {
   const texture = gl.createTexture();
   gl.bindTexture(gl.TEXTURE_2D, texture);
@@ -347,19 +484,20 @@ export function setupSurface(gl, program, { textureSize = 1024 } = {}) {
     upload(gl, bark.normal, size),
     upload(gl, leaf.data, size, true),
     upload(gl, leaf.normal, size),
+    upload(gl, fibreData(512),512),
   ];
-  const samplers = ['barkMap', 'barkNormal', 'leafMap', 'leafNormal'].map((n) => uniform(gl, program, n));
+  const samplers = ['barkMap', 'barkNormal', 'leafMap', 'leafNormal','fibres'].map((n) => uniform(gl, program, n));
   const locations = {
     vp: uniform(gl, program, 'vp'),
     eye: uniform(gl, program, 'eye'),
     time: uniform(gl, program, 'time'),
   };
   samplers.forEach((location, index) => {
-    if (location !== null) gl.uniform1i(location, index);
+    if (location !== null) gl.uniform1i(location, index===4?8:index);
   });
   const bind = () => {
     for (let i = 0; i < textures.length; i++) {
-      gl.activeTexture(gl.TEXTURE0 + i);
+      gl.activeTexture(gl.TEXTURE0 + (i===4?8:i));
       gl.bindTexture(gl.TEXTURE_2D, textures[i]);
     }
   };

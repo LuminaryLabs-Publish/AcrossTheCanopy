@@ -1,3 +1,4 @@
+import lantern from './lantern.json' with {type:'json'};
 const names = ['Stonewake', 'Reedbank', 'Brassmarket', 'Ventworks', 'Crown Hall'];
 const palettes = [
   [
@@ -114,19 +115,98 @@ export function village(site) {
       q(...pts, c, m);
     }
   }
-  function roof(x, z, w, d, e, h, c) {
-    let a = V(x, e, z),
-      b = V(x + w, e, z),
-      cc = V(x + w, e, z + d),
-      dd = V(x, e, z + d),
-      r = V(x + w / 2, h, z),
-      rr = V(x + w / 2, h, z + d);
-    q(a, r, rr, dd, c, M.wood);
-    q(r, b, cc, rr, c, M.wood);
-    t(a, b, r, trim);
-    t(dd, rr, cc, trim);
+  const dyes=[[.73,.196,.074],[.19,.49,.24],[.86,.41,.086],[.068,.46,.49],[.30,.26,.61]];
+  const dye=dyes[s.id], ivory=[.99,.84,.56], bronze=[.78,.49,.20];
+  function lamp(x,y,z,scale=1){
+    const points=lantern.points.map(([u,v,w])=>V(x+u*scale,y+v*scale,z+w*scale));
+    for(const [i,j,k,m] of lantern.faces)
+      t(points[i],points[j],points[k],[[.13,.17,.18],bronze,glow][m],m===2?M.color:M.metal);
+  }
+  // Courses overlap like split cedar shakes. Each guild has its own camber,
+  // painted fascia, and windward ridge. Raised eave corners shed the rain.
+  function roof(x,z,w,d,e,h,c){
+    const ridge=x+w/2;
+    const pitch=[1.18,1.46,.87,.69,1.9][s.id];
+    const peak=e+(h-e)*pitch;
+    for(const side of [-1,1]){
+      const at=(u,v,lift=0)=>V(ridge+side*w*u*.5,
+        peak-(peak-e)*u-.19*Math.sin(u*Math.PI)+lift+.19*u*Math.pow(Math.abs(v*2-1),4),z+d*v);
+      for(let j=0;j<4;j++){
+        const a=j/4,b=(j+1)/4;
+        const tone=j===3?dye:j%2?c:c.map(v=>v*1.28);
+        for(let k=0;k<4;k++){
+          const l=k/4,r=(k+1)/4;
+          q(at(a,l),at(a,r),at(b,r,.055),at(b,l,.055),tone,M.wood);
+          q(at(b,l,.055),at(b,r,.055),at(b,r,-.048),at(b,l,-.048),j===3?bronze:trim,M.wood);
+        }
+        beam(at(a,1,.04),at(b,1,.086),.078,trim,M.wood,4);
+        t(at(a,1),at(b,1),V(ridge,e,z+d),j%2?wood:trim,M.wood);
+        t(at(a,0),at(b,0),V(ridge,e,z),wood,M.wood);
+      }
+    }
+    beam(V(ridge,peak,z-.12),V(ridge,peak,z+d+.16),.083,bronze,M.metal,5);
+    cyl(ridge,peak,z+d,.083,.34,bronze,M.metal,5,.018);
+  }
+  function guild(x,z,w,d,h){
+    const u=x+w*.5,back=z+.57,front=z+d+.17;
+    const peak=h+1.1*[1.18,1.46,.87,.69,1.9][s.id];
+    const cross=(r,y,c)=>beam(V(u-r,y,front),V(u+r,y,front),.052,c,M.wood,4);
+    cross(w*.49,h-.23,trim);
+    for(const side of [-1,1]){
+      beam(V(u+side*w*.45,h-.89,front),V(u+side*w*.21,h-.22,front),.047,trim,M.wood,4);
+      const edge=u+side*w*.47;
+      for(let j=0;j<3;j++)cyl(edge,h-.96+.079*j,front,.115,.042,ivory,M.wood,5);
+    }
+    // Split flint derricks, a hanging crop rack, windlass, condenser or lens.
+    if(s.id===0){
+      const sign=Math.sign(u), mast=u+sign*.67;
+      const top=peak+(Math.abs(u)>6?2.42:.74);
+      beam(V(mast,h,back),V(mast,top,back),.134,wood);
+      beam(V(mast,top-.32,back),V(mast,top-.27,front+.7),.093,trim);
+      beam(V(mast,top-.88,back),V(mast,top-.26,front+.49),.061,trim);
+      lamp(mast,top-1.12,front+.64,.85);
+      for(let k=0;k<3;k++)cyl(mast,top-.56+.106*k,back,.173,.066,ivory,M.wood,6);
+      q(V(mast,top-.16,back),V(mast+sign*1.06,top+.08,back+.28),
+        V(mast+sign*1.04,top-.54,back+.3),V(mast,top-.91,back),dye);
+    }else if(s.id===1){
+      cross(.99,h+.11,bronze);
+      for(let i=-3;i<=3;i++){
+        const a=u+i*.253,b=2.12+.24*Math.sin(i*6.6);
+        beam(V(a,h+.1,front),V(a,b,front),.015,ivory,M.wood,3);
+        for(let j=0;j<3;j++)cyl(a,b+.14*j,front,.041,.18,j%2?dye:glow,M.color,5,.115);
+      }
+      for(let j=0;j<15;j++){
+        const a=j*2.4;
+        t(V(u,peak-.44,back),V(u+.97*Math.cos(a),peak+.97+.55*Math.sin(j*4),back+.7*Math.sin(a)),
+          V(u+.36*Math.cos(a+.89),peak+.17,back+.26*Math.sin(a+.89)),j%2?[.43,.69,.22]:dye);
+      }
+    }else if(s.id===2){
+      const hub=V(u,peak+.46,front);
+      const pt=(j,r)=>V(u+r*Math.cos(j*Math.PI/8),peak+.46+r*Math.sin(j*Math.PI/8),front);
+      beam(V(u,h-.36,front),hub,.125,wood);
+      for(let j=0;j<16;j++){
+        beam(pt(j,.95),pt(j+1,.95),.074,bronze,M.metal,4);
+        if(j%2===0)beam(hub,pt(j,.95),.052,trim,M.wood,4);
+        else q(pt(j,.33),pt(j,1.16),pt(j+.81,1.16),pt(j+.44,.33),dye);
+      }
+    }else if(s.id===3){
+      const high=peak+(Math.abs(x)>5?1.1:2.55);
+      cyl(u,h,back,.49,high-h,metal,M.metal,10,.34);
+      for(let j=0;j<4;j++)cyl(u,high-j*.29,back,.46,.094,j%2?bronze:dye,M.metal,10);
+      cyl(u,high,back,.36,.43,metal,M.metal,10,.58);
+      cyl(u,high+.44,back,.61,.18,glow,M.color,10,.17);
+    }else{
+      cyl(u,peak-.46,back,.36,1.7,trim,M.metal,8,.16);
+      cyl(u,peak+.72,back,.39,.76,dye,M.color,8,.02);
+      const lens=j=>V(u+.48*Math.sin(j*Math.PI/8),h+.36+.48*Math.cos(j*Math.PI/8),front+.08);
+      for(let j=0;j<16;j++){
+        beam(lens(j),lens(j+1),.058,bronze,M.metal,4);
+        t(lens(j),lens(j+1),V(u,h+.36,front+.24),j%4?glow:ivory,M.metal);
+      }
+    }
   }
   function house(x, z, w, d, h, variant = 0) {
+    guild(x,z,w,d,h);
     box(x, 0, z, w, 0.42, d, trim);
     box(
       x + 0.16,
@@ -145,10 +225,6 @@ export function village(site) {
       box(x + w * dx, h * 0.54, z + d - 0.17, 0.15 * w, 0.47, 0.2, glow, M.color);
       box(x + w * dx - 0.03, h * 0.54 - 0.06, z + d - 0.19, 0.15 * w + 0.06, 0.08, 0.24, trim);
       box(x + w * (dx + 0.07), h * 0.54, z + d + 0.03, 0.045, 0.47, 0.03, wood);
-    }
-    for (const side of [0, 1]) {
-      const edge = x + side * w;
-      beam(V(edge, h, z + d + 0.09), V(x + w * 0.5, h + 1.1, z + d + 0.09), 0.09, trim);
     }
     box(x + 0.12, h - 0.12, z + d - 0.19, w - 0.24, 0.16, 0.29, trim);
     roof(x - 0.22, z - 0.18, w + 0.44, d + 0.36, h, h + 1.1, wood);
@@ -383,8 +459,7 @@ export function village(site) {
     let x = Math.cos(a) * 13.2,
       z = Math.sin(a) * 13.2;
     cyl(x, 0, z, 0.13, 2.2, wood);
-    box(x - 0.28, 2.2, z - 0.28, 0.56, 0.36, 0.56, glow, M.color);
-    box(x - 0.34, 2.55, z - 0.34, 0.68, 0.1, 0.68, metal, M.metal);
+    lamp(x,2.15,z,.91);
   }
   // Lashed ring beam and compression struts land on the actual load-bearing tips.
   for(let k=0;k<36;k++){
@@ -393,6 +468,39 @@ export function village(site) {
     t(ring(k,16,-.64),ring(k+1,16,-.64),V(0,-.64,0),trim,M.wood);
     beam(ring(k,16,-.19),ring(k+1,16,-.19),.092,glow,M.color,4);
     if(k%3===0)beam(ring(k,16,-.63),V(0,-.73,0),.24,wood,M.wood,5);
+  }
+  // The circular quay is carried on an octagonal sling. Root tendons braid
+  // into the keel, and fabric windbreaks shelter the underside of the piers.
+  const ring=(i,r,h)=>V(Math.cos(i*Math.PI/4)*r,h,Math.sin(i*Math.PI/4)*r);
+  for(let i=0;i<8;i++){
+    const base=ring(i+.5,8.9,-5.2);
+    beam(base,ring(i+1.5,8.9,-5.2),.36,wood,M.wood,6);
+    beam(ring(i+.5,14.6,-.42),base,.48,wood,M.wood,6);
+    beam(ring(i+1.5,14.6,-.42),base,.32,trim,M.wood,5);
+    for(const side of [-1,1]){
+      const tendon=j=>ring(i+.5+side*.055*Math.cos(j*2),14.6-j*2.25,
+        -.78-5.6*Math.sin(j*.5)+side*.45*Math.sin(j*2));
+      for(let j=0;j<6;j++)beam(tendon(j),tendon(j+1),.56+.15*Math.sin(j),side<0?wood:stone,M.wood,6);
+    }
+    for(let j=0;j<4;j++){
+      const point=(u,d)=>ring(i+.18+.16*u,15.93-d*.71,-.4-d*(1.48+1.37*Math.sin(u*.78)));
+      q(point(j,0),point(j+1,0),point(j+1,1),point(j,1),j%3?dye:ivory);
+      const vine=n=>ring(i+.12+j*.23+.018*Math.sin(n+i),15.99+.23*Math.sin(n*.87+j),-.22-n*(.69+.39*Math.cos(i+j*7)));
+      for(let n=0;n<6;n++){
+        const a=vine(n),b=vine(n+1);
+        for(const side of [-1,1]){
+          const tip=[a[0]+side*.76*Math.sin(i+n),a[1]-.78,a[2]+side*.81*Math.cos(i+n)];
+          const mid=[a[0]+side*.46*Math.sin(i+n)-.19,a[1]-.19,a[2]+side*.43*Math.cos(i+n)+.23];
+          t(a,b,mid,[.16,.34,.19]);t(mid,b,tip,[.29,.48,.17]);
+        }
+      }
+    }
+  }
+  for(const side of [-1,1]){
+    const anchor=V(side*8.8,-7.62,9.7);
+    beam(anchor,V(side*8,-.41,11),.72,wood,M.wood,7);
+    beam(anchor,V(side*3.4,-5.2,8.22),.53,wood,M.wood,7);
+    for(let k=0;k<3;k++)cyl(side*8.8,-7.87+k*.21,9.7,.81,.12,trim,M.wood,7);
   }
   const limbs=makeSkeleton([s],3).wood.filter(v=>v.id.startsWith('deck-buttress'));
   for(const limb of limbs){

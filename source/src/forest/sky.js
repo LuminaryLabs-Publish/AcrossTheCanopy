@@ -7,7 +7,7 @@ void main(){
 export const sky = `#version 300 es
 precision highp float;
 in vec2 p;
-uniform mat3 basis; uniform sampler2D grove;
+uniform float elevation;uniform mat3 basis; uniform sampler2D grove;
 out vec4 color;
 void main(){
  vec3 ray=normalize(basis*vec3(p,1.));
@@ -20,7 +20,7 @@ void main(){
  vec2 uv=vec2(.5+atan(ray.x,-ray.z)/6.283185,.5-.63662*y/max(.01,length(ray.xz)));
  vec4 groveColor=texture(grove,uv);
  air=mix(air,mix(groveColor.rgb,mist,.23+.33*smoothstep(.05,.35,abs(uv.y-.5))),groveColor.a*(1.-smoothstep(.28,.50,abs(uv.y-.5))));
- color=vec4(air,1.);
+ color=vec4(mix(vec3(.022,.093,.15)+.042*y,air,smoothstep(-110.,30.,elevation)),1.);
 }`;
 
 // Bake four silhouettes from the same seeded branch and foliage geometry.

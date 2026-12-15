@@ -112,7 +112,7 @@ async function start(){
  if(!params.has('story')&&!params.has('capture')){
    const notice=document.createElement('p')
    notice.className='boot-error'
-   notice.innerHTML='The Common Lift needs WebGL2. The Upward Signal is a separate adventure with its own save. <a href="./">Retry expedition</a> · <a href="?story=signal&renderer=wasm">Start Signal</a>'
+   notice.innerHTML='The Common Lift needs WebGL2. <a href="./">Retry expedition</a>'
    document.querySelector('#app').replaceChildren(notice)
    return
  }

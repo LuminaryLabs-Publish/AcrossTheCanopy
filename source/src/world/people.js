@@ -1,3 +1,4 @@
+import { crewIndex } from "./commons.js";
 const SETTLEMENTS = [
   {
     name: 'Stonewake',
@@ -471,6 +472,7 @@ export function resident(site, index, seed = 73) {
     settlement: settlement.name,
     settlementCraft: settlement.craft,
     socialClass,
+    holdsShare: settlement.classes.indexOf(socialClass) < 2,
     access: settlement.access[hash(`${key}:access`) % settlement.access.length],
     housing: settlement.housing[hash(`${key}:housing`) % settlement.housing.length],
     charter: settlement.charter,
@@ -495,4 +497,13 @@ export function talk(person, metCount) {
   if (metCount === 3) return `${person.name}: ${person.charter}`;
   const line = ROLE_LINES[(person.voice ?? 0) % ROLE_LINES.length][metCount % ROLE_LINES[0].length];
   return `${person.name}: Good to see you again. ${line}`;
+}
+
+// Same rota as the physical workers on the deck. Campaign witnesses stay
+// reachable even when day workers rotate to a different post.
+export function shiftRole(site, index, day) {
+  const posts = ['Line watch', 'Workshop', 'Stores', 'Yard', 'Dispatch', 'Market'];
+  for (let n = 0; n < posts.length; n++)
+    if (crewIndex(site, n, day) === index) return posts[n];
+  return '';
 }

@@ -1,3 +1,4 @@
+import {footing} from './survey.js';
 import { service, repairWalk } from './sites.js';
 const GRAVITY = 18;
 const WALK_SPEED = 4.2;
@@ -78,6 +79,8 @@ function supportAt(x, z, sites, bridges, feet) {
       kind = 'bridge';
     }
   }
+  const stop=footing(x,z,feet);
+  if(stop!==null&&stop>height)return {y:stop,kind:'survey'};
   return kind ? { y: height, kind } : null;
 }
 
@@ -225,7 +228,7 @@ export function fly(p, controls = {}, dt = 1 / 60, sites = [], bridges = [], boo
   }
 
   const lowest = Math.min(...sites.map(siteHeight));
-  if (p.y < lowest - FALL_MARGIN || !Number.isFinite(p.y + p.x + p.z)) {
+  if (p.y < (p.x<-25?-132:lowest) - FALL_MARGIN || !Number.isFinite(p.y + p.x + p.z)) {
     const safeIndex = clamp(Number.isInteger(p.respawn) ? p.respawn : 0, 0, sites.length - 1);
     Object.assign(p, spawn(sites[safeIndex]));
     p.respawn = safeIndex;

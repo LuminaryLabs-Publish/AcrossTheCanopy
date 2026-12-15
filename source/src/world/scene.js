@@ -1,3 +1,4 @@
+import {prepareGrowth,life} from './succession.js';
 import meshes from './market-mesh.js';
 import { crewIndex } from './commons.js';
 import { sites, bridges, spots, service, atCounter } from './sites.js';
@@ -88,38 +89,31 @@ export function paths() {
       a.y + Math.max(0, Math.min(1, (t - 15) / 34)) * (b.y - a.y) + h,
       a.z + dz * t + dx * w,
     ];
-    // Reveal the thickness of both rails even when sighting along the bridge.
-    for (const w of [-width / 2, width / 2]) {
-      const timber = [0.39, 0.21, 8, 0.105],
-        cap = [0.94, 0.7, 8, 0.24];
-      for (let k = 0; k <= 10; k++) {
-        const l = 15 + 3.4 * k;
-        face(
-          point(l, w - 0.12, -0.22),
-          point(l, w + 0.12, -0.22),
-          point(l, w + 0.12, 1.25),
-          point(l, w - 0.12, 1.25),
-          timber,
-        );
-        face(
-          point(l, w - 0.16, 1.11),
-          point(l, w + 0.16, 1.11),
-          point(l, w + 0.16, 1.28),
-          point(l, w - 0.16, 1.28),
-          cap,
-        );
+    // Round lashing posts and hanging hemp follow the actual ramp gradient.
+    const rope=[.76,.55,7,.32],iron=[.29,.34,9,.31],gold=[.94,.61,9,.19];
+    const peg=(l,w,h,y,r,m)=>{
+      const edge=(k,v)=>point(l+r*Math.sin(k*Math.PI/3),w+r*Math.cos(k*Math.PI/3),v);
+      for(let j=0;j<6;j++)face(edge(j,h),edge(j+1,h),edge(j+1,y),edge(j,y),m);
+    };
+    for (const w of [-width / 2, width / 2]){
+      for(let j=0;j<=10;j++){
+        const a=15+j*3.4;
+        peg(a,w,-.3,1.22,.114,[.36,.195,7,.088]);
+        peg(a,w,1.22,1.32,.133,gold);
+        peg(a,w,-.2,.15,.14,iron);
+        for(let i=0;i<3;i++)peg(a,w,.88+i*.088,.94+i*.088,.137,rope);
+        if(j===10)break;
+        for(const h of [.55,1.1]){
+          const at=(n,k)=>point(a+n*.85,w+.044*Math.cos(k*Math.PI*.5),
+            h-.24*Math.sin(n*Math.PI*.25)+.055*Math.sin(k*Math.PI*.5));
+          for(let i=0;i<4;i++)for(let k=0;k<4;k++)
+            face(at(i,k),at(i+1,k),at(i+1,k+1),at(i,k+1),k%2?rope:[.54,.32,7,.15]);
+        }
       }
-      face(
-        point(15, w - 0.09, 1.04),
-        point(15, w + 0.09, 1.04),
-        point(49, w + 0.09, 1.04),
-        point(49, w - 0.09, 1.04),
-        cap,
-      );
     }
     for (let i = 0; i < 50; i++) {
       const l = 15 + 0.68 * i,
-        r = l + 0.68,
+        r = l + 0.668,
         w = width / 2;
       face(point(l, -w, 0), point(l, w, 0), point(r, w, 0), point(r, -w, 0), [
         0.67 + (i % 3) * 0.035,
@@ -137,7 +131,7 @@ export function paths() {
             point(l, side, 1.12),
             [0.49, 0.28, 7, 0.15],
           );
-        for (const h of [0.96, -0.14])
+        for (const h of [-0.14])
           face(
             point(l, side, h),
             point(r, side, h),
@@ -155,6 +149,7 @@ export function buildScene(canvas) {
     ['trunk', giant(sites)],
     ['paths', paths()],
   ]);
+  const cells=prepareGrowth(staticMeshes,move,combine);
   const skeleton = makeSkeleton(sites, 3);
   const tree = combine([new Float32Array(meshes.fork), new Float32Array(meshes.leaves)]);
   for (const s of sites) {
@@ -190,6 +185,11 @@ export function buildScene(canvas) {
     for (const [x,z,scale] of [[-10.1,4.15,1.68],[10.5,3.75,1.36],[-9.1,-12.1,1.91]]){
       grove.push(move(tree,s.x+x,s.y-.07,s.z+z,1.21*s.id+x,scale*(.97+.03*s.id)));
     }
+    // Hanging crowns are anchored in the underside of the next platform.
+    for(const side of [-1,1]){
+      const tx=s.x+side*8.8;
+      grove.push(move(tree,tx,s.y-7.62,s.z+9.7,side*1.49,.91));
+    }
     staticMeshes.set('grove' + s.id, combine(grove));
     staticMeshes.set(
       'ripe' + s.id,
@@ -204,7 +204,7 @@ export function buildScene(canvas) {
     staticMeshes.set('work'+s.id,civic[s.id]());
     staticMeshes.set('annex' + s.id, model('stall', -8.9, 9, -3.95));
   }
-  const exclude = (x, z) => x > -35 && x < 99 && z > -106 && z < 90;
+  const exclude = (x, z) => x > -70 && x < 99 && z > -106 && z < 90;
   const renderer = createLivingForest(canvas, null, { staticMeshes, exclude });
   if (!renderer) throw Error('WebGL2 unavailable');
   let frame = 0,
@@ -212,10 +212,12 @@ export function buildScene(canvas) {
     locals = [];
   const draw = (state, camera, elapsed, first) => {
     let p = state.p,
-      near = sites.filter((s) => Math.hypot(s.x - p.x, s.z - p.z) < 86);
-    const visible = ['trunk', 'paths', ...near.map((s) => s.id)];
+      near = sites.filter((s) => Math.hypot(s.x - p.x, s.z - p.z,s.y-p.y) < 86);
+    const visible = near.map((s) => s.id);
+    if(p.y>-63)visible.push('paths');
+    if(p.y>-95)visible.push('trunk');
     for (const s of near) {
-      if (Math.hypot(p.x - s.x, p.z - s.z) < 55) visible.push('grove' + s.id);
+      if (Math.hypot(p.x - s.x, p.z - s.z) < 77) visible.push('grove' + s.id);
       if (state.works.includes(s.id)) visible.push('ripe' + s.id,'work'+s.id);
       if (state.orders?.[s.id]?.total >= 3) visible.push('annex' + s.id);
     }
@@ -223,7 +225,7 @@ export function buildScene(canvas) {
     const town=district[0];
     const tool=(id,...args)=>move(new Float32Array(meshes[id]),...args);
     const key = district.map((s) => s.id).join(',') + '-' + state.day;
-    let dynamic = [['thermal', trail(p, elapsed)]];
+    let dynamic = [['life',life(state,elapsed,visible,cells)],['thermal', trail(p, elapsed)]];
     if (key !== previous || frame === 0) {
       previous = key;
       locals = combine(
@@ -255,6 +257,12 @@ export function buildScene(canvas) {
           a.marketX+1.4,y,a.marketZ+1.37,-2.35),
         tool('case',a.marketX+1.68,y+.87+.33*u,a.marketZ+1.65,.75,.76),
       ];
+      const mill=state.society.mills[town.id];
+      for(let j=0;j<Math.ceil(mill.bins/2);j++)goods.push(tool('case',town.x-6.6+(j%3)*.69,y+.5*Math.floor(j/3),town.z-11,.12,.83));
+      if(mill.sent&&town.id<4){
+        const dest=sites[town.id+1],t=(elapsed*.06)%1;
+        goods.push(tool('case',town.x+t*(dest.x-town.x)+3,y+4+22*t,town.z+t*(dest.z-town.z)+3,0,1.4));
+      }
       if(state.orders[town.id].day===state.day || state.runs>0)
         goods.push(tool('case',a.marketX+2.33,y,a.marketZ+.54,.72));
       if(state.works.includes(1)&&town.id===1)goods.push(tool('case',town.x+4.5,y+.55,town.z+9.5+u));
@@ -270,7 +278,7 @@ export function buildScene(canvas) {
     if(!first&&state.job&&state.job.mode!=='line'&&(state.job.mode==='sling'||state.pack.items[state.job.item].count))
       dynamic.push(['sling',tool('case',p.x+Math.sin(state.facing)*.31,p.y+.92,p.z+Math.cos(state.facing)*.31,state.facing,state.job.mode==='sling'?1:.65)]);
     if (!first)
-      dynamic.push(['player', move(actor(42, state.phase, p.gliding), p.x, p.y, p.z, state.facing)]);
+      dynamic.push(['player', move(actor(42, state.phase, p.gliding,null,state.pack.equipment), p.x, p.y, p.z, state.facing)]);
     renderer.beginFrame({ frame: ++frame });
     renderer.executePass({
       packet: { visible, dynamic, camera, elapsed, revision: frame, player: [p.x, p.y, p.z] },

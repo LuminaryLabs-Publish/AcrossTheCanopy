@@ -1,9 +1,12 @@
+import {growthPhase,phases} from './regrowth.js';
+import {landing,strata,band} from './survey.js';
 import {stamp,sketch} from './insignia.js';
 import { offer, exchangeIssue,cargoOffer } from './exchange.js';
 import { crewIndex, projects,reward, standing, ticket } from './commons.js';
 import { sites, nearest, onDeck, spots,service,atCounter } from './sites.js';
 import { items, stock, skills, recipes, capacity, carriedWeight } from './pack.js';
-import { resident } from './people.js';
+import { resident, shiftRole } from './people.js';
+import { millReport } from './society.js';
 import { quests, available } from './campaign.js';
 const escape = (t) =>
   String(t)
@@ -100,9 +103,9 @@ export function display(host, game, save,options,audio,stop,view,restart) {
       : '';
     el('header').innerHTML =
       stamp('compass')+'<div><small>THE COMMON LIFT　 /　 ' +
-      (land ? 'DECK ' + chapter[i] : 'IN TRANSIT') +
+      (land ? 'DECK ' + chapter[i] : landing(s.p)?'SURVEY STOP · '+s.p.y+' m':'IN TRANSIT') +
       '</small><h2>' +
-      escape(land ? t.name : 'Above the forest') +
+      escape(land ? t.name : landing(s.p)?.name||'In transit') +
       '</h2></div>' +
       btn('Resume', 'close');
     el('nav').innerHTML = Object.entries(tabs)
@@ -126,14 +129,20 @@ export function display(host, game, save,options,audio,stop,view,restart) {
     const midair =
       message('Land on a deck for access to its workshops, residents and cable line.') +
       btn('Recover to last safe deck', 'rescue');
+    const surveyStop=landing(s.p);
+    const survey=heading('Survey line · '+s.records.length+' / 9')+
+      message('Ride from Stonewake for free. Cross the lamp walk at each stop and read the brass bell to restore its light.')+
+      (surveyStop?btn('Return to Stonewake','survey 9','primary'):'')+
+      strata.map(b=>row(b.name,b.y+' m · '+b.ruin+' · '+phases[growthPhase(s.day,b.id)]+(s.records.includes(b.id)?' · Lit':''),surveyStop===b?'Here':btn('Go','survey '+b.id))).join('');
     let h = '';
     if (tab === 'town') {
       const project = projects[i];
-      const trade = offer(s, i);
+      const trade = offer(s, i), mill = millReport(s, i);
       const keeper = resident(i, crewIndex(i, 5, s.day));
       h = land
         ? message(t.detail) + (atCounter(s.p,t)?heading('At the counter · '+keeper.name):'')+
           goal +
+          row(mill.name, 'Shift ' + s.day + ' · ' + mill.status + (mill.waiting ? ' · Wages overdue' : ''), btn('Supply line','page industry')) +
           row(
             keeper.name + ' · Market',
             trade.cost +
@@ -177,9 +186,11 @@ export function display(host, game, save,options,audio,stop,view,restart) {
             (job&&job.from===i?(job.mode?btn('Unload','unload'):btn('Strap +4','sling')+btn('Send · 3 coins','line')):''))+
           row('Bunkhouse', 'Rest until the next shift', btn('Rest', 'rest'))
         : midair;
+    } else if (tab === 'survey') {
+      h=survey;
     } else if (tab === 'map') {
       h =
-        sketch(s,sites)+message('Walk the plank bridges, glide down, or ride the cable. Check the fare before boarding.') +
+        (surveyStop?survey:land&&i===0?btn('Survey line · nine heights','page survey','primary'):message('Survey lift departs Stonewake.'))+sketch(s,sites)+message('Walk the plank bridges, glide down, or ride the cable. Check the fare before boarding.') +
         sites
           .slice()
           .reverse()
@@ -213,7 +224,7 @@ export function display(host, game, save,options,audio,stop,view,restart) {
         let r = resident(i, n);
         return row(
           r.name,
-          r.role + ' · ' + r.socialClass,
+          r.role + ' · ' + (shiftRole(i, n, s.day) || 'Off shift') + ' · ' + r.socialClass,
           btn(q?.site === i && n === q.npc ? 'Quest' : 'Talk', 'talk ' + n),
         );
       };
@@ -247,6 +258,33 @@ export function display(host, game, save,options,audio,stop,view,restart) {
             : btn('Complete task', 'quest ' + q.id, 'primary')) +
           message(q.hint);
       }
+      const mill = millReport(s, i), duty = shiftRole(i, person, s.day);
+      h += row(duty || 'Off shift', who.socialClass + ' · ' + who.access) +
+        row(mill.ally === person ? 'Your sponsor · ' + mill.status : mill.status,
+          mill.aided === s.day ? 'The shift is covered.' : duty ?
+            'Give 1 ' + items[mill.output].name + ' for unpaid hands. Two shifts earn warehouse access.' :
+            'Visit the deck crew to support today’s shift.',
+          duty && mill.aided !== s.day ? btn('Give 1 · '+items[mill.output].name, 'sponsor ' + person) : '');
+    } else if (tab === 'industry') {
+      const r = millReport(s, i);
+      h = land ?
+        heading(r.name + ' · Shift ' + s.day) + message(r.task + '.') +
+        row(items[r.input].name + ' from ' + r.source, r.feed + ' in stores · ' + amount(r.input) + ' carried',
+          r.demand ? btn('Supply 1 · +' + r.bid + ' coins', 'supply') : 'Stocked') +
+        row(items[r.output].name + ' for ' + r.destination, r.supply + ' for sale · ' + r.sent + ' sent · ' + r.made + ' made last dawn',
+          r.supply ? btn('Buy 1 · ' + r.ask + ' coins', 'wholesale') : 'Sold out') +
+        message('Each dawn the cable moves stock one stop. Cold vents halt salt production. Carry shortages yourself to earn a premium.') +
+        row(r.status + ' · ' + r.foreman.name, r.shared ? 'Public line · wage protection' :
+          (r.priority ? 'One crate reserved by the houses.' : 'Open allotment.') +
+          (r.waiting ? ' Workers unpaid for ' + r.waiting + ' shift(s).' : '') + ' Help two shifts for preferred rates.',
+          btn('Meet crew', 'talk ' + crewIndex(i, 5, s.day))) +
+        (r.harvest?message(i===0?'The graft nursery sends fallen timber this shift.':'The spore pens send shelf fibre this shift.'):'') +
+        heading('Freight circuit · ' + r.pressure + ' vents') +
+        sites.map(site => {
+          const other = millReport(s, site.id);
+          return row(site.name + ' · ' + other.name, other.demand ?
+            'Needs ' + items[other.input].name + ' · pays ' + other.bid + ' coins each' : 'Supplied');
+        }).join('') + btn('Back to deck', 'page town') : midair;
     } else if (tab === 'bag') {
       h =
         (job?freight():'')+heading('Satchel · ' + carriedWeight(p).toFixed(1) + ' / ' + capacity(p) + ' weight · ' + p.health + ' health') +
@@ -320,15 +358,14 @@ export function display(host, game, save,options,audio,stop,view,restart) {
             : 'The houses keep their freight rights. A red bell now guarantees passage down to Stonewake. The first emergency sling carries a midwife.',
         ) +
         message('The Common Lift is complete. The five decks remain open for travel, trade and new work.') +
-        btn('Keep exploring', 'close', 'primary') +
-        btn('Play The Upward Signal', 'signal');
+        btn('Keep exploring', 'close', 'primary');
     } else if(tab==='lost'){
-      h=heading('Rendering interrupted')+message('Reload to try this expedition again. Signal opens a separate adventure.')+btn('Retry','retry')+btn('Play The Upward Signal','signal');
+      h=heading('Rendering interrupted')+message('Reload to try this expedition again.')+btn('Retry','retry');
     } else if(tab==='settings'){
       h=heading('Field settings')+Object.entries({touch:'Touch controls',scale:'Large HUD',contrast:'High contrast',fade:'Translucent HUD',still:'Reduced motion',mute:'Mute all',ambient:'Wind ambience',effects:'Action sounds'}).map(([k,v])=>row(v,'',btn(options.prefs[k]?'On':'Off','opt '+k,options.prefs[k]?'active':''))).join('');
     } else if (tab === 'reset') {
       h =
-        message('Erase this expedition and start again? Your Upward Signal save is separate.') +
+        message('Erase this expedition and start again?') +
         btn('Erase expedition', 'reset') +
         btn('Cancel', 'page help');
     } else {
@@ -343,9 +380,12 @@ export function display(host, game, save,options,audio,stop,view,restart) {
         ) +
         btn('Save now', 'save') +
         btn('Recover', 'rescue') +
-        btn('New game', 'page reset') +
-        btn('Play The Upward Signal', 'signal');
+        btn('New game', 'page reset');
     }
+    if(tab==='town'&&surveyStop)h=heading(surveyStop.ruin)+(s.records.includes(surveyStop.id)?message(surveyStop.text)+message(s.relays.includes(surveyStop.id)?surveyStop.spur.effect:'Return to the lift. Follow the turquoise lamps west to '+surveyStop.spur.name+' to supply '+sites[surveyStop.spur.mill].name+' and earn crew trust.'):message('Follow the lamp walk to the bell.')+btn('Read bell','read','primary'))+survey;
+    if(tab==='town'&&surveyStop)h+=row('East grove',phases[growthPhase(s.day,surveyStop.id)]+' · Rest at a settlement to advance the forest cycle.');
+    if(tab==='town'&&land&&i===0)h=btn('Survey line · nine heights','page survey')+h;
+    if(tab==='journal')h+=heading('Survey log · '+s.records.length+' / 9')+s.records.map(i=>row(strata[i].ruin,strata[i].text+' '+(s.relays.includes(i)?strata[i].spur.effect:'West trail · '+strata[i].spur.name))).join('');
     body.innerHTML = (s.receipts.length&&['bag','journal','town'].includes(tab)?'<div class="receipt">'+stamp('freight')+'<div>'+escape(s.receipts[0])+'</div>'+btn('File ('+s.receipts.length+')','dismiss')+'</div>':'')+h;
     for(const button of panel.querySelectorAll('[data-cmd="cargo"]'))button.dataset.order=s.runs+(job?'in':'out');
     const focus=previousFocus&&Array.from(panel.querySelectorAll('button')).find(b=>b.dataset.cmd===previousFocus);
@@ -361,11 +401,6 @@ export function display(host, game, save,options,audio,stop,view,restart) {
     if(verb==='view'){view();return show('');}
     if (verb === 'page') return show(id);
     if (verb === 'close') return show('');
-    if (verb === 'signal') {
-      save();
-      location.href = '?story=signal';
-      return;
-    }
     if (verb === 'next' || verb === 'prev') {
       directory = (directory + (verb === 'next' ? 1 : 99)) % 100;
       return show('people');
@@ -384,7 +419,7 @@ export function display(host, game, save,options,audio,stop,view,restart) {
     save();
     if(game.read().receipts.length>count)audio.cue(verb==='cargo'?'freight':'exchange');
     if(verb==='rescue')audio.cue('rescue');
-    if (verb === 'ride' || verb === 'rescue') {
+    if (verb==='survey'||verb === 'ride' || verb === 'rescue') {
       notify(result);
       return show('');
     }
@@ -416,17 +451,19 @@ export function display(host, game, save,options,audio,stop,view,restart) {
     const air=!p.grounded&&!p.climbing;
     const inLift=Math.hypot(p.x-a.ventX,p.z-a.ventZ)<=4.5;
     const next=a.next,upper=next?next.name+' '+next.y+' m':'Summit';
-    const title=air?(p.gliding?(brake?'Braking':inLift?'Rising air':'Gliding'):'Falling') :
+    const b=landing(p),zone=band(p.y),atBell=b&&Math.hypot(p.x+40,p.z-33)<3.5;
+    const title=s.car?'Survey lift · '+(strata[s.car.to]?.name||'Stonewake'):b?(s.relays.includes(b.id)?'Supplied · '+sites[b.spur.mill].name:s.records.includes(b.id)?'West of lift · '+b.spur.name:atBell?'Deck · Read bell':'Follow lamps to bell'):air?(p.gliding?(brake?'Braking':inLift?'Rising air':'Gliding'):'Falling') :
       onRail?'Launch · '+upper : atCounter(p,t)?'Market · open Deck':
       p.x<-14&&t.id===0?'Repair walk · east to safety':
       s.job?'1 '+items[s.job.item].name+' → '+sites[s.job.dest].name:q?.title||'Free exploration';
-    const note=air?(options.prefs.touch?'Hold Glide · Rescue':'Space · glide / R · rescue'):onRail?(altitude===a.top?'Thermal east · bridge safe':options.prefs.touch?'Hold Climb':'Hold F · climb'):s.job?'Consignment':q?sites[q.site].name+' · '+(s.campaign.done.length+1)+' / 11':'Charter signed';
+    const note=b||s.car?zone.name:air?(options.prefs.touch?'Hold Glide · Rescue':'Space · glide / R · rescue'):onRail?(altitude===a.top?'Thermal east · bridge safe':options.prefs.touch?'Hold Climb':'Hold F · climb'):s.job?'Consignment':q?sites[q.site].name+' · '+(s.campaign.done.length+1)+' / 11':'Charter signed';
     const current=[title,note,t.id,altitude,s.pack.coins,compact,s.pack.level].join();
     if(current!==key){
       key=current;
       if(!el('.top').firstChild||el('.top').dataset.status!==[t.id,s.pack.level,s.pack.coins].join()){el('.top').dataset.status=[t.id,s.pack.level,s.pack.coins].join();el('.top').innerHTML=`<div class="sign">${stamp('leaf')}<div><small>COMMON LIFT · ${altitude} m</small><b>${t.name}</b></div></div>`+
         btn('Lv '+s.pack.level, 'page skills','wide')+btn(''+s.pack.coins,'page bag','wide')+btn('Travel','page map','wide')+
         btn('Deck','page town','primary')+btn('Journal','page journal')+btn('Menu','page help');}
+      el('.sign b').textContent=b||s.car?zone.name:t.name;
       el('.sign small').textContent='COMMON LIFT · '+altitude+' m';
       el('.hint').innerHTML=`<button data-fold aria-expanded="${!compact}" aria-label="Toggle objective">${stamp(s.job?'freight':'compass')}${compact&&!air?'':'<div><small>'+escape(note)+'</small><strong>'+escape(title)+'</strong></div>'}</button>`;
     }
@@ -451,7 +488,8 @@ export function display(host, game, save,options,audio,stop,view,restart) {
       pin(a.x,t.y+3.1,a.z,'Climb · '+a.top+' m','','rail');
       pin(a.ventX,t.y+1.24,a.ventZ,'↑ Lift','','warm');
     }
-    if(next&&!air)pin(next.x,next.y+3,next.z,'Bridge · '+upper,'','path');
+    if(b)pin(-40,b.y+4.8,32,b.ruin,'page town','quest');
+    if(next&&!air&&!b)pin(next.x,next.y+3,next.z,'Bridge · '+upper,'','path');
     const html=marks.map(m=>m.html).join(''),pins=el('.pins');
     if(pins.dataset.markers!==html){pins.dataset.markers=html;pins.innerHTML=html;}
   }

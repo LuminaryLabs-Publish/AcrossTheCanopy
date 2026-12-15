@@ -1,3 +1,5 @@
+import {sunPass} from './sun.js';
+import {clusterMesh,selectClusters} from './forest-clusters.js';
 import { growWood } from '../forest/wood.js';
 import { tree } from '../game/canopy.js';
 import { assertPresentationPacket } from '../game/presentation-projection.js';
@@ -104,6 +106,7 @@ export function createLivingForest(canvas, graphics, expedition = null) {
     gl.getParameter(gl.getExtension('WEBGL_debug_renderer_info')?.UNMASKED_RENDERER_WEBGL ?? gl.RENDERER),
   );
   const maps = setupSurface(gl, surface, { textureSize: software ? 512 : 1024 });
+  const sun=sunPass(gl,program,surface,software);
   const spray = gl.createTexture();
   gl.activeTexture(gl.TEXTURE5);
   gl.bindTexture(gl.TEXTURE_2D, spray);
@@ -119,7 +122,14 @@ export function createLivingForest(canvas, graphics, expedition = null) {
     return t;
   };
   if (expedition) {
-    for (const [id, mesh] of expedition.staticMeshes) upload(id, mesh);
+    for (const [id, mesh] of expedition.staticMeshes) {
+      const batch=upload(id, mesh);
+      if(batch.count<192) continue;
+      batch.clusters=clusterMesh(mesh);
+      batch.indexBuffer=gl.createBuffer();
+      gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,batch.indexBuffer);
+      gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,batch.clusters.indices.byteLength,gl.DYNAMIC_DRAW);
+    }
   } else {
     const hero = generateTree(73, 0, tree).mesh;
     upload('hero', hero);
@@ -254,7 +264,7 @@ export function createLivingForest(canvas, graphics, expedition = null) {
       c = next.camera,
       aspect = c.aspect || 16/9;
     if(expedition){
-      const height=Math.max(1,Math.min(software?800:1440,Math.round(Math.sqrt((software?360000:budgetWidth*budgetWidth*.5625)/aspect))));
+      const height=Math.max(1,Math.min(software?800:1440,Math.round(Math.sqrt((software?Math.min(360000,budgetWidth*budgetWidth*.5625):budgetWidth*budgetWidth*.5625)/aspect))));
       const width=Math.max(1,Math.round(height*aspect));
       if(world.width!==width)world.width=width;
       if(world.height!==height)world.height=height;
@@ -278,11 +288,32 @@ export function createLivingForest(canvas, graphics, expedition = null) {
     }
     const { batches, stats: metrics } = select(cells, { ...c, far: 186 }, aspect);
     const cards = [];
+    if(expedition){
+      const casters=next.visible.filter(id=>id!=='trunk'&&!String(id).startsWith('elder')).map(id=>meshes.get(id));
+      const movingCasters=[];
+      for (const [key, data] of next.dynamic) {
+        let record = meshes.get(key);
+        if (!record) record = upload(key, data);
+        else {
+          gl.bindBuffer(gl.ARRAY_BUFFER, record.vb);
+          gl.bufferData(gl.ARRAY_BUFFER, data, gl.STREAM_DRAW);
+          record.count = data.length / 10;
+        }
+        if(key!=='thermal')movingCasters.push(record);
+      }
+      sun.cast(next.player,casters,movingCasters,(record,count)=>{
+        if(!count)return draw(record);
+        gl.drawElements(gl.TRIANGLES,count,gl.UNSIGNED_INT,0);
+        triangles+=count/3;
+        draws++;
+      });
+    }
     gl.viewport(0, 0, world.width, world.height);
     gl.clear(gl.DEPTH_BUFFER_BIT);
     gl.disable(gl.DEPTH_TEST);
     gl.bindVertexArray(null);
     gl.useProgram(air);
+    gl.uniform1f(loc(air,'elevation'),c.position[1]);
     gl.uniform1i(loc(air, 'grove'), 6);
     gl.uniformMatrix3fv(loc(air, 'basis'), false, [
       ...right.map((x) => x * s * aspect),
@@ -300,17 +331,18 @@ export function createLivingForest(canvas, graphics, expedition = null) {
     use(surface);
     if (expedition) gl.uniform3fv(loc(surface, 'rider'), next.player);
     if (expedition) {
-      for (const id of next.visible) draw(meshes.get(id));
-      for (const [key, data] of next.dynamic) {
-        let record = meshes.get(key);
-        if (!record) record = upload(key, data);
-        else {
-          gl.bindBuffer(gl.ARRAY_BUFFER, record.vb);
-          gl.bufferData(gl.ARRAY_BUFFER, data, gl.STREAM_DRAW);
-          record.count = data.length / 10;
-        }
-        draw(record);
+      for (const id of next.visible) {
+        const record=meshes.get(id),group=record.clusters;
+        if(!group){draw(record);continue;}
+        const dirty=selectClusters(group,vp);
+        if(!group.count)continue;
+        gl.bindVertexArray(record.vao);
+        if(dirty)gl.bufferSubData(gl.ELEMENT_ARRAY_BUFFER,0,group.indices,0,group.count);
+        gl.drawElementsInstanced(gl.TRIANGLES,group.count,gl.UNSIGNED_INT,0,1);
+        triangles+=group.count/3;
+        draws++;
       }
+      for(const [key] of next.dynamic)draw(meshes.get(key));
     } else {
       props(next);
       for (const key of [
@@ -357,9 +389,9 @@ export function createLivingForest(canvas, graphics, expedition = null) {
       fps = Math.round((count * 1000) / (start - last));
       count = 0;
       last = start;
-      if (!software && fps < 27 && world.width > 720) {
+      if ((!software||expedition) && fps < 27 && (expedition?budgetWidth:world.width) > (software?608:720)) {
         // Resize before the next draw. Changing width clears the current frame.
-        pendingWidth = Math.max(720, (expedition?budgetWidth:world.width) - 320);
+        pendingWidth = Math.max(software?608:720, (expedition?budgetWidth:world.width) - 320);
       }
     }
     if (!expedition) {
@@ -437,10 +469,13 @@ export function createLivingForest(canvas, graphics, expedition = null) {
     resizeSurface() {},
     dispose() {
       maps();
+      sun.dispose();
       gl.deleteTexture(spray);
       gl.deleteTexture(texture);
       gl.deleteTexture(strip);
-      for (const { vao, ib, vb } of meshes.values()) {
+      for (const { vao, ib, vb, indexBuffer, lightIndices } of meshes.values()) {
+        if(indexBuffer) gl.deleteBuffer(indexBuffer);
+        if(lightIndices) gl.deleteBuffer(lightIndices);
         gl.deleteBuffer(ib);
         gl.deleteBuffer(vb);
         gl.deleteVertexArray(vao);

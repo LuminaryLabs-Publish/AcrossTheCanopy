@@ -1,3 +1,5 @@
+import {newSociety, validSociety, advanceIndustry, landedCargo, millAction} from './society.js';
+import {relay,callCar,validSurvey,wind,inspect} from './survey.js';
 import {createPresentationKit} from 'nexusengine/domains/presentation';
 import {createAudioKit} from 'nexusengine/domains/presentation/audio';
 import { barter, cargoOffer, offer } from './exchange.js';
@@ -22,6 +24,7 @@ export const fresh = () => ({
   campaign: newCampaign(),
   seen: [0],
   met: {},
+  society: newSociety(),
   runs: 0,
   job: null,
   phase: 0,
@@ -30,14 +33,14 @@ export const fresh = () => ({
   works: [],
   orders: sites.map(() => ({ day: 0, total: 0 })),
   flightTime: 0,
-  firstFlight: false,
+  firstFlight: false, records: [], relays: [],
   knot:false, receipts:[],
 });
 export function valid(s) {
   return (
-    s?.version === 1 &&
+    s?.version === 1 && validSurvey(s) &&
     Number.isSafeInteger(s.day) &&
-    s.day > 0 &&
+    s.day > 0 && validSociety(s.society, s.day) &&
     (s.orders === undefined ||
       (Array.isArray(s.orders) &&
         s.orders.length === sites.length &&
@@ -111,7 +114,9 @@ export function createExpedition(payload) {
             if (input.run) b.speed *= 1.6;
             if (s.works.includes(3)) b.glide *= 1.15;
             const old = p.y;
+            if(s.car)return wind(s,dt);
             fly(p, input, dt, sites, bridges, b);
+            if(p.x<-53){const note=relay(s);if(note)return note;}
             if (p.y > 175) {
               p.y = 175;
               p.vy = 0;
@@ -147,6 +152,10 @@ export function createExpedition(payload) {
             const s = read(),
               town = nearest(s.p),
               i = town.id;
+            if(verb==='survey')return callCar(s,Number(id));
+            if(verb==='read')return inspect(s);
+            if(verb==='rescue')delete s.car;
+            else if(s.car)return 'Wait for the lift.';
             if(verb==='dismiss'){s.receipts.shift();return 'Receipt filed.'}
             if (verb === 'rescue') {
               s.p = spawn(sites[s.p.respawn]);
@@ -156,6 +165,7 @@ export function createExpedition(payload) {
               return 'Land on a settlement deck first.';
             if(verb==='sling'||verb==='line')return transfer(s,verb,i);
             if(verb==='unload')return unload(s,i);
+            if (['supply','wholesale','sponsor'].includes(verb)) return millAction(s, i, verb, id);
             if (verb === 'exchange'){
               const t=offer(s,i),msg=barter(s,i);
               if(s.orders[i].total!==t.total)s.receipts.push(town.name+' · '+t.cost+' '+items[t.give].name+' → 1 '+items[t.take].name);
@@ -184,6 +194,7 @@ export function createExpedition(payload) {
             if (verb === 'rest') {
               if (s.works.includes(1)) grant(s.pack, { items: { fruit: 1 } });
               s.day++;
+              advanceIndustry(s);
               s.pack.health = s.pack.maxHealth;
               return 'Dawn · the next shift has arrived.';
             }
@@ -207,6 +218,7 @@ export function createExpedition(payload) {
                 if (!s.job.mode && s.pack.items[s.job.item].count < 1)
                   return 'Bring ' + items[s.job.item].name + ' from ' + sites[s.job.from].name;
                 const order=s.job;
+                landedCargo(s, i, order.item);
                 if(!order.mode)s.pack.items[order.item].count--;
                 delete s.pack.strapped;
                 s.job = null;
