@@ -1,0 +1,3 @@
+{"id":"D10","title":"Volumetric lighting","master":".agent/spine.jsonl","role":"Domain record. Preserve R08 facts and append evidence with the tested revision.","sources":["source/src/forest/solar.js","source/src/providers/sun.js"]}
+{"release":"9f34a9ec485e04c8d4d3411fcf0e594f73063054","baseline":"Short sampled shafts and local glow approximate scattering."}
+{"state":"proposed","milestones":["R13"],"check":"Check light leaks, temporal shimmer and cost. Preserve navigation lights on reduced quality."}

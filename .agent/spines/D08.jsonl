@@ -1,0 +1,3 @@
+{"id":"D08","title":"Materials and textures","master":".agent/spine.jsonl","role":"Domain record. Preserve R08 facts and append evidence with the tested revision.","sources":["source/src/forest/surface.js","source/src/regions/village-mesh.js"]}
+{"release":"9f34a9ec485e04c8d4d3411fcf0e594f73063054","baseline":"Runtime materials and Blender samples exist. Bark bands need variation."}
+{"state":"proposed","milestones":["R11"],"check":"Check grain direction, UV seams, roughness and texture residency under four light conditions."}

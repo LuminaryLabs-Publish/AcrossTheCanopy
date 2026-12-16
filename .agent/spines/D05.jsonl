@@ -1,0 +1,3 @@
+{"id":"D05","title":"Organic mesh reconstruction","master":".agent/spine.jsonl","role":"Domain record. Preserve R08 facts and append evidence with the tested revision.","sources":["source/src/regions/timber-wood.js","source/src/regions/timber.js"]}
+{"release":"9f34a9ec485e04c8d4d3411fcf0e594f73063054","baseline":"Graft collars and hollow shells have sample coverage."}
+{"state":"proposed","milestones":["R10","R11"],"check":"Inspect sockets at three detail levels for cracks, flipped normals and stretching."}

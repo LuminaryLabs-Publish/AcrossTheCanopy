@@ -1,0 +1,3 @@
+{"id":"D13","title":"Metal architecture","master":".agent/spine.jsonl","role":"Domain record. Preserve R08 facts and append evidence with the tested revision.","sources":["source/src/regions/village-foundry.js","source/src/regions/village-mesh.js"]}
+{"release":"9f34a9ec485e04c8d4d3411fcf0e594f73063054","baseline":"Iron infrastructure and hybrid supports reflect local resources."}
+{"state":"proposed","milestones":["R14"],"check":"Verify bracing and moving clearances. Wear must follow use. Test legibility of a hybrid retrofit."}

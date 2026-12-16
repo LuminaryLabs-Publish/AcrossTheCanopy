@@ -1,0 +1,3 @@
+{"id":"D07","title":"Fungal ecosystems","master":".agent/spine.jsonl","role":"Domain record. Preserve R08 facts and append evidence with the tested revision.","sources":["source/src/regions/fungi.js","source/src/regions/routes.js"]}
+{"release":"9f34a9ec485e04c8d4d3411fcf0e594f73063054","baseline":"Cap geometry supplies walkable floors and luminous habitats."}
+{"state":"proposed","milestones":["R12","R13","R16"],"check":"Land, walk and relaunch on a slope. Recheck upper-trunk clearance, hanging colonies and shelter edges."}

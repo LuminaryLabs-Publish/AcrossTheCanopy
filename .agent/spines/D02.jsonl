@@ -1,0 +1,3 @@
+{"id":"D02","title":"Regional geography","master":".agent/spine.jsonl","role":"Domain record. Preserve R08 facts and append evidence with the tested revision.","sources":["source/src/regions/atlas.js","source/src/regions/depth.js","source/src/regions/chart.js"]}
+{"release":"9f34a9ec485e04c8d4d3411fcf0e594f73063054","baseline":"16 profiles use 47 curves at six depths. Eight start enabled."}
+{"state":"proposed","milestones":["R10","R16"],"check":"Verify 4,512 control responses and blended transitions in three layouts. Preserve saved coordinates."}

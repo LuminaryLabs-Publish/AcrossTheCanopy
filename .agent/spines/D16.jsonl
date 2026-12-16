@@ -1,0 +1,3 @@
+{"id":"D16","title":"Ecology and wildlife","master":".agent/spine.jsonl","role":"Domain record. Preserve R08 facts and append evidence with the tested revision.","sources":["source/src/regions/depth.js","source/src/regions/soar-air.js","source/src/regions/fungi.js"]}
+{"release":"9f34a9ec485e04c8d4d3411fcf0e594f73063054","baseline":"Weather and habitat fields exist. Full wildlife simulation is proposed."}
+{"state":"proposed","milestones":["R12","R16"],"check":"Compare loaded and unloaded population histories against equal weather. Bound memory and preserve mostly nonpredatory behavior."}

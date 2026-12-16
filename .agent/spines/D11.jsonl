@@ -1,0 +1,3 @@
+{"id":"D11","title":"Distant world rendering","master":".agent/spine.jsonl","role":"Domain record. Preserve R08 facts and append evidence with the tested revision.","sources":["source/src/regions/skyline.js","source/src/regions/view.js","source/src/regions/stream.js"]}
+{"release":"9f34a9ec485e04c8d4d3411fcf0e594f73063054","baseline":"Sparse horizon proxies follow primary stems in the same seed."}
+{"state":"proposed","milestones":["R09","R13"],"check":"Track a landmark across LOD changes and origin shifts. Reject ground, seams and duplicate owners."}

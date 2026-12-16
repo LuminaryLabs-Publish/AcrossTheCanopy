@@ -1,0 +1,3 @@
+{"id":"D15","title":"Mechanical infrastructure","master":".agent/spine.jsonl","role":"Domain record. Preserve R08 facts and append evidence with the tested revision.","sources":["source/src/regions/routes.js","source/src/regions/trade.js","source/src/regions/village-motion.js"]}
+{"release":"9f34a9ec485e04c8d4d3411fcf0e594f73063054","baseline":"Cargo frames, forge, cable reinforcement and lift journeys are playable. Some machinery is scenic."}
+{"state":"proposed","milestones":["R14","R15","R17"],"check":"Stop the hoist, restore it through actual supply and verify one receipt and one inventory change."}

@@ -1,0 +1,3 @@
+{"id":"D01","title":"Mathematical fields","master":".agent/spine.jsonl","role":"Domain record. Preserve R08 facts and append evidence with the tested revision.","sources":["source/src/regions/gyroid.js"]}
+{"release":"9f34a9ec485e04c8d4d3411fcf0e594f73063054","baseline":"Warped gyroid and gradients steer growth."}
+{"state":"proposed","milestones":["R10"],"check":"Compare adjacent samples across signed cell boundaries and origin shifts. Reject repeating corridors."}
