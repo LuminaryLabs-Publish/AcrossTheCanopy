@@ -70,6 +70,7 @@ const ends = 'reach bank fall wing hollow haven mere wick gate vale weir wood cr
 // One prospective founding per catchment. Jitter and extent stay inside
 // the catchment, so a local query needs just one lookup per scale.
 function candidate(cfg,rank,i,j,k,query=false) {
+  cfg=cfg.foundation??cfg;
   const [kind,pitch,layers,radius,depth,min,max,lo,hi,few,many] = classes[rank];
   const ox = rank === 5 ? 0 : Math.floor(pitch*.36);
   const oz = rank === 5 ? 0 : Math.floor(pitch*.24);
@@ -133,6 +134,7 @@ function eligible(cfg,town) {
 // Anchor an inhabited vertical trunk and horizontal arterial route. Grow
 // additional wards from occupied edges in order of local suitability.
 export function planTown(cfg,town) {
+  cfg=cfg.foundation??cfg;
   return cached(state(cfg).plans,town.id,()=>{
     const cells=new Map(), fringe=new Map(), list=[];
     const address=(x,y,z)=>[town.i+x,town.j+y,town.k+z].join(':');
@@ -174,7 +176,7 @@ export function planTown(cfg,town) {
   },48);
 }
 export function wardAt(site) {
-  if(!site?.config?.cities)return null;
+  if(!site?.config?.cities || site.empty)return null;
   const {config:cfg,i,j,k}=site;
   return cached(state(cfg).wards,site.id,()=>{
     for(let r=classes.length-1;r>=0;r--){
@@ -193,7 +195,7 @@ export function joined(a,b) {
   return !!town && wardAt(b)?.town.id===town.id;
 }
 export function discovery(site) {
-  return site.config?.cities && !wardAt(site) && site.seed%79===0 ? discoveries[(site.seed>>>9)%discoveries.length] : null;
+  return !site.empty && site.config?.cities && !wardAt(site) && site.seed%79===0 ? discoveries[(site.seed>>>9)%discoveries.length] : null;
 }
 export const nameOf=s=>wardAt(s)?.town.name ?? discovery(s)?.[0] ?? s.name;
 export const metric=(s,p)=>Math.hypot(s.x-p.x,s.y-p.y,s.z-p.z);

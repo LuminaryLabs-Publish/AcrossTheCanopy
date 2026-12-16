@@ -2,3 +2,4 @@
 {"release":"9f34a9ec485e04c8d4d3411fcf0e594f73063054","baseline":"Runtime materials and Blender samples exist. Bark bands need variation."}
 {"state":"proposed","milestones":["R11"],"check":"Check grain direction, UV seams, roughness and texture residency under four light conditions."}
 {"date": "2026-12-16", "state": "sandbox validated", "base": "744ecc9", "evidence": ".agent/evidence/civilizations/playback.json", "change": "1,024 pixel procedural surfaces, material-specific relief, patina, cloth and GGX lighting."}
+{"date": "2026-12-16", "state": "sandbox validated", "base": "e4ed83c", "evidence": ".agent/evidence/caverns/gardens.json", "change": "Four procedural 1024 px cutouts in one mipmapped atlas, creased leaf geometry and moss shading."}

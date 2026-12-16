@@ -1,0 +1,23 @@
+{
+  "seed": 41731,
+  "layout": "Confluence",
+  "volumeSideM": 10000,
+  "spacingM": 52,
+  "woodMarginM": 18,
+  "testedPoints": 207636,
+  "connectedPoints": 158518,
+  "reachableRooms": 17,
+  "totalRooms": 17,
+  "missedRooms": [],
+  "mainFormations": 13,
+  "axialOpeningM": {
+    "length": 7243,
+    "height": 1754
+  },
+  "flight": {
+    "seconds": 210,
+    "continuous": true,
+    "displacementM": 5578,
+    "depthM": 2993
+  }
+}

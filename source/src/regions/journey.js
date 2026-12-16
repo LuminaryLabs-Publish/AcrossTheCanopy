@@ -1,3 +1,4 @@
+import { ledge } from './caverns.js';
 import { journal, validJournal } from './dispatch.js';
 import { joined, inhabited, nameOf, wardAt, siteFor, metric } from './civilization.js';
 import { makeConfig, nearestSite, siteAt } from './atlas.js';
@@ -70,7 +71,8 @@ export function unpack(config, raw) {
     throw new Error('Save is incompatible');
   return data;
 }
-export function journey(config, storage) {
+export function journey(config, storage, {persistentCanopy=false}={}) {
+  if(config.caverns||(config.wilds&&!persistentCanopy))storage=undefined;
   const key = worldKey(config);
   let saved,
     writable = true,
@@ -81,7 +83,7 @@ export function journey(config, storage) {
     writable = false;
     note = 'Unreadable slot protected. Choose another seed to save.';
   }
-  const start = siteAt(config, ...(saved?.home ?? [0, 0, 0]));
+  const start = config.caverns ? nearestSite(config,ledge.x,ledge.y,ledge.z) : siteAt(config, ...(saved?.home ?? [0, 0, 0]));
   const terrain = createTerrain(config);
   const s = {
     config,
@@ -99,6 +101,7 @@ export function journey(config, storage) {
     note,
     ttl: note ? 6 : 0,
   };
+  if(config.caverns)Object.assign(s.p,ledge);
   if(config.cities)s.book.civic??=journal();
   const tell = (text) => {
     s.note = text;
@@ -130,6 +133,7 @@ export function journey(config, storage) {
       s.p = landing(s.home);
       s.yaw = 0;
       s.pitch = -0.17;
+      if(config.caverns){Object.assign(s.p,ledge);s.pitch=-.07;return tell('Back at the overlook');}
       return tell('Back at ' + nameOf(s.home));
     }
     if (!docked()) return tell('Land on a round deck first.');
@@ -203,7 +207,7 @@ export function journey(config, storage) {
         );
     }
     s.site = nearestSite(config, s.p.x, s.p.y, s.p.z);
-    if (docked() && s.home.id !== s.site.id) {
+    if (!config.caverns && docked() && s.home.id !== s.site.id) {
       s.home = s.site;
       save();
       tell('Arrived · ' + nameOf(s.site));

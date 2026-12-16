@@ -159,10 +159,11 @@ function crown(out, tree, branch, site, lod, rand, detail) {
   const lean = growth?.gyroid ?? 0;
   const spread = growth ? (0.65 + 0.76 * (growth.crownSpread ?? 0.5)) * (0.52 + 0.58 * sun) : 1;
   const width = size * (0.84 + rand() * 0.36) * (0.87 + 0.32 * (tree.habitat?.density ?? site.density));
-  const r = Math.min(room(p) * (growth ? 0.44 : 0.65), width * spread);
+  const broad=site.config?.wilds && site.j===0 && !site.well && !small;
+  const r = Math.min(room(p) * (broad ? .93 : growth ? 0.44 : 0.65), width * spread * (broad ? 2.45 : 1));
   const h =
     r *
-    (flag ? 0.31 : species === 'spire' ? 0.76 : skirt ? 0.62 : 0.44) *
+    (broad ? .48 : 1) * (flag ? 0.31 : species === 'spire' ? 0.76 : skirt ? 0.62 : 0.44) *
     (0.98 + 0.27 * Math.sin(phase * 3));
   const drift = (flag ? 0.53 * site.wind : 0.13 * site.wind) + lean * 0.18;
   const fine = !lod && (!small || detail);

@@ -1,3 +1,6 @@
+import { frondMap } from '../forest/fronds.js';
+import { frondVertex, frondFragment } from '../forest/epiphyte-light.js';
+import {woodVertex,woodFragment} from '../forest/solar.js';
 import {sunPass} from './sun.js';
 import {clusterMesh,selectClusters} from './forest-clusters.js';
 import { growWood } from '../forest/wood.js';
@@ -66,6 +69,9 @@ export function createLivingForest(canvas, graphics, expedition = null) {
   const world = document.createElement('canvas');
   const gl = world.getContext('webgl2', { alpha: false, antialias: false, preserveDrawingBuffer: true });
   if (!gl) return null;
+  const wood=expedition?.caverns?program(gl,woodVertex,woodFragment):null;
+  const leaves=wood?program(gl,frondVertex,frondFragment):null;
+  const botanicalMap=wood?frondMap(gl):null;
   const surface = program(gl, vertex, fragment),
     air = program(gl, screen, sky),
     far = program(gl, farVertex, farFragment);
@@ -219,10 +225,13 @@ export function createLivingForest(canvas, graphics, expedition = null) {
     gl.uniform1i(loc(program,'transmission'),9);
     gl.uniform4fv(loc(program,'atmosphere'),sky.atmosphere);
     gl.uniform4fv(loc(program,'weather'),sky.weather);
+    gl.uniform1f(loc(program,'chamber'),sky.chamber??0);
+    gl.uniform3fv(loc(program,'forestOrigin'),sky.origin??[0,0,0]);
     gl.uniform3fv(loc(program,'solarCenter'),sky.center);
     gl.uniform3fv(loc(program,'skyEye'),next.camera.position);
     if(program===surface){
       gl.uniform4fv(loc(program,'deckLight'),sky.deck);
+      gl.uniform4fv(loc(program,'leafPalette'),sky.foliage??[0,0,0,0]);
       gl.uniform4fv(loc(program,'capLight[0]'),sky.bulbs);
     }
   }
@@ -309,7 +318,7 @@ export function createLivingForest(canvas, graphics, expedition = null) {
       c = next.camera,
       aspect = c.aspect || 16/9;
     if(expedition){
-      const height=Math.max(1,Math.min(software?800:1440,Math.round(Math.sqrt((software?Math.min(360000,budgetWidth*budgetWidth*.5625):budgetWidth*budgetWidth*.5625)/aspect))));
+      const height=expedition.review?Math.min(1080,Math.round(1280/aspect)):Math.max(1,Math.min(software?800:1440,Math.round(Math.sqrt((software?Math.min(360000,budgetWidth*budgetWidth*.5625):budgetWidth*budgetWidth*.5625)/aspect))));
       const width=Math.max(1,Math.round(height*aspect));
       if(world.width!==width)world.width=width;
       if(world.height!==height)world.height=height;
@@ -391,6 +400,20 @@ export function createLivingForest(canvas, graphics, expedition = null) {
       gl.uniformMatrix4fv(loc(p, 'vp'), false, vp);
       gl.uniform3fv(loc(p, 'eye'), c.position);
       gl.uniform1f(loc(p, 'time'), next.elapsed);
+    }
+    if(wood){
+      use(wood);
+      solarData(wood,next);
+      gl.uniform1i(loc(wood,'barkMap'),0);
+      gl.uniform1i(loc(wood,'fibres'),8);
+      for(const id of next.boughs)draw(meshes.get(id));
+      use(leaves);
+      solarData(leaves,next);
+      gl.activeTexture(gl.TEXTURE10);
+      gl.bindTexture(gl.TEXTURE_2D,botanicalMap);
+      gl.uniform1i(loc(leaves,'vegetation'),10);
+      gl.uniform3fv(loc(leaves,'breeze'),next.breeze);
+      for(const id of next.plants)draw(meshes.get(id));
     }
     use(surface);
     solarData(surface,next);
@@ -555,6 +578,11 @@ export function createLivingForest(canvas, graphics, expedition = null) {
         gl.deleteBuffer(ib);
         gl.deleteBuffer(vb);
         gl.deleteVertexArray(vao);
+      }
+      if(wood){
+        gl.deleteTexture(botanicalMap);
+        gl.deleteProgram(leaves);
+        gl.deleteProgram(wood);
       }
       for (const p of [surface, far, air]) gl.deleteProgram(p);
       world.remove();

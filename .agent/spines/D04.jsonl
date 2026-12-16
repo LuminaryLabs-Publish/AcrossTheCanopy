@@ -3,3 +3,4 @@
 {"state":"proposed","milestones":["R10","R14"],"check":"Recheck acyclic ancestry and balanced loads after loss of a host. No floating structures or blocked routes."}
 {"date": "2026-12-16", "state": "sandbox validated", "base": "acb314d", "evidence": ".agent/evidence/flight/F05-playback.json", "change": "Recompute catch stations below shorter tips, carry supported fallen timber through decay and succession, interpolate graft UVs across aligned tiles."}
 {"date": "2026-12-16", "state": "sandbox validated", "base": "2613538", "evidence": ".agent/evidence/flight/canopy-playback.json", "change": "The paired axes retain independent anchors. Audit found zero structural issues in 588 stands across three layouts."}
+{"date": "2026-12-16", "state": "sandbox validated", "base": "e4ed83c", "evidence": ".agent/evidence/caverns/playback.json", "change": "Smaller roots join bough pairs. Collision and camera share the main path data."}

@@ -1,0 +1,18 @@
+{
+  "date": "2026-12-16",
+  "base": "e4ed83c",
+  "evidence": ".agent/evidence/caverns/crown-release.json",
+  "state": "validated locally",
+  "tests": 235,
+  "seed": 41731,
+  "engine": "0.0.5",
+  "build": "Vite Pages base /AcrossTheCanopy/",
+  "horizon": {
+    "step": 8,
+    "span": 3840,
+    "pitch": 240,
+    "projectedFraction": 0.9997439236111111,
+    "scope": "Distant groups only. Excludes Skywells and local stands."
+  },
+  "browser": "Local Pages artifact in Chromium SwiftShader. Opening, distinct save on reload, 1 km and 400 m Skywells, upper view. Hardware performance unverified."
+}

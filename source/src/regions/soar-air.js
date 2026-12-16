@@ -1,3 +1,4 @@
+import { forestField } from './caverns.js';
 // Regional weather shapes Nexus wind samples. The field is independent of
 // draw distance, streaming order, and which site owns the player's mesh.
 import { wellInfluence } from './forest-patterns.js';
@@ -117,5 +118,13 @@ export function airAt(site, x, y, z, t = 0) {
   const well = wellInfluence(site.well,x,y,z);
   const draft = well ? 3.5 + 1.2*Math.sin(y*.023+t*.65) : 0;
   const drift = speed*(1-.94*well);
-  return { x: Math.sin(angle)*drift+0, y: rise*(1-well)+well*draft+0, z: Math.cos(angle)*drift+0 };
+  const air={ x: Math.sin(angle)*drift+0, y: rise*(1-well)+well*draft+0, z: Math.cos(angle)*drift+0 };
+  if(site.config?.caverns||site.config?.wilds){
+    const {open,warp}=forestField(site.config.seed).sample(x,y,z);
+    const f=smooth(open/210);
+    air.x+=(.64*Math.sin(z/147+t*.05)-air.x)*f;
+    air.y+=(-.48+Math.sin(z/196)*.39-air.y)*f;
+    air.z+=(-8.7+.012*warp+.24*speed-air.z)*f;
+  }
+  return air;
 }

@@ -1,3 +1,7 @@
+import { siteAt, nearestSite } from './atlas.js';
+import { shaft } from './ecology.js';
+import { ledge } from './caverns.js';
+import { inspector } from './cavern-section.js';
 import { directions } from './wayfinding.js';
 import { cityDesk, context, locationName } from './dispatch.js';
 import { wardAt, discovery, metric, joined, inhabited } from './civilization.js';
@@ -24,7 +28,7 @@ export function play(params) {
   );
   let store;
   try {
-    store = window.localStorage;
+    if(params.get('wilds')!=='1')store = window.localStorage;
   } catch {
     /* Private session */
   }
@@ -38,9 +42,44 @@ export function play(params) {
     config=makeConfig(config.seed,{...config,cities:true});
   }
   if(params.has('classic')&&config.cities)config=makeConfig(config.seed,{...config,cities:false});
-  const game = journey(config, store),
+  if(params.get('caverns')==='1'){
+    config=makeConfig(params.has('seed')?config.seed:41731,{version:2,cities:true,caverns:true});
+    store=undefined;
+  }
+  if(params.get('wilds')==='1'){
+    config=makeConfig(params.has('seed')?config.seed:41731,{version:2,cities:true,wilds:true,layout:params.has('layout')?config.layout:0});
+    store=undefined;
+  }
+  const flightPreview=params.get('wilds')==='1';
+  // Returning players keep their original terrain and world key.
+  if(config.cities&&!config.caverns&&!flightPreview&&!params.has('world')){
+    let existing=false;
+    try{existing=!!store?.getItem(worldKey(config));}catch{existing=true;}
+    if(!existing||params.get('canopy')==='1')config=makeConfig(config.seed,{...config,wilds:true});
+  }
+  const game = journey(config, store, {persistentCanopy:!flightPreview}),
     { s } = game;
   const desk=config.cities?cityDesk(game):null;
+  // Review shortcuts only place the pilot. All gameplay and terrain continue
+  // through the same regional journey, streaming and camera.
+  function vista(key){
+    game.command('recall');
+    s.target=null;s.ttl=0;
+    if(key===0){
+      s.home=siteAt(config,0,0,0);
+      game.command('recall');
+      return;
+    }
+    if(key===4)Object.assign(s.p,ledge);
+    else{
+      const w=shaft(config.seed,[0,0,1,-1,0,0][key],0);
+      Object.assign(s.p,{x:w.x,y:key===5?446:key===3?124:196,z:w.z+(key===5?0:w.radius-9),grounded:false,
+        gliding:true,wings:1,vz:-21,airspeed:21});
+    }
+    s.site=nearestSite(config,s.p.x,s.p.y,s.p.z);
+    s.pitch=key===4?-.07:key===3?-.27:key===5?-.13:-.16;
+  }
+  if(flightPreview)vista(params.get('vista')==='city'?0:1);
   const view = openView(canvas, s);
   $('.forest-layer').addEventListener('webglcontextlost', (evt) => {
     evt.preventDefault();
@@ -81,6 +120,10 @@ export function play(params) {
     '<dialog><header><h2></h2>' +
     button('close', 'Close') +
     '</header><div id="notes" role="status"></div><section></section></dialog>';
+  if(config.caverns){
+    $('[data-do="deck"]').textContent='Recall';
+    $('[data-do="book"]').textContent='Section';
+  }
   const box = $('.wilds dialog'),
     body = $('.wilds section');
   const clear = () => {
@@ -209,7 +252,7 @@ export function play(params) {
     } else if (page === 'atlas') {
       title = 'Field atlas';
       html = chart(s) + (s.site.well && s.p.y>s.site.well.bottom ?
-        button('aim-well','Face Skywell · '+Math.round(s.site.well.depth)+' m') : '') + button('editor', 'Edit regions') + button('recall', 'Return to ' + s.home.name);
+        button('aim-well','Face Skywell · '+Math.round(s.site.well.depth)+' m') : '') + (flightPreview?'<a href="?canopy=1">Return to adventure</a>':button('editor', 'Edit regions')+'<a href="?wilds=1">Explore Skywells and Underbough</a>') + button('recall', 'Return to ' + s.home.name);
     } else if (page === 'editor') {
       title = 'World tools';
       if (!keep) {
@@ -240,6 +283,10 @@ export function play(params) {
     if (!keep) box.querySelector('button').focus();
   }
   function choose(cmd) {
+    if(config.caverns){
+      if(cmd==='deck')cmd='recall';
+      if(['book','journal','atlas','editor'].includes(cmd))return section.toggle();
+    }
     if(cmd==='arrival'){show('');intro();return;}
     if(desk&&cmd==='deck'&&context(s))cmd='visit';
     if(desk&&cmd.startsWith('city-')){
@@ -316,6 +363,7 @@ export function play(params) {
       setTimeout(() => URL.revokeObjectURL(a.href), 5000);
     }
     if (cmd === 'apply' && valid) {
+      if(flightPreview)return feedback('This preview keeps your saved worlds separate.');
       if (JSON.stringify(draft) === JSON.stringify(config)) return show('');
       try {
         if (!store) throw Error();
@@ -405,6 +453,11 @@ export function play(params) {
       return;
     }
     if (e.target.tagName === 'BUTTON' && ['Space', 'Enter'].includes(e.code)) return;
+    if(flightPreview&&/^Digit[0-5]$/.test(e.code)){
+      if(!e.repeat){clear();vista(Number(e.code.slice(-1)));}
+      return;
+    }
+    if(config.caverns&&e.code==='KeyX')return section.toggle();
     keys.add(e.code);
     const cmd = {
       KeyC: desk?'book':null, KeyJ:desk?'journal':null,
@@ -489,12 +542,15 @@ export function play(params) {
     );
     const property=desk&&context(s);
     write('#locale strong', desk && (wardAt(site)||discovery(site)) ? locationName(site):game.docked()?site.name:view.biome()??site.name);
-    if(desk)write('[data-do="deck"]',property?'Visit':'Deck');
+    if(desk&&!config.caverns)write('[data-do="deck"]',property?'Visit':'Deck');
     const w=site.well;
     const distance=w ? Math.hypot(p.x-w.x,p.z-w.z) : Infinity;
     const hint=w && p.y>w.bottom ? (distance<w.radius ?
       'Skywell · '+Math.round(p.y-w.bottom)+' m to lower canopy' :
       'Skywell · '+Math.round(distance)+' m · M to aim') : '';
+    if(config.wilds && w && p.y>w.bottom && distance<w.radius+70){
+      write('#locale strong','Skywell · '+w.radius*2+' m wide');
+    }
     if(s.target&&metric(s.target,p)<8&&p.grounded)s.target=null;
     const goal=s.target ? locationName(s.target)+' · '+directions(p,s.target):'';
     if(s.intro!==undefined){
@@ -555,9 +611,19 @@ export function play(params) {
             ? 'WASD   Walk     E   Trade     M   Atlas'
             : desk?'WASD   Move     Space   Glide     M   Atlas     J   Journal':'WASD   Move     Drag   Aim     Hold Space   Glide     G   Toggle',
     );
+    if(flightPreview){
+      write('.hotkeys','0 Market   1–3 Skywells   4 Underbough   5 Horizon   V Camera');
+    }
+    if(config.caverns){
+      write('#locale strong',site.empty?(p.z < -2900?'North Vault':'The Underbough'):site.name);
+      write('.hotkeys',p.gliding?'Drag   Aim     Shift   Dive     F   Lift     V   Camera':'Hold Space   Glide     X   Section     R   Recall');
+      if(!p.gliding&&p.grounded)write('.reading small','Overlook');
+      section.update(p);
+    }
     write('[data-do="glide"]', p.gliding ? 'Fold' : 'Glide');
     write('[data-hold="ShiftLeft"]', p.gliding ? 'Dive' : 'Run');
   }
+  const section=config.caverns?inspector(config,ui):null;
   let autosave = 0;
   function paint(now) {
     if (!panel && !document.hidden) {
@@ -629,6 +695,6 @@ export function play(params) {
       feedback('Could not remember the selected recipe.');
     }
   }
-  if(desk&&!s.book.civic.log.arrival)intro();
+  if(!config.caverns&&!flightPreview&&desk&&!s.book.civic.log.arrival)intro();
   paint(performance.now());
 }

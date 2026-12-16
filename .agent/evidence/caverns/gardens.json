@@ -1,0 +1,31 @@
+{
+  "date": "2026-12-16",
+  "base": "e4ed83c815f643ebd322a8bdcf473ecfa71c2521",
+  "status": "local opt-in sandbox",
+  "seed": 41731,
+  "layout": "Confluence",
+  "engine": "NexusEngine 0.0.5",
+  "tests": {
+    "passed": 226,
+    "failed": 0,
+    "skipped": 0,
+    "command": "node --test --test-concurrency=3 test/*.test.js"
+  },
+  "build": "npm run build -- --base=/AcrossTheCanopy/ passed with Vite warnings",
+  "census": "census.json",
+  "browser": {
+    "runtime": "Offline Chromium WebGL2 SwiftShader. Controlled animation clock, normal controller and physics. No GPU timing qualification.",
+    "video": "72 game frames sampled at 100 ms, first person turn, walk, recall, launch. No audio.",
+    "review": "1280 x 720 stills, held Space 3.5s then bank, dive, lift, section, recall. Storage sentinel unchanged.",
+    "launchTriangles": 426107,
+    "launchFoliageTriangles": 89378,
+    "launchDraws": 21,
+    "firstDenseIterationFoliageTriangles": 141274
+  },
+  "sha256": {
+    "Underbough-Gardens.html": "e4033b07fbc95f6d035843e25f4e256b20026ccffcd2f450fab6b44fb5dc538e",
+    "Underbough-Ferns.jpg": "058dec2163f28349bf15769a986b9cc1718e69693f9a182ed1d6347c0c11a090",
+    "Underbough-Gardens.mp4": "95ae4b3763fa562162e98d792416306b086a6f44fdcd0011d17babd7c3274669",
+    "Underbough-Launch.jpg": "7cac026c3c24055c9f7f2ff3d1751b947aa64428a909035676ad113e8d67c13d"
+  }
+}

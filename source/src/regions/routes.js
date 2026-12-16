@@ -1,3 +1,4 @@
+import { deflect, limbFloor } from './caverns.js';
 import { discovery, inhabited, joined } from './civilization.js';
 import { barriers, blockFloor, quay } from './plots.js';
 import { neighbors, nearestSite, siteAt } from './atlas.js';
@@ -126,10 +127,15 @@ export function createTerrain(config) {
     cache.set(key, shape);
     return shape;
   }
-  function floor(x, z, y, day = 0) {
+  function floor(x,z,y,day=0) {
+    const wood=(config.caverns||config.wilds)?limbFloor(config,x,z,y):-Infinity;
+    return Math.max(wood,standFloor(x,z,y,day));
+  }
+  function standFloor(x, z, y, day) {
     const site = nearestSite(config, x, y, z),
       dx = x - site.x,
       dz = z - site.z;
+    if(site.empty)return -Infinity;
     const { limbs, bridges, caps, houses } = terrain(site, day);
     if (discovery(site) && Math.abs(dx)<=7 && Math.abs(dz)<=7 && y>=site.y) return site.y;
     let h = site.y + blockFloor(site,dx,dz,y-site.y);
@@ -155,6 +161,8 @@ export function createTerrain(config) {
     return h;
   }
   function resolve(p, site, day, buildings) {
+    if(config.caverns||config.wilds)deflect(config,p);
+    if(site.empty)return;
     function keepOut(x, z, r) {
       const dx = p.x - x,
         dz = p.z - z,

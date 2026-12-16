@@ -1,0 +1,290 @@
+{
+  "date": "2026-12-16",
+  "base": "e4ed83c815f643ebd322a8bdcf473ecfa71c2521",
+  "seed": 41731,
+  "layout": "Confluence",
+  "engine": "NexusEngine 0.0.5",
+  "scope": "Local opt-in wilds preview. Existing production saves excluded.",
+  "tests": {
+    "passed": 232,
+    "failed": 0,
+    "skipped": 0,
+    "command": "node --test --test-concurrency=3 test/*.test.js"
+  },
+  "build": "npm run build -- --base=/AcrossTheCanopy/ passed with Vite warnings",
+  "profileSample": {
+    "points": 3087,
+    "names": 36,
+    "ancestries": 16
+  },
+  "measurements": {
+    "shaftSamples": 2401,
+    "referenceClearDiametersM": [
+      50,
+      400,
+      1000
+    ],
+    "referenceDepthM": 1728,
+    "physicsSecondsAt60Hz": [
+      2.4,
+      20.8833,
+      54.1167
+    ],
+    "centerFallSecondsFrom95m": 37.4167,
+    "braidwoodWards": 75,
+    "missionRoutes": 115,
+    "upperCanopyPitchM": [
+      240,
+      960,
+      3840
+    ],
+    "fadeOutM": [
+      17000,
+      22700
+    ]
+  },
+  "browser": {
+    "runtime": "Offline Chromium, WebGL2, SwiftShader, controlled RAF at 1280 by 720",
+    "saveMarkerRetained": true,
+    "frames": {
+      "one": {
+        "elapsed": 0.6500000000000004,
+        "site": "0:0:-14",
+        "x": -0.0006059239032289508,
+        "y": 196.24809088194027,
+        "z": -1538.6187529658544,
+        "grounded": false,
+        "gliding": true,
+        "wings": 1,
+        "speed": 20.766458180083703,
+        "plantTri": 1514,
+        "tri": 282940,
+        "draws": 71,
+        "software": true,
+        "frame": 39,
+        "yaw": 0,
+        "pitch": -0.16,
+        "air": {
+          "x": -0.003572265916784664,
+          "y": 2.327061263375743,
+          "z": -0.16155980109118548
+        }
+      },
+      "key5": {
+        "elapsed": 0.8000000000000008,
+        "site": "0:0:-18",
+        "x": -0.0002573617171525272,
+        "y": 446.02542141549355,
+        "z": -2019.1517436279373,
+        "grounded": false,
+        "gliding": true,
+        "wings": 1,
+        "speed": 20.841023892782623,
+        "plantTri": 0,
+        "tri": 246980,
+        "draws": 87,
+        "software": true,
+        "frame": 6.099999999627471,
+        "yaw": 0,
+        "pitch": -0.13,
+        "air": {
+          "x": -0.007460102134015194,
+          "y": 2.3310364335279417,
+          "z": -0.27276117196602895
+        }
+      },
+      "key2": {
+        "elapsed": 0.9500000000000013,
+        "site": "36:0:-16",
+        "x": 4031.9997246983735,
+        "y": 196.02623695278575,
+        "z": -1828.1519162412758,
+        "grounded": false,
+        "gliding": true,
+        "wings": 1,
+        "speed": 20.88312956511538,
+        "plantTri": 924,
+        "tri": 207129,
+        "draws": 65,
+        "software": true,
+        "frame": 21.399999999906868,
+        "yaw": 0,
+        "pitch": -0.16,
+        "air": {
+          "x": -0.00779064570038989,
+          "y": 2.3960248971148257,
+          "z": -0.23904277376343586
+        }
+      },
+      "key3": {
+        "elapsed": 1.100000000000001,
+        "site": "-36:0:-18",
+        "x": -4032.000299930031,
+        "y": 124.05408816897248,
+        "z": -2003.1615217149838,
+        "grounded": false,
+        "gliding": true,
+        "wings": 1,
+        "speed": 21.0324126313222,
+        "plantTri": 142,
+        "tri": 244515,
+        "draws": 98,
+        "software": true,
+        "frame": 48.89999999990687,
+        "yaw": 0,
+        "pitch": -0.27,
+        "air": {
+          "x": -0.00846250681366365,
+          "y": 3.0155218462914295,
+          "z": -0.22367759147021035
+        }
+      },
+      "key4": {
+        "elapsed": 1.2500000000000004,
+        "site": "0:-36:18",
+        "x": 0,
+        "y": -2496,
+        "z": 2016,
+        "grounded": true,
+        "gliding": false,
+        "wings": 0,
+        "speed": 7.8865106842592265,
+        "plantTri": 89216,
+        "tri": 425891,
+        "draws": 21,
+        "software": true,
+        "frame": 3.7999999998137355,
+        "yaw": 0,
+        "pitch": -0.07,
+        "air": {
+          "x": 0.5986996961422482,
+          "y": -0.7757967183914017,
+          "z": -7.825391293635561
+        }
+      },
+      "key0": {
+        "elapsed": 1.4,
+        "site": "0:0:0",
+        "x": 0,
+        "y": 96,
+        "z": 5,
+        "grounded": true,
+        "gliding": false,
+        "wings": 0,
+        "speed": 0.5798480295117912,
+        "plantTri": 0,
+        "tri": 341967,
+        "draws": 87,
+        "software": true,
+        "frame": 34.5,
+        "yaw": 0,
+        "pitch": -0.17,
+        "air": {
+          "x": -0.027941824217980568,
+          "y": 0.03347329993911603,
+          "z": -0.5782063039947458
+        }
+      },
+      "dive": {
+        "elapsed": 3.949999999999991,
+        "site": "0:0:-14",
+        "x": -0.02484988402835903,
+        "y": 145.92729248404044,
+        "z": -1575.244320727966,
+        "grounded": false,
+        "gliding": true,
+        "wings": 0.12000000014888702,
+        "speed": 42.07795976066761,
+        "plantTri": 1514,
+        "tri": 314234,
+        "draws": 80,
+        "software": true,
+        "frame": 21.299999999813735,
+        "yaw": 0,
+        "pitch": -0.16,
+        "air": {
+          "x": -0.01675555802271831,
+          "y": 3.079572356865065,
+          "z": -0.12126898406593159
+        }
+      },
+      "bank": {
+        "elapsed": 5.449999999999986,
+        "site": "0:0:-14",
+        "x": 39.07262413430105,
+        "y": 130.8119716068052,
+        "z": -1605.2514153386949,
+        "grounded": false,
+        "gliding": true,
+        "wings": 0.9999987935560043,
+        "speed": 37.39714886585327,
+        "plantTri": 2400,
+        "tri": 389036,
+        "draws": 106,
+        "software": true,
+        "frame": 61,
+        "yaw": -2.1750000000000003,
+        "pitch": -0.16,
+        "air": {
+          "x": -0.03513430590760029,
+          "y": 3.8058609384460356,
+          "z": -0.1830232396331616
+        }
+      },
+      "cockpit": {
+        "elapsed": 5.599999999999985,
+        "site": "0:0:-14",
+        "x": 44.287703390715755,
+        "y": 130.61314245746598,
+        "z": -1603.5822429380103,
+        "grounded": false,
+        "gliding": true,
+        "wings": 0.9999996872411441,
+        "speed": 36.70040556842437,
+        "plantTri": 2400,
+        "tri": 381395,
+        "draws": 112,
+        "software": true,
+        "frame": 26.300000000279397,
+        "yaw": -2.1750000000000003,
+        "pitch": -0.16,
+        "air": {
+          "x": -0.039174575228701075,
+          "y": 3.9120775758505855,
+          "z": -0.19845194173327296
+        }
+      },
+      "recall": {
+        "elapsed": 5.599999999999985,
+        "site": "0:0:0",
+        "x": 0,
+        "y": 96,
+        "z": 5,
+        "grounded": true,
+        "gliding": false,
+        "wings": 0,
+        "speed": 0,
+        "plantTri": 0,
+        "tri": 384469,
+        "draws": 85,
+        "software": true,
+        "frame": 366.5,
+        "yaw": 0,
+        "pitch": -0.17,
+        "air": {
+          "x": -0.039174575228701075,
+          "y": 3.9120775758505855,
+          "z": -0.19845194173327296
+        }
+      }
+    }
+  },
+  "limitations": [
+    "No hardware GPU timing or performance qualification",
+    "Biome descendants reuse growth families",
+    "Distant horizon is aggregate geometry",
+    "Underground gardens are regional",
+    "Flight crossings measured in fixed-step simulation, browser test uses short inputs"
+  ],
+  "sha256": "1f6326e4a2c4b2f56330c702e574008eb16024fa1bd2b85581901bcd4585949e"
+}

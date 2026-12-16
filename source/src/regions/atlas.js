@@ -1,3 +1,5 @@
+import { blendStand, ecology, localShaft } from './ecology.js';
+import { forestField } from './caverns.js';
 import { gyroid } from './gyroid.js';
 import { growthPattern, wellColumn } from './forest-patterns.js';
 import { ramp, readCurves, shapeSite } from './depth.js';
@@ -79,7 +81,14 @@ export function makeConfig(seed = 41731, changes = {}) {
     throw new RangeError('Choose at least one region. Weights must be between 0 and 4.');
   if (recipe.version === 2) recipe.curves = readCurves(changes.curves);
   if (recipe.version === 2 && changes.cities === true) recipe.cities = true;
-  return Object.freeze({ ...recipe, weights: Object.freeze([...weights]) });
+  if (recipe.cities && changes.caverns === true) recipe.caverns = true;
+  const out={ ...recipe, weights: Object.freeze([...weights]) };
+  if(recipe.cities && !recipe.caverns && changes.wilds===true){
+    // Civic planning must see exactly the old recipe, including depth edits.
+    Object.defineProperty(out,'foundation',{value:Object.freeze({...out})});
+    out.wilds=true;
+  }
+  return Object.freeze(out);
 }
 
 function mix(v) {
@@ -183,9 +192,23 @@ export function siteAt(config, i, j, k) {
   site.z = k * STEP + (origin ? 0 : 12 * unit(seed + 55) - 6);
   if (cfg.version === 2) {
     Object.defineProperty(site, 'config', { value: cfg });
+    if(cfg.wilds)blendStand(site,profiles,cfg.seed);
     shapeSite(cfg, site, TOP);
+    if(cfg.caverns) {
+      const spatial=forestField(cfg.seed).sample(site.x,site.y,site.z);
+      site.spatial=Object.freeze(spatial);
+      site.empty=spatial.open > -145;
+      site.density=clip(site.density*.45+.55*spatial.density);
+    }
     site.pattern = growthPattern(site);
-    site.well = wellColumn(j === 0 ? site : siteAt(cfg,i,0,k), j, STEP, HEIGHT);
+    if(cfg.wilds){
+      const w=localShaft(cfg.seed,site.x,site.z);
+      const spatial=forestField(cfg.seed).sample(site.x,site.y,site.z);
+      site.spatial=Object.freeze(spatial);
+      site.well=w&&site.y>w.bottom-190?w:null;
+      site.empty=spatial.open > -145 || !!(site.well &&
+        Math.hypot(site.x-w.x,site.z-w.z)<w.radius+103);
+    }else site.well = site.empty ? null : wellColumn(j === 0 ? site : siteAt(cfg,i,0,k), j, STEP, HEIGHT);
   }
   if (cache.size >= 1024) cache.delete(cache.keys().next().value);
   cache.set(id, Object.freeze(site));
@@ -236,5 +259,14 @@ export function biomeAt(config, x, y, z) {
     for(const key in r8) r8[key]+=weight*site.r8[key];
   }
   const best=distribution.indexOf(Math.max(...distribution));
+  if(config.wilds){
+    const env=ecology(config.seed,x,y,z,profiles);
+    const t=ramp(550,1350,Math.hypot(x,z,y-TOP));
+    const well=localShaft(config.seed,x,z);
+    const inside=well && y>well.bottom && Math.hypot(x-well.x,z-well.z)<well.radius;
+    const open=forestField(config.seed).sample(x,y,z).open;
+    const name=inside?'Skywells':open>0?'The Underbough':t>.5?env.name:profiles[best][0];
+    return {...climate,r8,distribution,profile:best+1,name:!inside&&name==='Skywells'?'Skywell Fringe':name,ecology:env.weights,foliage:[...env.color,t*.72]};
+  }
   return {...climate,r8,distribution,profile:best+1,name:profiles[best][0]};
 }

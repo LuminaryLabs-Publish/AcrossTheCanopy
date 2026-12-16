@@ -235,6 +235,7 @@ function trunk(site, index, stride = 1) {
 }
 
 function ancientCount(site) {
+  if(site.empty)return 0;
   const density = site.r8
     ? clamp(site.density + (site.r8.gyroid ?? 0) * (site.r8.weave ?? 0.5) * 0.4)
     : site.density;
@@ -252,6 +253,7 @@ export function ancientPaths(site) {
 }
 
 export function skylinePair(site) {
+  if(site.empty)return [];
   return entwined(site) ? [trunk(site, 2, 2).path, trunk(site, 3, 2).path] : [];
 }
 
@@ -704,6 +706,7 @@ export function growStand(site, day = 0) {
         stand.events.push({ id: tree.id, day: -480, type: 'intertwine', targetId: tree.partnerId });
     }
   }
+  if(site.empty)return stand;
   history(site, stand);
   for (const tree of trees.slice().sort((a, b) => b.rot - a.rot)) colonize(site, stand, tree);
   if (site.r8) {

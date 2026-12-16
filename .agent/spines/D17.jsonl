@@ -2,3 +2,7 @@
 {"release":"9f34a9ec485e04c8d4d3411fcf0e594f73063054","baseline":"Octree residency and low quality are available. Hardware performance remains unknown."}
 {"state":"proposed","milestones":["R09","R18"],"check":"Profile generation, buffer updates, GPU time and memory on identical routes. Retain old meshes until replacements arrive."}
 {"date": "2026-12-16", "state": "sandbox validated", "base": "744ecc9", "evidence": ".agent/evidence/civilizations/playback.json", "change": "Reused wall segments, staged crowd detail and origin-relative combined silhouettes."}
+{"date": "2026-12-16", "state": "sandbox validated", "base": "e4ed83c", "evidence": ".agent/evidence/caverns/playback.json", "change": "Three levels of bough meshes, visibility tests and dedicated shader. Hardware throughput unqualified."}
+{"date": "2026-12-16", "state": "sandbox validated", "base": "e4ed83c", "evidence": ".agent/evidence/caverns/gardens.json", "change": "Cache growth with bough meshes. Review launch submitted 89,378 botanical triangles, down from 141,274 in the first dense iteration."}
+{"date": "2026-12-16", "state": "sandbox validated", "base": "e4ed83c", "evidence": ".agent/evidence/caverns/wilds.json", "change": "Signed hierarchical tile coverage and stable-frame reuse tests. Hardware profiling outstanding."}
+{"date": "2026-12-16", "state": "sandbox validated", "base": "e4ed83c", "evidence": ".agent/evidence/caverns/ridges.json", "change": "Dithered inner transition. Haze and tile extents updated. Profile hardware before release."}

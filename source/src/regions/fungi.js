@@ -93,6 +93,7 @@ function fruit(id, parentId, root, center, r, seed, shelf) {
 }
 
 export function colonies(site, stand) {
+  if(site.empty)return [];
   const cfg = site.r8;
   if (!cfg || cfg.fungi < 0.16) return [];
   const { fungi: density, breadth = 0.5, stature = 0.5, terraces = 0.5 } = cfg;

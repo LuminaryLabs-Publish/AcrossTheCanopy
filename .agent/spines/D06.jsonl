@@ -2,3 +2,5 @@
 {"release":"9f34a9ec485e04c8d4d3411fcf0e594f73063054","baseline":"Day-based succession supports secondary growth."}
 {"state":"proposed","milestones":["R10","R12","R16"],"check":"Compare observed and reloaded cohorts for deadwood, recovery and competition. Keep the flight lane clear."}
 {"date": "2026-12-16", "state": "sandbox validated", "base": "2613538", "evidence": ".agent/evidence/flight/canopy-playback.json", "change": "Secondary trees choose species and crown parameters from the blended local habitat."}
+{"date": "2026-12-16", "state": "sandbox validated", "base": "e4ed83c", "evidence": ".agent/evidence/caverns/gardens.json", "change": "Seeded moss, ferns, leaf sprays and trailing vines sample finished bough triangles. Two new deck forks participate in wood collision."}
+{"date": "2026-12-16", "base": "e4ed83c", "evidence": ".agent/evidence/caverns/crown-release.json", "state": "validated locally", "change": "Expanded canopy active for new adventures. Prior saves retain terrain. Separate unsaved tour. Wide crowns preserve shaft clearance."}

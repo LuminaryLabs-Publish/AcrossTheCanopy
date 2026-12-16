@@ -1,12 +1,35 @@
 // Shared camera-relative light space, matching the regional CPU tile and
 // the local orthographic caster pass. Never use a rebased Y for sky depth.
 export const sunlightGLSL = `
+uniform vec3 skyEye;
+uniform float chamber;
+uniform vec3 forestOrigin;
+vec3 vaultMist(vec3 ray,float dist){
+  vec3 a=mix(vec3(.032,.115,.155),vec3(.31,.64,.68),smoothstep(-.85,.12,ray.y));
+  a=mix(a,vec3(.098,.28,.29),smoothstep(.12,.94,ray.y));
+  vec3 eyePos=skyEye+forestOrigin;
+  // Approximate in-scattering through tilted columns between the crowns.
+  vec2 slope=vec2(.26,-.14);
+  vec2 d=ray.xz+slope*ray.y;
+  vec2 start=eyePos.xz+slope*(eyePos.y+2660.);
+  for(int i=0;i<5;i++){
+    float n=float(i);
+    vec2 q=start-vec2(340.*sin(n*8.+.53),1740.-900.*n);
+    float t=clamp(-dot(q,d)/max(.0001,dot(d,d)),0.,dist);
+    float b=length(q+t*d);
+    float beam=.27*exp(-b*b/29000.)+.12*exp(-b*b/4200.);
+    beam*=.83+.12*sin(b*.068)+.05*cos(b*.147);
+    a+=vec3(1.,.85,.48)*beam*smoothstep(0.,280.,t)*(1.-smoothstep(2000.,3500.,t));
+  }
+  return a;
+}
 uniform vec4 atmosphere; // depth in m, mist, warmth, shaft density
 uniform vec4 weather; // clouds, nocturnal hue, air glow, elapsed
 uniform vec3 solarCenter;
 uniform highp sampler2D transmission;
-uniform vec3 skyEye;
+
 uniform vec4 deckLight;
+uniform vec4 leafPalette;
 uniform vec4 capLight[4];
 const vec3 star=vec3(-.68,1.,.38);
 float exposed(vec3 pos){
@@ -63,7 +86,7 @@ vec3 heavens(vec3 ray){
  float disc=smoothstep(.99972,.99979,angle);
  result+=vec3(1.,.80,.44)*(1.-vapor*.79)*beam*(disc*2.+.57*pow(angle,270.)+.24*pow(angle,18.));
  result+=vec3(.38,.28,.148)*shafts(ray,70.);
- return result;
+ return chamber>0.?mix(result,vaultMist(ray,4700.),chamber):result;
 }
 `;
 export const deepSurface = `
@@ -82,6 +105,7 @@ void livingLight(){
  float openRay=exposed(vWorld);
  float glow=1.-smoothstep(100.,355.,dist);
  vec3 mist=mistColor(atmosphere.x);
+ if(chamber>0.)mist=mix(mist,vaultMist(ray,dist),chamber);
  if(vMaterial==24.){
    outColor=vec4(mix(vec3(vUv,vShade)*mix(1.,.54,night),mist,1.-exp(-dist*.0023)),1.);
    return;
@@ -108,10 +132,15 @@ void livingLight(){
  }
  illuminate();
  vec3 color=outColor.rgb;
+ if(leafPalette.a>0. && (vMaterial==1.||vMaterial==4.)){
+   float lum=dot(color,vec3(.24,.65,.11));
+   color=mix(color,leafPalette.rgb*lum*1.76,leafPalette.a);
+ }
  vec3 warmth=vec3(1.04,.87,.57)+atmosphere.z*vec3(.21,.087,.04);
  vec3 nightFill=mix(vec3(.22,.34,.5),vec3(.055,.105,.21),smoothstep(500.,3000.,depth));
  float beam=openRay*lightField(vWorld);
  vec3 local=mix(vec3(.94,.98,1.),nightFill,night);
+ local=mix(local,vec3(.89,1.,1.),chamber*.83);
  vec3 fill=local+warmth*beam*(.09+.66*night);
  if(vMaterial==11.){
    color*=.98+.19*night;
@@ -143,3 +172,118 @@ void livingLight(){
  outColor=vec4(color,1.);
 }
 `;
+
+// Bough sweeps are already in the current origin frame. Keep them out of
+// the costlier character, cutaway and village lighting shader.
+export const woodVertex = `#version 300 es
+precision highp float;
+layout(location=0) in vec3 position;
+layout(location=1) in vec3 normal;
+layout(location=2) in vec2 uv;
+layout(location=3) in vec2 materialShade;
+uniform mat4 vp;
+out vec3 vNormal; out vec3 vWorld; out vec2 vUv; out float vShade;
+flat out float vMaterial;
+void main(){
+  vWorld=position; vNormal=normal; vMaterial=materialShade.x;
+  vUv=uv; vShade=materialShade.y;
+  gl_Position=vp*vec4(position,1.);
+}`;
+export const woodFragment = `#version 300 es
+precision highp float;
+in vec3 vNormal; in vec3 vWorld; in vec2 vUv; in float vShade;
+flat in float vMaterial;
+uniform vec3 eye;
+uniform sampler2D barkMap;
+uniform sampler2D fibres;
+out vec4 outColor;
+${sunlightGLSL}
+void main(){
+ vec3 delta=vWorld-eye;
+ float dist=max(.01,length(delta));
+ vec3 ray=delta/dist;
+ vec3 mist=mix(mistColor(atmosphere.x),vaultMist(ray,dist),chamber);
+ if(vMaterial==38.){
+   float range=length(delta.xz);
+   if(range<1300. || dist>22700.)discard;
+   // Reveal the next layer through the transition instead of writing
+   // an opaque, mist-coloured polygon in front of it.
+   float coverage=smoothstep(1300.,1940.,range);
+   if(coverage<1. && fract(52.982*fract(dot(gl_FragCoord.xy,vec2(.06711,.00584))))>coverage)discard;
+   float t=1.-smoothstep(17000.,22700.,dist);
+   float haze=exp(-dist*.000126);
+   float valley=smoothstep(.036,.49,-ray.y);
+   float drop=max(0.,-ray.y);
+   mist=mix(mist,depthColor(atmosphere.x+drop*660.),smoothstep(0.,.84,drop));
+   t*=(1.-.95*valley)*smoothstep(-690.,-120.,vWorld.y+forestOrigin.y);
+   vec3 world=vWorld+forestOrigin;
+   float leaf=texture(fibres,(world.xz+world.y*vec2(.36,.72))*.0028).g;
+   vec3 farColor=mix(vec3(.115,.258,.33),vec3(vUv,vShade)*(.72+.57*leaf),haze);
+   float sunlit=.76+.24*abs(dot(normalize(vNormal),normalize(vec3(-.6,1.,.38))));
+   outColor=vec4(mix(mist,farColor*sunlit,t*(.14+.51*haze)),1.);
+   return;
+ }
+ if(vMaterial>=25.){
+   vec3 p=vWorld+forestOrigin;
+   vec3 n=normalize(vNormal);
+   if(dot(n,ray)>0.)n=-n;
+   vec3 sun=normalize(vec3(.48,.75,.37));
+   vec2 st=vec2(p.x+.51*p.z,p.y-.31*p.z);
+   vec4 grain=texture(fibres,st*.019);
+   vec3 grain2=texture(barkMap,st*vec2(.021,.006)+.058*grain.rg).rgb;
+   float ridge=sin(.24*st.x+.09*st.y+4.*grain.g+grain2.b*3.);
+   float edge=pow(max(0.,1.+dot(n,ray)),3.);
+   float facing=max(0.,dot(n,sun)+.24*(grain.r-.5));
+   float dapples=.5+.5*sin(.017*p.x+.014*p.y+sin(.026*p.z)*2.+grain.b);
+   vec3 base=vec3(vUv,vShade);
+   if(vMaterial==25. || vMaterial==26. || vMaterial==36.){
+     float furrow=sin(.49*st.x+.14*st.y+7.*grain.r+2.*sin(.34*st.y));
+     vec2 slope=vec2(p.x+.28*p.y,p.z-.36*p.y);
+     if(vMaterial==36.)slope*=6.5;
+     vec4 mat=texture(fibres,slope*.0047+.015*grain.rg);
+     vec4 pile=texture(fibres,slope*.49+grain.ba*.09);
+     vec4 flecks=texture(fibres,slope*2.48);
+     float wet=mat.b*.47+grain.r*.36+pile.b*.17;
+     float mossWeight=smoothstep(.44,.71,n.y*.59+wet*.94-.11+.095*ridge);
+     vec3 bark=vec3(.335,.218,.148)*(.48+.94*grain2.r+.18*grain.b+.15*ridge+.09*furrow);
+     vec3 velvet=mix(vec3(.055,.178,.086),vec3(.47,.591,.136),smoothstep(.24,.81,wet+.13*grain.a));
+     float fuzz=.44+.4*pile.g+.51*flecks.r+.17*grain.g;
+     base=mix(bark,velvet*fuzz,mossWeight);
+     facing=clamp(facing+mossWeight*(pile.g-.5)*.34,0.,1.);
+   }
+   if(vMaterial==30.){
+     float leaves=texture(fibres,st*.036).r;
+     float cluster=sin(st.y*.35+grain.g*4.)*sin(st.x*.15+grain.b*5.);
+     float rough=.5*cluster+.93*(leaves-.5);
+     base*=.84+.24*smoothstep(.0,.25,dot(n,-ray)-rough*.48);
+     base*=.93+rough*.53;
+     facing=clamp(facing+rough*.65,0.,1.);
+   }
+   vec3 c=base*(vec3(.25,.43,.52)+vec3(1.26,1.16,.83)*facing*(.46+.69*dapples));
+   c+=vec3(.16,.31,.24)*edge*(.23+.77*facing);
+   c+=vec3(.011,.056,.064)*max(0.,-n.y);
+   if(vMaterial==28.)c=base*1.36;
+   if(vMaterial==29.)c+=base*.42;
+   float fog=1.-exp(-dist*(vMaterial==28.?.00053:.00086));
+   if(chamber==0. && atmosphere.x<520.){
+     float drop=max(0.,-ray.y);
+     mist=mix(mist,depthColor(atmosphere.x+drop*660.),smoothstep(0.,.84,drop));
+     c*=1.-.67*smoothstep(240.,1580.,-delta.y);
+   }
+   outColor=vec4(mix(c,mist,fog),1.);
+   return;
+ }
+
+ vec3 paint=vec3(vUv,vShade);
+ if(vMaterial==7.){
+   vec3 p=vWorld+forestOrigin;
+   vec2 uv=vec2(p.x*.076+p.y*.21,p.z*.44);
+   vec4 fibre=texture(fibres,uv);
+   float growthRing=sin(110.*uv.y+8.*fibre.g+1.3*sin(7.*uv.x));
+   vec3 wood=paint*(.57+.26*fibre.r+.087*growthRing);
+   float damp=smoothstep(2.75,4.2,abs(p.x)+.44*fibre.g);
+   float seam=1.-smoothstep(.02,.085,abs(fract((p.z+4.6)/.8)-.5)*.8);
+   paint=mix(wood,vec3(.18,.29,.095)*(.52+fibre.g),damp)*(.82+.18*(1.-seam));
+ }else paint*=vMaterial==11.?1.25:.76;
+ outColor=vec4(paint,1.);
+}`;

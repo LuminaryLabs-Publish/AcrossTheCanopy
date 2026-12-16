@@ -36,6 +36,7 @@ export function lightTile(cfg, p) {
         const a = siteAt(cfg, i, layer, k);
         const [u, v] = solar(a.x, h, a.z);
         if (Math.abs(x - u) > 157 || Math.abs(z - v) > 151) continue;
+        if(a.empty)continue;
         const path = skyline(a).path;
         count++;
         if (layer > j) block(...solar(a.x, a.y, a.z), 14, 0);
@@ -81,6 +82,7 @@ export function sunlight(config) {
 // Far geometry is drawn in sparse 4x4x4 blocks. Every proxy inherits its
 // primary stem from the same site as the playable stand. Parallax is real.
 function proxy(out, a, origin) {
+  if(a.empty)return;
   const path = skyline(a).path;
   const coords = ([x, y, z]) => [a.x + x - origin[0], a.y + y - origin[1], a.z + z - origin[2]];
   const add = (point, value) => out.push(...point, 0, 1, 0, value, a.r8.fungi, 20, a.r8.dark);
@@ -104,7 +106,7 @@ function proxy(out, a, origin) {
   for (const axis of skylinePair(a)) ribbons(axis, 1);
   for (const n of [13, 17]) {
     const center = coords(path[n]),
-      r = (13 + a.density * 15) * (n === 17 ? 0.74 : 1);
+      r = (a.config?.wilds && a.j===0 ? 2.45 : 1) * (13 + a.density * 15) * (n === 17 ? 0.74 : 1);
     const peak = shift(center, 1, 6 + a.r8.fungi * 5);
     const ring = Array.from({ length: 6 }, (_, k) => [
       center[0] + r * Math.cos(k * 1.0472),

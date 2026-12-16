@@ -1,0 +1,257 @@
+{
+  "date": "2026-12-16",
+  "base": "e4ed83c815f643ebd322a8bdcf473ecfa71c2521",
+  "status": "local sandbox only",
+  "engine": "NexusEngine 0.0.5 @ 0c393ff8",
+  "seed": 41731,
+  "layout": "Confluence",
+  "tests": {
+    "total": 223,
+    "failed": 0,
+    "skipped": 0,
+    "new": 6,
+    "command": "node --test --test-concurrency=2 test/*.test.js"
+  },
+  "build": "npm run build -- --base=/AcrossTheCanopy/",
+  "browser": {
+    "environment": "Playwright, Chromium 141, WebGL 2 SwiftShader, local production build",
+    "query": "?caverns=1&seed=41731",
+    "viewport": [
+      1280,
+      720
+    ],
+    "renderResolution": "Adaptive software resolution. The separate review still uses 1280 x 720.",
+    "regression": "At the north constriction, a moss crown reached through the chase camera in the initial review. Bent the supporting axes, reserved clearance before decorating and added a triangle-bound test at three detail levels.",
+    "protocol": "Held Space, arrow-key camera sweeps. Controlled requestAnimationFrame advances the normal 60 Hz game loop in 0.5 s intervals. No teleports, direct pose writes or changes to flight physics in the harness.",
+    "flightSeconds": 210,
+    "jpegFrames": 420,
+    "stepDistanceM": {
+      "min": 8.535,
+      "median": 13.476,
+      "p95": 13.737,
+      "max": 13.766
+    },
+    "start": [
+      0,
+      -2496,
+      2016
+    ],
+    "end": [
+      1.756,
+      -2896.962,
+      -3561.383
+    ],
+    "northwardMetres": 5577.38,
+    "siteCount": 54,
+    "allFramesGliding": true,
+    "exceptions": 0,
+    "triangles": {
+      "min": 190238,
+      "median": 370052.0,
+      "p95": 422485,
+      "max": 430168
+    },
+    "drawCalls": {
+      "min": 9,
+      "median": 12.0,
+      "p95": 15,
+      "max": 15
+    },
+    "cpuSubmitMs": {
+      "min": 2.5,
+      "median": 7.0,
+      "p95": 61.8,
+      "max": 678.9
+    },
+    "physicalGpuFps": null,
+    "additionalChecks": [
+      "bank",
+      "dive",
+      "pull up",
+      "section toggle",
+      "recall",
+      "prior save protected"
+    ],
+    "keyframes": [
+      {
+        "x": 4.119,
+        "y": -2509.023,
+        "z": 1806.768,
+        "pitch": -0.07,
+        "speed": 15.586
+      },
+      {
+        "x": 2.265,
+        "y": -2524.929,
+        "z": 1554.552,
+        "pitch": -0.07,
+        "speed": 16.886
+      },
+      {
+        "x": -3.677,
+        "y": -2541.151,
+        "z": 1287.554,
+        "pitch": -0.07,
+        "speed": 18.102
+      },
+      {
+        "x": -5.067,
+        "y": -2562.13,
+        "z": 1020.657,
+        "pitch": 0.113,
+        "speed": 17.891
+      },
+      {
+        "x": 0.176,
+        "y": -2585.214,
+        "z": 751.745,
+        "pitch": -0.07,
+        "speed": 17.824
+      },
+      {
+        "x": 4.088,
+        "y": -2605.094,
+        "z": 480.888,
+        "pitch": -0.07,
+        "speed": 17.794
+      },
+      {
+        "x": 0.611,
+        "y": -2621.222,
+        "z": 207.67,
+        "pitch": -0.07,
+        "speed": 17.933
+      },
+      {
+        "x": -4.792,
+        "y": -2639.424,
+        "z": -66.13,
+        "pitch": -0.237,
+        "speed": 17.766
+      },
+      {
+        "x": -3.548,
+        "y": -2662.176,
+        "z": -340.014,
+        "pitch": -0.07,
+        "speed": 18.096
+      },
+      {
+        "x": 2.369,
+        "y": -2684.381,
+        "z": -612.821,
+        "pitch": -0.07,
+        "speed": 18.038
+      },
+      {
+        "x": 3.622,
+        "y": -2702.036,
+        "z": -885.891,
+        "pitch": -0.07,
+        "speed": 18.135
+      },
+      {
+        "x": -1.759,
+        "y": -2718.665,
+        "z": -1157.213,
+        "pitch": -0.07,
+        "speed": 18.175
+      },
+      {
+        "x": -5.462,
+        "y": -2739.59,
+        "z": -1422.971,
+        "pitch": 0.08,
+        "speed": 18.181
+      },
+      {
+        "x": -1.99,
+        "y": -2762.833,
+        "z": -1685.76,
+        "pitch": -0.07,
+        "speed": 17.884
+      },
+      {
+        "x": 3.603,
+        "y": -2783.162,
+        "z": -1951.519,
+        "pitch": -0.07,
+        "speed": 17.837
+      },
+      {
+        "x": 3.054,
+        "y": -2799.31,
+        "z": -2220.366,
+        "pitch": -0.07,
+        "speed": 18.134
+      },
+      {
+        "x": -2.818,
+        "y": -2817.12,
+        "z": -2490.121,
+        "pitch": -0.07,
+        "speed": 17.909
+      },
+      {
+        "x": -5.033,
+        "y": -2839.377,
+        "z": -2758.577,
+        "pitch": -0.07,
+        "speed": 18.133
+      },
+      {
+        "x": -0.235,
+        "y": -2862.143,
+        "z": -3025.672,
+        "pitch": -0.07,
+        "speed": 17.839
+      },
+      {
+        "x": 4.335,
+        "y": -2880.485,
+        "z": -3295.1,
+        "pitch": -0.07,
+        "speed": 18.374
+      },
+      {
+        "x": 1.756,
+        "y": -2896.962,
+        "z": -3561.383,
+        "pitch": -0.07,
+        "speed": 18.137
+      }
+    ]
+  },
+  "smoke": {
+    "offlineWebGL2": true,
+    "httpRequests": 0,
+    "exceptions": 0,
+    "offlineAfterClearanceFix": [
+      "Space",
+      "X",
+      "D",
+      "Shift",
+      "F",
+      "R"
+    ],
+    "realTimeInputsBeforeClearanceFix": [
+      "hold Space",
+      "D",
+      "V",
+      "X",
+      "release Space",
+      "R",
+      "G"
+    ],
+    "storage": "Braidwood saved at pagehide. No change during sandbox flight. Reopened in Braidwood Bell Market."
+  },
+  "review": {
+    "clip": "420 sampled gameplay frames encoded at 12 fps for 6x playback, no audio or synthesized frames.",
+    "limits": "Software rendering. Capsule collision approximates the wood. Sampling side-room routes does not validate manual glides through them.",
+    "sha256": {
+      "Underbough.html": "4de398958d971d34b57b73084bce6cca8f8796f7e8aae72927ce411704095568",
+      "Underbough.mp4": "2b59b7549b6f67201513839a3db5ceb267e37ebfc94fb634c3a05668806b2830",
+      "Underbough.jpg": "2ff3023c6055a915af6d7fca144ebd4d16bc9abea6b713d42449bc647413867f"
+    }
+  }
+}
