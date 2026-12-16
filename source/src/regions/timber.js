@@ -155,10 +155,10 @@ function crown(out, tree, branch, site, lod, rand, detail) {
         : 8.1;
   // Buds facing a bright opening spread laterally. At depth the crowns
   // thin, exposing structure while keeping the identifiable leading tips.
-  const sun = (growth?.sun ?? site.light) * (1 - 0.86 * (growth?.dark ?? 0));
+  const sun = (tree.habitat?.sun ?? growth?.sun ?? site.light) * (1 - 0.86 * (growth?.dark ?? 0));
   const lean = growth?.gyroid ?? 0;
   const spread = growth ? (0.65 + 0.76 * (growth.crownSpread ?? 0.5)) * (0.52 + 0.58 * sun) : 1;
-  const width = size * (0.84 + rand() * 0.36) * (0.87 + 0.32 * site.density);
+  const width = size * (0.84 + rand() * 0.36) * (0.87 + 0.32 * (tree.habitat?.density ?? site.density));
   const r = Math.min(room(p) * (growth ? 0.44 : 0.65), width * spread);
   const h =
     r *
@@ -249,10 +249,13 @@ function sample(path, n) {
 
 function distant(out, trees, site) {
   const old = trees.filter((t) => t.role === 'ancient');
+  const braided = old.some(t => t.joint === 'intertwined');
   for (const t of old) {
     const rand = dice(t.seed);
-    simpleWood(sample(t.path, old.length > 2 ? 4 : 7), old.length > 2 ? 3 : 4, out);
+    simpleWood(sample(t.path, t.joint === 'intertwined' ? 12 : old.length > 2 ? 4 : 7), old.length > 2 ? 3 : 4, out);
     crown(out, t, t, site, 2, rand, false);
+    // Spend the 200 triangle budget on the two silhouettes before small limbs.
+    if (braided) continue;
     // Retain a wide fork and the largest lateral cloud of each old trunk.
     const limbs = t.branches.filter((b) =>
       (b.role === 'fork' || b.role === 'bough') && (!site.r8 || b.joint !== 'graft'),
@@ -294,12 +297,12 @@ export function timber(site, stand, lod = 0) {
   else {
     for (const t of trees) {
       const small = t.role === 'sapling';
-      const path = sample(t.path, small ? (site.r8 ? 3 : 4) : 11);
+      const path = sample(t.path, small ? (site.r8 ? 3 : 4) : t.joint === 'intertwined' ? 17 : 11);
       simpleWood(path, small ? 3 : t.role === 'fallen' ? 4 : old >= 4 ? 6 : 7, out);
       for (const b of t.branches) {
         if (b.role === 'twig' || (small && old >= 3)) continue;
         const coarse = old >= 4 || b.role === 'root';
-        const samples = small ? 2 : site.r8 && old >= 4 && b.role === 'root' ? 3 : old >= 3 ? 4 : 5;
+        const samples = b.role === 'runner' ? 13 : small ? 2 : site.r8 && old >= 4 && b.role === 'root' ? 3 : old >= 3 ? 4 : 5;
         simpleWood(sample(b.path, samples), small || coarse ? 3 : 4, out);
       }
     }

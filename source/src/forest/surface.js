@@ -321,15 +321,16 @@ void illuminate(){
 ${deepSurface}
 uniform bool chaseCutaway;
 void main(){
- // Fade only static occluders between the lens and the rider. Dynamic
- // pilot, equipment, depth/shadow maps and first-person views are excluded.
- if(chaseCutaway){
+ // Only foreground bark and leaves can obscure the pilot. Keep the
+ // footing, mushroom caps, decks, houses and everything behind them intact.
+ bool vegetation=vMaterial==0. || vMaterial==1. || vMaterial==4.;
+ if(chaseCutaway && vegetation && vWorld.y>rider.y+.16){
    vec3 boom=rider+vec3(0.,1.29,0.)-eye;
    vec3 offset=vWorld-eye;
    float t=dot(offset,boom)/max(.001,dot(boom,boom));
-   if(t>=0. && t<1.03){
+   if(t>=0. && t<.96){
      float radial=length(offset-t*boom);
-     float edge=smoothstep(.32+1.18*t,.57+1.6*t,radial);
+     float edge=smoothstep(.20+.55*t,.34+.76*t,radial);
      if(edge<1. && edge<=fract(dot(floor(gl_FragCoord.xy),vec2(.7548777,.5698403))))discard;
    }
  }

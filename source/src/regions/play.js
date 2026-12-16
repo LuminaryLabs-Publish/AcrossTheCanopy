@@ -440,7 +440,7 @@ export function play(params) {
         '  ·  ' +
         (site.r8 ? Math.max(0, Math.round(96 - p.y)) + ' m down' : Math.round(p.y) + ' m'),
     );
-    write('#locale strong', site.name);
+    write('#locale strong', game.docked() ? site.name : view.biome() ?? site.name);
     const w=site.well;
     const distance=w ? Math.hypot(p.x-w.x,p.z-w.z) : Infinity;
     const hint=w && p.y>w.bottom ? (distance<w.radius ?

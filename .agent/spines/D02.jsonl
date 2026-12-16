@@ -2,3 +2,4 @@
 {"release":"9f34a9ec485e04c8d4d3411fcf0e594f73063054","baseline":"16 profiles use 47 curves at six depths. Eight start enabled."}
 {"state":"proposed","milestones":["R10","R16"],"check":"Verify 4,512 control responses and blended transitions in three layouts. Preserve saved coordinates."}
 {"date": "2026-12-16", "state": "sandbox validated", "base": "acb314d", "evidence": ".agent/evidence/flight/F05-playback.json", "change": "Surface Skywells open northeast of settlements, 24–32 aligned layers with guard cells and vertical airflow. North Confluence freefall cleared 1728 metres."}
+{"date": "2026-12-16", "state": "sandbox validated", "base": "2613538", "evidence": ".agent/evidence/flight/canopy-playback.json", "change": "Living regions sample climate and wind in world space. Deck identities, routes, old recipes and storage keys stay stable."}

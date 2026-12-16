@@ -1,3 +1,4 @@
 {"id":"D09","title":"Sun and atmosphere","master":".agent/spine.jsonl","role":"Domain record. Preserve R08 facts and append evidence with the tested revision.","sources":["source/src/regions/skyline.js","source/src/forest/solar.js","source/src/forest/sky.js"]}
 {"release":"9f34a9ec485e04c8d4d3411fcf0e594f73063054","baseline":"Projected canopy transmission is approximate. Ambient light fades to darkness by 500 m."}
 {"state":"proposed","milestones":["R13"],"check":"Compare open and blocked rays around 500 m and at 2 km. Keep the sun disc and shadows aligned."}
+{"date": "2026-12-16", "state": "sandbox validated", "base": "2613538", "evidence": ".agent/evidence/flight/canopy-playback.json", "change": "Atmospheric parameters use the same habitat as the flight path. Beacon power remains specific to the local settlement."}

@@ -1,0 +1,191 @@
+{
+  "seed": 41731,
+  "generation": 2,
+  "base": "2613538",
+  "date": "2026-12-16",
+  "tests": {
+    "existing": 207,
+    "new": 4,
+    "total": 211,
+    "failed": 0
+  },
+  "sample": {
+    "method": "Layouts 0 through 2, i and k from -3 to 3, layers 0, -5, -15, -32, day 1. Check each stand, measure absolute turns on the horizon paths, sample both mesh budgets on every fourth stand.",
+    "transitionUnits": "Confluence [east metres, south metres] at y=96, first Skywells label heading north in 1 m increments.",
+    "n": 588,
+    "braided": 384,
+    "issues": 0,
+    "samples": [],
+    "min": 1.9233810543472152,
+    "max": 2.9848904097128273,
+    "maxTriangles": [
+      2916,
+      200
+    ],
+    "transitions": [
+      [
+        -32,
+        -41
+      ],
+      [
+        -24,
+        -42
+      ],
+      [
+        -16,
+        -45
+      ],
+      [
+        -8,
+        -49
+      ],
+      [
+        0,
+        -51
+      ],
+      [
+        8,
+        -51
+      ],
+      [
+        16,
+        -51
+      ],
+      [
+        24,
+        -50
+      ],
+      [
+        32,
+        -50
+      ]
+    ]
+  },
+  "browser": {
+    "renderer": "Chromium SwiftShader, low quality, scripted frame timing. No hardware frame rate claim.",
+    "layout": "Confluence",
+    "build": "play-B4bOIp_5.js",
+    "sha256": "c2aec2fcb4899df37ad544b220f9050b8e68ea90759406c7a55646167d87740a",
+    "method": "Hold Space, bank, dive, recover, flare, fold and recall. Reposition the pilot to the generated mushroom centre at -599.438, -972.783, 637.351 in the browser fixture, tilt and walk, then switch to first person.",
+    "errors": [],
+    "frames": {
+      "start": {
+        "gliding": false,
+        "grounded": true,
+        "cameraDistance": 4.15,
+        "site": "Braidwood",
+        "biome": "Braidwood",
+        "cutaway": false,
+        "y": 96
+      },
+      "cruise": {
+        "gliding": true,
+        "grounded": false,
+        "cameraDistance": 6.9255416630332,
+        "site": "Braidwood",
+        "biome": "Braidwood",
+        "cutaway": false,
+        "y": 99.16379573539936
+      },
+      "bank": {
+        "gliding": true,
+        "grounded": false,
+        "cameraDistance": 6.9853553808007565,
+        "site": "Braidwood",
+        "biome": "Braidwood",
+        "cutaway": false,
+        "y": 98.7521266862223
+      },
+      "dive": {
+        "gliding": true,
+        "grounded": false,
+        "cameraDistance": 4.9507640520101726,
+        "site": "Braidwood",
+        "biome": "Braidwood",
+        "cutaway": false,
+        "y": 93.17650652622227
+      },
+      "recover": {
+        "gliding": true,
+        "grounded": false,
+        "cameraDistance": 7.468390780651171,
+        "site": "Braidwood",
+        "biome": "Braidwood",
+        "cutaway": true,
+        "y": 89.76803808005019
+      },
+      "flare": {
+        "gliding": true,
+        "grounded": false,
+        "cameraDistance": 2.369999999999999,
+        "site": "Braidwood",
+        "biome": "Braidwood",
+        "cutaway": false,
+        "y": 89.40155297906708
+      },
+      "fold": {
+        "gliding": false,
+        "grounded": true,
+        "cameraDistance": 4.1675601183680335,
+        "site": "Braidwood",
+        "biome": "Braidwood",
+        "cutaway": true,
+        "y": 85.08106517653412
+      },
+      "deck": {
+        "gliding": false,
+        "grounded": true,
+        "cameraDistance": 4.15,
+        "site": "Braidwood",
+        "biome": "Braidwood",
+        "cutaway": false,
+        "y": 96
+      },
+      "landed": {
+        "gliding": false,
+        "grounded": true,
+        "cameraDistance": 4.15,
+        "site": "Braidwood",
+        "biome": "Braidwood",
+        "cutaway": false,
+        "y": 96
+      },
+      "fungal": {
+        "gliding": false,
+        "grounded": true,
+        "cameraDistance": 4.15,
+        "site": "Fungal Canopy",
+        "biome": "Fungal Canopy",
+        "cutaway": false,
+        "y": -972.7826299420558
+      },
+      "look": {
+        "gliding": false,
+        "grounded": true,
+        "cameraDistance": 4.15,
+        "site": "Fungal Canopy",
+        "biome": "Fungal Canopy",
+        "cutaway": false,
+        "y": -972.7826299420558
+      },
+      "walk": {
+        "gliding": false,
+        "grounded": true,
+        "cameraDistance": 4.15,
+        "site": "Fungal Canopy",
+        "biome": "Fungal Canopy",
+        "cutaway": false,
+        "y": -972.8760712800404
+      },
+      "first": {
+        "gliding": false,
+        "grounded": true,
+        "cameraDistance": 0,
+        "site": "Fungal Canopy",
+        "biome": "Fungal Canopy",
+        "cutaway": false,
+        "y": -972.8933713068874
+      }
+    }
+  }
+}

@@ -170,10 +170,10 @@ export function preview(cfg) {
         ];
         const [u, v] = xy(0, 0, 0);
         for (const t of growStand(a, 1).trees) {
-          for (const limb of [t, ...t.branches.filter((b) => b.role === 'bough').slice(0, 3)]) {
+          for (const limb of [t, ...t.branches.filter((b) => b.role === 'runner'), ...t.branches.filter((b) => b.role === 'bough').slice(0, 3)]) {
             lines.push(
               '<polyline fill="none" stroke="' +
-                color +
+                colors[((t.habitat?.profile ?? a.profile) - 1) % 8] +
                 '" opacity="' +
                 (k ? '.49' : '.9') +
                 '" stroke-width="' +

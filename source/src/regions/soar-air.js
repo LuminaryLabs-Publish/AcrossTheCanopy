@@ -1,7 +1,7 @@
 // Regional weather shapes Nexus wind samples. The field is independent of
 // draw distance, streaming order, and which site owns the player's mesh.
 import { wellInfluence } from './forest-patterns.js';
-import { STEP, HEIGHT, TOP } from './atlas.js';
+import { biomeAt, STEP, HEIGHT, TOP } from './atlas.js';
 import { createEngine } from 'nexusengine';
 import physics from 'nexusengine/domains/physics/contract';
 import state from 'nexusengine/domains/physics/state-schema';
@@ -85,17 +85,20 @@ export function airAt(site, x, y, z, t = 0) {
   const u = Number.isInteger(site.i) ? x - site.i * STEP : dx;
   const v = Number.isInteger(site.k) ? z - site.k * STEP : dz;
   const w = Number.isInteger(site.j) ? y - TOP - site.j * HEIGHT : dy;
-  const local =
+  // Only deck effects are local. Wind and light cross the ownership
+  // boundary with the same warped gradients used by the forest.
+  const habitat = site.config ? biomeAt(site.config, x, y, z) : site;
+  const local = site.config ? smooth((1 - Math.hypot(2*u/STEP, 2*v/STEP, 2*w/HEIGHT)) * 4) :
     smooth((STEP / 2 - Math.max(Math.abs(u), Math.abs(v))) / 14) * smooth((HEIGHT / 2 - Math.abs(w)) / 14);
-  const exposure = clamp(site.wind ?? 0.5);
-  const light = clamp(site.light ?? 0.5);
+  const exposure = clamp(habitat.wind ?? 0.5);
+  const light = clamp(habitat.light ?? 0.5);
   const shelter = (1 - smooth((distance - 7) / 16)) * (1 - smooth(Math.abs(dy) / 15));
   const breeze = (0.24 + 1.24 * exposure) * smooth(8 * exposure);
-  const gain = 1 + local * (breeze * (1 - 0.79 * shelter) - 1);
+  const gain = site.config ? breeze * (1 - local * 0.79 * shelter) : 1 + local * (breeze * (1 - 0.79 * shelter) - 1);
   const phase = t / PERIOD + (x + z) * 0.004 + y * 0.003;
   const speed =
     (curves.base +
-      sample(curves.gust, phase - Math.floor(phase)) * (1 + local * ((site.r8?.turbulence ?? 0.5) - 0.5))) *
+      sample(curves.gust, phase - Math.floor(phase)) * (1 + (site.config ? 1 : local) * ((habitat.r8?.turbulence ?? 0.5) - 0.5))) *
     gain;
   const angle = (t * Math.PI) / 90;
   const column = sample(curves.rim, clamp(Math.hypot(dx, dz + 26) / 22));

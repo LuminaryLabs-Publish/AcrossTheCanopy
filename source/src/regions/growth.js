@@ -1,3 +1,4 @@
+import { biomeAt } from './atlas.js';
 import { gyroid, gyroidGradient } from './gyroid.js';
 
 // Regional growth axes. All coordinates are relative to the owning site, Y up.
@@ -167,52 +168,70 @@ function crown(tree, site) {
 // Two independently rooted stems wind around a common axis. Their centres
 // diverge at the crown. Winding is measured at a shared altitude, not by age.
 function entwined(site) {
-  return (
-    site.r8 && (site.profile === 3 || random(site.seed, 'coil') < (site.r8.torsion ?? 0.5) * (site.density + (site.pattern?.coil ?? 0)))
-  );
+  if (!site.r8) return false;
+  if ([2, 3, 5, 7].includes(site.profile)) return true;
+  const affinity = (site.r8.torsion ?? 0.5) * (site.density + (site.pattern?.coil ?? 0));
+  return site.density >= 0.45 && random(site.seed, 'coil') < affinity;
 }
 
-function trunk(site, index) {
+function trunk(site, index, stride = 1) {
   const seed = seedOf(site.seed, 'giant' + index);
-  const species = speciesByProfile[index ? Math.floor(random(seed, 'species') * 8) : site.profile - 1];
+  const pair = index >= 2 && entwined(site);
+  const side = pair && !site.well && random(site.seed, 'bank') < 0.5 ? -1 : 1;
   let x = index ? (index === 3 ? -1 : 1) * (24 + random(seed, 'x') * 12 + 13 * (site.aperture ?? 0)) : -21;
   let z = index ? (index === 1 ? -1 : 1) * (23 + random(seed, 'z') * 12 + 13 * (site.aperture ?? 0)) : -19;
   // Grow away from the NE well without clipping the trunk or its children.
   if (site.well && index === 1) { x = -x; z = -z; }
+  // Each root samples its surroundings independently of streaming and LOD.
+  let species = speciesByProfile[index ? Math.floor(random(seed, 'species') * 8) : site.profile - 1];
+  let habitat;
+  if (site.config && index && stride === 1) {
+    const local = biomeAt(site.config, site.x + (pair ? side * 30 : x), site.y, site.z + (pair ? 30 : z));
+    const { moisture, wind, density, light } = local;
+    habitat = { moisture, wind, density, light, sun: local.r8.sun, profile: local.profile };
+    let pick = random(seed, 'species');
+    const chosen = local.distribution.findIndex(weight => (pick -= weight) < 0);
+    species = speciesByProfile[chosen] ?? species;
+  }
   const form = site.pattern;
   const bend = random(seed, 'turn') * tau;
   const girth = (0.85 + site.age * 0.36) * (index ? 0.71 : 1);
-  const height = index ? 40 + random(seed, 'height') * 25 : 59 + site.light * 7;
-  const pair = index >= 2 && entwined(site);
+  const height = index ? 40 + random(pair ? site.seed : seed, 'height') * 25 : 59 + site.light * 7;
+  const steps = pair ? 32 : 18;
+  const rate = pair ? (0.044 + (0.044 + 0.091 * (form?.coil ?? 0)) * (site.r8.torsion ?? 0.5)) : 0;
+  const handedness = site.profile !== 3 && random(site.seed, 'twist') < 0.5 ? -1 : 1;
+  const phase0 = tau * random(site.seed, 'winding');
   const path = [];
-  for (let i = 0; i <= 18; i++) {
-    const t = i / 18,
+  for (let i = 0; i <= steps; i += stride) {
+    const t = i / steps,
       y = mix(-110, height, t);
-    const wave = y * (species === 'plait' ? 0.115 : 0.061);
-    const bow = (species === 'plait' ? 5 : 3) * (0.55 + 0.93 * random(seed, 'bow')) * (form?.bow ?? 1);
-    const lean = (form?.lean ?? 1) * site.wind * (species === 'pennant' ? 16 : 6) * Math.max(0, y / height) ** 2;
-    const sweep = species === 'pennant' ? -lean * (0.48 + random(seed, 'sweep') * 0.6) : 0;
     const r = girth * (1 + 8.7 * (1 - t) ** 0.6 + 1.4 * (1 - t) ** 5);
-    let centre = [
-      x + bow * (Math.sin(bend + wave) - Math.sin(bend)) + lean,
-      y,
-      z + bow * (Math.cos(bend + wave) - Math.cos(bend)) + sweep,
-      r,
-    ];
+    let centre;
     if (pair) {
-      const phase = tau * random(site.seed, 'winding') + y * (0.033 + (0.035 + .094 * (form?.coil ?? 0)) * (site.r8.torsion ?? 0.5));
-      const offset = (index === 2 ? 1 : -1) * (r * 1.02 + 0.48 + 5 * t ** 6);
-      centre = [30 + offset * Math.cos(phase), y, 30 + offset * Math.sin(phase), r];
+      const phase = phase0 + handedness * y * Math.min(0.136, rate);
+      const offset = (index === 2 ? 1 : -1) * (r * 1.31 + 1.15 + 4 * t ** 6);
+      centre = [side * 30 + offset * Math.cos(phase), y, 30 + offset * Math.sin(phase), r];
+    } else {
+      const wave = y * (species === 'plait' ? 0.115 : 0.061);
+      const bow = (species === 'plait' ? 5 : 3) * (0.55 + 0.93 * random(seed, 'bow')) * (form?.bow ?? 1);
+      const lean = (form?.lean ?? 1) * (habitat?.wind ?? site.wind) * (species === 'pennant' ? 16 : 6) * Math.max(0, y / height) ** 2;
+      const sweep = species === 'pennant' ? -lean * (0.48 + random(seed, 'sweep') * 0.6) : 0;
+      centre = [
+        x + bow * (Math.sin(bend + wave) - Math.sin(bend)) + lean,
+        y,
+        z + bow * (Math.cos(bend + wave) - Math.cos(bend)) + sweep,
+        r,
+      ];
     }
     if (site.r8) {
-      const [dx, , dz] = fieldAt(site, pair ? [30, y, 30] : centre, gyroidGradient);
-      const gain = (site.r8.weave ?? 0.5) * (pair ? 2.5 : 6.5);
+      const [dx, , dz] = fieldAt(site, pair ? [side * 30, y, 30] : centre, gyroidGradient);
+      const gain = (site.r8.weave ?? 0.5) * (pair ? 5.2 : 6.5);
       centre[0] += gain * Math.tanh(60 * dx);
       centre[2] += gain * Math.tanh(60 * dz);
     }
-    path.push(reserve(centre, pair ? [1, y, 1] : [x, y, z]));
+    path.push(reserve(centre, pair ? [side, y, 1] : [x, y, z]));
   }
-  return { seed, species, path, girth, bend, pair };
+  return { seed, species, path, girth, bend, pair, habitat };
 }
 
 function ancientCount(site) {
@@ -220,7 +239,7 @@ function ancientCount(site) {
     ? clamp(site.density + (site.r8.gyroid ?? 0) * (site.r8.weave ?? 0.5) * 0.4)
     : site.density;
   return Math.max(
-    (site.profile === 3 || density >= 2 / 3.15) && entwined(site) ? 4 : 1,
+    entwined(site) ? 4 : 1,
     [3, 4, 5, 6, 11, 13].includes(site.profile) ? 2 : 1,
     1 + Math.floor(density * 3.15),
   );
@@ -230,6 +249,10 @@ function ancientCount(site) {
 // owning stand is resident. No need to grow the crowns or simulate history.
 export function ancientPaths(site) {
   return Array.from({ length: ancientCount(site) }, (_, i) => trunk(site, i).path);
+}
+
+export function skylinePair(site) {
+  return entwined(site) ? [trunk(site, 2, 2).path, trunk(site, 3, 2).path] : [];
 }
 
 export function skyline(site) {
@@ -243,7 +266,7 @@ export function giantAnchor(site, y = 0) {
 }
 
 function ancient(site, index, day) {
-  const { seed, species, path, girth, bend, pair } = trunk(site, index);
+  const { seed, species, path, girth, bend, pair, habitat } = trunk(site, index);
   const tree = {
     id: site.id + '/giant' + index,
     role: 'ancient',
@@ -265,6 +288,10 @@ function ancient(site, index, day) {
     tree.joint = 'intertwined';
     tree.partnerId = site.id + '/giant' + (5 - index);
   }
+  if (habitat) {
+    tree.habitat = habitat;
+    site = { ...site, ...habitat };
+  }
   const roots = 3 + Math.floor(random(seed, 'roots') * 3);
   for (let i = 0; i < roots; i++) {
     const p = atHeight(path, -58 - 7 * i);
@@ -282,6 +309,21 @@ function ancient(site, index, day) {
     );
   }
   crown(tree, site);
+  // A climbing lateral on the deck tree makes the same growth habit
+  // visible on approach, including when looking away from the twin stems.
+  if (!index && entwined(site)) {
+    const runner = [];
+    for (let i = 0; i <= 24; i++) {
+      const t = i / 24, y = -48 + 90 * t;
+      const p = atHeight(path, y);
+      const angle = bend + t * tau * (1.2 + (site.pattern?.coil ?? 0));
+      const radius = 1.85 - 1.35 * t;
+      const reach = Math.min(1, i / 2) * (p[3] + radius + 0.7);
+      runner.push(reserve([p[0] + Math.cos(angle) * reach, y, p[2] + Math.sin(angle) * reach, radius], p));
+    }
+    tree.branches.push({ id: tree.id + '/runner', parentId: tree.id, role: 'runner', joint: 'joined',
+      path: runner, order: 1, capacity: 36, load: 0 });
+  }
   return tree;
 }
 

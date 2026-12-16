@@ -1,5 +1,5 @@
 import { siteAt, STEP, HEIGHT, TOP } from './atlas.js';
-import { skyline } from './growth.js';
+import { skyline, skylinePair } from './growth.js';
 import { ramp } from './depth.js';
 
 const size = 96,
@@ -90,16 +90,18 @@ function proxy(out, a, origin) {
     add(c, v);
   };
   const shift = (p, d, r) => p.map((v, i) => (i === d ? v + r : v));
-  for (let n = 0; n < 18; n += 6) {
-    const b = coords(path[n]),
-      c = coords(path[n + 6]);
-    const r = path[n][3],
-      s = path[n + 6][3];
-    for (const d of [0, 2]) {
-      tri(shift(b, d, -r), shift(c, d, -s), shift(c, d, s), 0.04);
-      tri(shift(c, d, s), shift(b, d, r), shift(b, d, -r), 0.04);
+  function ribbons(axis, step) {
+    for (let n = 0; n + step < axis.length; n += step) {
+      const b = coords(axis[n]), c = coords(axis[n + step]);
+      const r = axis[n][3], s = axis[n + step][3];
+      for (const d of [0, 2]) {
+        tri(shift(b, d, -r), shift(c, d, -s), shift(c, d, s), 0.04);
+        tri(shift(c, d, s), shift(b, d, r), shift(b, d, -r), 0.04);
+      }
     }
   }
+  ribbons(path, 6);
+  for (const axis of skylinePair(a)) ribbons(axis, 1);
   for (const n of [13, 17]) {
     const center = coords(path[n]),
       r = (13 + a.density * 15) * (n === 17 ? 0.74 : 1);

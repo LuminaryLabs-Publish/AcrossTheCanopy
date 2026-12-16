@@ -10,7 +10,7 @@ function axes(site) {
 
 // Sweep the lens along the actual boom against a tapered stem in three
 // dimensions. The broad phase excludes wood outside the boom's reach.
-export function limitBoom(origin, ray, length, path) {
+export function limitBoom(origin, ray, length, path, obstruction) {
   const [x,y,z] = origin;
   for (let i=1; i<path.length; i++) {
     const a=path[i-1], b=path[i], reach=length+Math.max(a[3],b[3])*1.12+.5;
@@ -25,6 +25,7 @@ export function limitBoom(origin, ray, length, path) {
       if ((X-u*f)**2+(Y-v*f)**2+(Z-w*f)**2 < r*r) {
         // If the shoulder is already inside bark, use the view cutaway.
         if(t>1.15) length=Math.min(length,t-.18);
+        else if(obstruction) obstruction.near=true;
         break;
       }
     }
@@ -48,6 +49,7 @@ export function chase(s,aspect,first,still,memory={}) {
   const eye=p.y+(first?1.61:1.29);
   const ray=[Math.sin(yaw)*Math.cos(pitch),-Math.sin(pitch),Math.cos(yaw)*Math.cos(pitch)];
   const desired=first ? 0 : (4.15+(live?2.65*p.wings+speed*1.35:0))/Math.min(1,Math.sqrt(aspect));
+  const obstruction={near:false};
   let back=desired;
   if(!first) {
     if(pitch>0) {
@@ -59,18 +61,18 @@ export function chase(s,aspect,first,still,memory={}) {
     for(const o of villageObstacles(site,book.sites[site.id]))
       back=limitBoom(here,ray,back,[[o.x,0,o.z,o.r],[o.x,o.h,o.z,o.r]]);
     for(const tree of s.terrain.terrain(site,book.day).stand.trees) {
-      back=limitBoom(here,ray,back,tree.path);
-      for(const b of tree.branches) if(b.path[0][3]>.28) back=limitBoom(here,ray,back,b.path);
+      back=limitBoom(here,ray,back,tree.path,obstruction);
+      for(const b of tree.branches) if(b.path[0][3]>.28) back=limitBoom(here,ray,back,b.path,obstruction);
     }
     for(const offset of [-1,1,2]) {
       if(site.j+offset>0 || Math.abs(here[1]-offset*HEIGHT)>135) continue;
       const other=siteAt(s.config,site.i,site.j+offset,site.k);
       const origin=local(other);
-      for(const path of axes(other)) back=limitBoom(origin,ray,back,path);
+      for(const path of axes(other)) back=limitBoom(origin,ray,back,path,obstruction);
     }
   }
   // Retract immediately, ease outward only after line of sight returns.
   back=memory.back=Math.min(back,follow('back',back,7));
   return {position:[p.x+ray[0]*back,eye+ray[1]*back,p.z+ray[2]*back],
-    yaw,roll,pitch,fov:still?74:p.fov,aspect,near:.055,far:510,back,cutaway:!first};
+    yaw,roll,pitch,fov:still?74:p.fov,aspect,near:.055,far:510,back,cutaway:!first && obstruction.near};
 }

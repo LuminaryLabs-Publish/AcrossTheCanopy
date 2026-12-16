@@ -2,7 +2,7 @@ import { fungi } from './fungi.js';
 import { distantForest, solar, sunlight, visibility } from './skyline.js';
 import { createLivingForest } from '../providers/living-forest.js';
 import { regionalPilot } from './flight-pose.js';
-import { siteAt, STEP, HEIGHT, TOP } from './atlas.js';
+import { biomeAt, siteAt, STEP, HEIGHT, TOP } from './atlas.js';
 import { createStream, viewOf } from './stream.js';
 import { timber } from './timber.js';
 import { crossings, cabin } from './routes.js';
@@ -200,7 +200,8 @@ export function openView(canvas, s) {
       ['crew', assemble(actors)],
       ['thermal', weather(s, origin)],
     ];
-    const target = [site.light, site.moisture, site.gap, 1];
+    const habitat = biomeAt(s.config,p.x,p.y,p.z);
+    const target = [habitat.light, habitat.moisture, habitat.gap, 1];
     const f = 1 - Math.exp(-3 * (s.elapsed - last));
     last = s.elapsed;
     climate = climate ? climate.map((v, i) => v + (target[i] - v) * f) : target;
@@ -215,7 +216,7 @@ export function openView(canvas, s) {
       horizonCount = 0,
       daylight;
     if (depths) {
-      const t = site.r8,
+      const t = habitat.r8,
         tile = shadow(p),
         [u, v] = solar(...origin);
       const shaft = wellInfluence(site.well,p.x,p.y,p.z);
@@ -236,7 +237,7 @@ export function openView(canvas, s) {
       light = {
         tile,
         bulbs,
-        deck: [dx, dy, dz, 0.6 + t.beaconPower],
+        deck: [dx, dy, dz, 0.6 + site.r8.beaconPower],
         center: [tile.x - u, tile.z - v, 1 + (s.config.seed % 127)],
         atmosphere: [Math.max(0, 96 - elevation), ...ambient.slice(0, 3)],
         weather: [...ambient.slice(3), s.elapsed],
@@ -276,6 +277,7 @@ export function openView(canvas, s) {
     const end = performance.now();
     if (builds) stream.observeLoad(end - begin);
     report = {
+      biome: habitat.name, cutaway: camera.cutaway,
       cameraBack: camera.back, cameraRoll: camera.roll,
       ready: visible.size,
       horizonCount,
@@ -289,5 +291,5 @@ export function openView(canvas, s) {
       frameMs: end - begin,
     };
   }
-  return { draw, stats, dispose: renderer.dispose };
+  return { draw, stats, biome: () => report.biome, dispose: renderer.dispose };
 }

@@ -1,5 +1,6 @@
+import { gyroid } from './gyroid.js';
 import { growthPattern, wellColumn } from './forest-patterns.js';
-import { readCurves, shapeSite } from './depth.js';
+import { ramp, readCurves, shapeSite } from './depth.js';
 // Each lattice cell owns one grove. Signed coordinates are identities, never LOD keys.
 export const STEP = 112,
   HEIGHT = 72,
@@ -207,4 +208,32 @@ export function neighbors(config, { i, j, k }) {
     [0, 1, 0],
   ];
   return out.filter(([, b]) => b + j <= 0).map(([a, b, c]) => siteAt(config, i + a, j + b, k + c));
+}
+
+// Ownership, saves and route addresses stay on the lattice. Ecology is
+// sampled in world metres. Warp the interpolation coordinates continuously
+// in three axes, relaxing the warp near deck centres to keep named harbours.
+export function biomeAt(config, x, y, z) {
+  if (config.version !== 2) return nearestSite(config,x,y,z);
+  const X=x/STEP, Y=(y-TOP)/HEIGHT, Z=z/STEP;
+  const d=Math.hypot(X-Math.round(X),Y-Math.round(Y),Z-Math.round(Z));
+  const amount=ramp(.09,.44,d)*(.33+.28*config.blend);
+  const a=X+amount*gyroid(x,y,z,config.seed^0x1742);
+  const b=Math.min(0,Y+amount*gyroid(z,x,y,config.seed^0x7bb3));
+  const c=Z+amount*gyroid(y,z,x,config.seed^0xac59);
+  const i=floor(a), j=floor(b), k=floor(c);
+  const u=ramp(0,1,a-i),v=ramp(0,1,b-j),w=ramp(0,1,c-k);
+  const distribution=Array(profiles.length).fill(0);
+  const climate={light:0, moisture:0, density:0, gap:0, wind:0};
+  const r8={mist:0,warmth:0,shafts:0,cloudiness:0,nightTint:0,airglow:0, sun:0, turbulence:0};
+  for(let corner=0;corner<8;corner++){
+    const weight=(corner&1?u:1-u)*(corner&2?v:1-v)*(corner&4?w:1-w);
+    if(!weight) continue;
+    const site=siteAt(config,i+(corner&1),j+((corner>>1)&1),k+(corner>>2));
+    for(let n=0;n<profiles.length;n++) distribution[n]+=weight*site.distribution[n];
+    for(const key in climate) climate[key]+=weight*site[key];
+    for(const key in r8) r8[key]+=weight*site.r8[key];
+  }
+  const best=distribution.indexOf(Math.max(...distribution));
+  return {...climate,r8,distribution,profile:best+1,name:profiles[best][0]};
 }
