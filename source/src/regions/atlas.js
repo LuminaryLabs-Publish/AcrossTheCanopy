@@ -1,3 +1,4 @@
+import { growthPattern, wellColumn } from './forest-patterns.js';
 import { readCurves, shapeSite } from './depth.js';
 // Each lattice cell owns one grove. Signed coordinates are identities, never LOD keys.
 export const STEP = 112,
@@ -181,6 +182,8 @@ export function siteAt(config, i, j, k) {
   if (cfg.version === 2) {
     Object.defineProperty(site, 'config', { value: cfg });
     shapeSite(cfg, site, TOP);
+    site.pattern = growthPattern(site);
+    site.well = wellColumn(j === 0 ? site : siteAt(cfg,i,0,k), j, STEP, HEIGHT);
   }
   if (cache.size >= 1024) cache.delete(cache.keys().next().value);
   cache.set(id, Object.freeze(site));

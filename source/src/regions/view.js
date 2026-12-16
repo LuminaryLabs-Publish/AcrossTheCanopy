@@ -1,12 +1,12 @@
 import { fungi } from './fungi.js';
 import { distantForest, solar, sunlight, visibility } from './skyline.js';
 import { createLivingForest } from '../providers/living-forest.js';
-import { flyer } from '../world/courier.js';
+import { regionalPilot } from './flight-pose.js';
 import { siteAt, STEP, HEIGHT, TOP } from './atlas.js';
 import { createStream, viewOf } from './stream.js';
 import { timber } from './timber.js';
 import { crossings, cabin } from './routes.js';
-import { settlement, villageLife, villageObstacles } from './village.js';
+import { settlement, villageLife } from './village.js';
 import { airAt } from './soar.js';
 import { visitor } from './trade.js';
 import { Joinery, brass, ink, cedar, hemp, glow, jade, paper, tint } from './village-mesh.js';
@@ -75,6 +75,17 @@ function weather(s, origin) {
       i % 4 ? blue : glow,
     );
   }
+  // Continuous ribbons of rising pollen reveal the open shaft even below the sun.
+  if (site.well) {
+    const well=site.well;
+    for(let n=0;n<72;n++) {
+      const a=n*2.4+t*.18, r=well.radius*(.8+.18*Math.sin(n*7+t*.33));
+      const h=p.y+((t*4+n*23)%90)-45;
+      if(h<well.bottom || h>well.top+35) continue;
+      const X=well.x-origin[0]+r*Math.cos(a),Y=h-origin[1],Z=well.z-origin[2]+r*Math.sin(a);
+      out.tri([X-.08,Y,Z],[X+.08,Y,Z],[X-.14*Math.sin(a),Y+.9,Z+.14*Math.cos(a)],blue);
+    }
+  }
   const vel = [air.x - p.vx, air.y - p.vy, air.z - p.vz];
   for (let n = 1; n <= (site.r8 ? 50 + site.r8.spores * (66 + 140 * site.r8.fungi) : 96); n++) {
     const point = [p.x, p.y, p.z].map(
@@ -86,7 +97,7 @@ function weather(s, origin) {
         v -
         origin[i],
     );
-    const tip = point.map((e, i) => e + vel[i] * (p.gliding ? 0.029 : 0.011));
+    const tip = point.map((e, i) => e + vel[i] * (p.gliding ? .018+.034*Math.min(1,p.airspeed/32) : 0.011));
     const w = 0.019 + 0.024 * Math.cos(n) ** 2;
     out.tri(
       point,
@@ -98,49 +109,9 @@ function weather(s, origin) {
   return out.finish();
 }
 
-export function chase(s, aspect, first, still) {
-  const { p, site, yaw } = s;
-  const pitch = Math.max(-1.44, Math.min(1.17, s.pitch + (still ? 0 : 0.39 * p.tilt * p.wings)));
-  const eye = p.y + (first ? 1.61 : 1.29);
-  const dx = Math.sin(yaw) * Math.cos(pitch),
-    dz = Math.cos(yaw) * Math.cos(pitch);
-  let back = first ? 0 : (4.15 + (still ? 0 : 2.65 * p.wings)) / Math.min(1, Math.sqrt(aspect));
-  // Looking into the sun should never take the camera under the deck.
-  if (pitch > 0 && !first) {
-    const ground = s.terrain.floor(p.x, p.z, p.y + 0.1, s.book.day);
-    if (Number.isFinite(ground))
-      back = Math.min(back, Math.max(0.15, (eye - ground - 0.16) / Math.sin(pitch)));
-  }
-  // Keep the lens on the player's side of the nearest roof or trunk.
-  const objects = villageObstacles(site, s.book.sites[site.id]);
-  for (const tree of s.terrain.terrain(site, s.book.day).stand.trees) {
-    if (tree.role !== 'ancient') continue;
-    for (let n = 1; n < tree.path.length; n++) {
-      const [x, y, z, r] = tree.path[n];
-      if (site.y + y >= eye) {
-        objects.push({ x, z, r, h: y + 12 });
-        break;
-      }
-    }
-  }
-  for (let t = 0.4; t < back; t += 0.22) {
-    const x = p.x + dx * t - site.x,
-      z = p.z + dz * t - site.z,
-      y = eye - Math.sin(pitch) * t - site.y;
-    if (y >= -0.7 && objects.some((o) => y < o.h + 0.2 && Math.hypot(x - o.x, z - o.z) < o.r + 0.2))
-      back = Math.max(0.19, t - 0.29);
-  }
-  return {
-    position: [p.x + dx * back, eye - Math.sin(pitch) * back + (first ? 0 : 0.45), p.z + dz * back],
-    yaw,
-    roll: still ? 0 : p.bank * 0.085,
-    pitch: pitch - (first ? 0 : 0.067),
-    fov: still ? 74 : p.fov,
-    aspect,
-    far: 510,
-    near: 0.055,
-  };
-}
+import { chase } from './chase.js';
+import { wellInfluence } from './forest-patterns.js';
+export { chase };
 
 export function openView(canvas, s) {
   const depths = s.config.version === 2;
@@ -164,11 +135,12 @@ export function openView(canvas, s) {
     climate = null,
     report = {},
     last = 0;
+  const boom = {};
   const stats = () => ({ ...renderer.getSnapshot(), stream: stream.stats(), ...report });
   function draw(first, still) {
     const begin = performance.now(),
       { p, book, site, terrain } = s;
-    const camera = chase(s, canvas.clientWidth / Math.max(1, canvas.clientHeight), first, still);
+    const camera = chase(s, canvas.clientWidth / Math.max(1, canvas.clientHeight), first, still, boom);
     const positions = [p.x, p.y, p.z];
     if (positions.some((v, i) => Math.abs(v - origin[i]) > 768)) {
       const next = positions.map((v) => Math.round(v / 1024) * 1024);
@@ -218,11 +190,11 @@ export function openView(canvas, s) {
       const life = villageLife(a, visitor(book, a), localAir, book.clock);
       actors.push(assemble([life], a.x - origin[0], a.y - origin[1], a.z - origin[2]));
     }
-    if (!first)
-      actors.push(
-        flyer({ phase: s.phase, p: local, pack: { equipment: { boots: true, charm: true } } }, p.facing),
-        gear(local, book),
-      );
+    if (!first) {
+      const flying = book.rig === 'glider' && !s.ride && !p.grounded;
+      actors.push(regionalPilot(local, s.phase, flying, flying && book.tool));
+      if (!flying) actors.push(gear(local, book));
+    }
     if (s.ride) actors.push(cabin(local));
     const dynamic = [
       ['crew', assemble(actors)],
@@ -246,7 +218,8 @@ export function openView(canvas, s) {
       const t = site.r8,
         tile = shadow(p),
         [u, v] = solar(...origin);
-      const params = [t.mist, t.warmth, t.shafts, t.cloudiness, t.nightTint, t.airglow];
+      const shaft = wellInfluence(site.well,p.x,p.y,p.z);
+      const params = [t.mist*(1-.48*shaft), t.warmth, t.shafts+.35*shaft, t.cloudiness, t.nightTint, t.airglow];
       ambient = ambient ? ambient.map((x, i) => x + (params[i] - x) * f) : params;
       daylight = visibility(tile, p);
       const caps = terrain
@@ -303,6 +276,7 @@ export function openView(canvas, s) {
     const end = performance.now();
     if (builds) stream.observeLoad(end - begin);
     report = {
+      cameraBack: camera.back, cameraRoll: camera.roll,
       ready: visible.size,
       horizonCount,
       daylight,

@@ -234,6 +234,10 @@ function collar(rim, end, center, tri, relief, reverse = false) {
   const bridge = reverse ? (a, b) => join(b, a, tri) : (a, b) => join(a, b, tri);
   if (!relief || end.length < 7) return bridge(rim, end);
   const strength = relief.collar ?? 0.5;
+  // A long or sharply bent limb can pull its collar away from the host.
+  // Interpolate both UV boundaries in one tile instead of extending the
+  // branch texture by the physical gap across the opening.
+  const tile = reverse ? Math.round(end[0][7]-rim.reduce((v,q)=>v+q[7],0)/rim.length) : 0;
   const lip = end.map((q, i) => {
     const t = (i * rim.length) / end.length,
       j = Math.floor(t);
@@ -243,7 +247,8 @@ function collar(rim, end, center, tri, relief, reverse = false) {
     const radius = Math.min(distance(edge, q), center[3]);
     const bend = (0.035 + 0.14 * strength) * radius;
     const normal = unit(difference(q, center));
-    const v = q[7] + (reverse ? 1 : -1) * distance(p, q) / 10;
+    const edgeV = rim[j][7] + (rim[(j+1)%rim.length][7]-rim[j][7])*(t-j);
+    const v = .45*q[7] + .55*(edgeV+tile);
     return [...offset(p, normal, -bend), 0, 0, 0, q[6], v, q[8], q[9] * (0.94 - strength * 0.14)];
   });
   bridge(rim, lip);

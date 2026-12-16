@@ -398,6 +398,7 @@ export function createLivingForest(canvas, graphics, expedition = null) {
     if (next.climate) gl.uniform4fv(loc(surface, 'climate'), next.climate);
     if (expedition) gl.uniform3fv(loc(surface, 'rider'), next.player);
     if (expedition) {
+      gl.uniform1i(loc(surface,'chaseCutaway'),c.cutaway ? 1 : 0);
       for (const id of next.visible) {
         const record=meshes.get(id),group=record.clusters;
         if(!group){draw(record);continue;}
@@ -409,6 +410,7 @@ export function createLivingForest(canvas, graphics, expedition = null) {
         triangles+=group.count/3;
         draws++;
       }
+      gl.uniform1i(loc(surface,'chaseCutaway'),0);
       for(const [key] of next.dynamic)draw(meshes.get(key));
     } else {
       props(next);

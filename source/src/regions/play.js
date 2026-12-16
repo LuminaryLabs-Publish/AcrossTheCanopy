@@ -17,7 +17,7 @@ export function play(params) {
   host.classList.add('explorer');
   canvas.setAttribute(
     'aria-label',
-    'Open world. WASD moves, drag to look, G opens or folds your wings. E opens the nearest deck and M the atlas.',
+    'Open world. WASD moves, drag to aim. Hold Space to glide or toggle with G. E opens the nearest deck and M the atlas.',
   );
   let store;
   try {
@@ -75,6 +75,9 @@ export function play(params) {
   const box = $('.wilds dialog'),
     body = $('.wilds section');
   const clear = () => {
+    // Losing focus must not drop the pilot on returning to the game.
+    s.p.spaceFlight = false;
+    s.p.holdTime = 0;
     keys.clear();
     buttons.clear();
     jump = glide = false;
@@ -173,7 +176,8 @@ export function play(params) {
       }
     } else if (page === 'atlas') {
       title = 'Field atlas';
-      html = chart(s) + button('editor', 'Edit regions') + button('recall', 'Return to ' + s.home.name);
+      html = chart(s) + (s.site.well && s.p.y>s.site.well.bottom ?
+        button('aim-well','Face Skywell · '+Math.round(s.site.well.depth)+' m') : '') + button('editor', 'Edit regions') + button('recall', 'Return to ' + s.home.name);
     } else if (page === 'editor') {
       title = 'Grow a world';
       if (!keep) {
@@ -186,7 +190,7 @@ export function play(params) {
       title = 'Flight guide';
       html =
         '<p>Follow the gold lamps across the spans. Rising blue seeds mark warm air. Fly through their center to gain height.</p>' +
-        '<p><b>WASD</b> Move or bank · <b>Drag / Arrows</b> Look<br><b>G</b> Launch or fold · <b>Space</b> Jump, then deploy<br><b>Shift</b> Sprint or dive · <b>F</b> Pull up · <b>S / B</b> Flare<br><b>E</b> Visit deck · <b>M</b> Atlas · <b>V</b> Camera · <b>R</b> Recall</p>' +
+        '<p><b>WASD</b> Move or bank · <b>Drag / Arrows</b> Look<br><b>G</b> Launch or fold · <b>Space</b> Tap to jump · Hold to glide · Release to fold<br>Aim down to dive, up to recover<br><b>Shift</b> Sprint or dive · <b>F</b> Pull up · <b>S / B</b> Flare<br><b>E</b> Visit deck · <b>M</b> Atlas · <b>V</b> Camera · <b>R</b> Recall</p>' +
         '<p>Start braking about 25 metres before a landing. For freight, switch frames on deck and take a lift or bridge. Your last deck and world changes are saved separately for each recipe.</p>' +
         button('atlas', 'Atlas') +
         button('camera', first ? 'Chase camera' : 'First person') +
@@ -224,6 +228,13 @@ export function play(params) {
       music.cue('bell');
       show('');
       return;
+    }
+    if (cmd === 'aim-well' && s.site.well) {
+      const well = s.site.well;
+      s.yaw=Math.atan2(s.p.x-well.x,s.p.z-well.z);
+      s.pitch=-.12;
+      feedback('Fly to the blue shaft. Brake above it, then release Space.');
+      return show('');
     }
     if (cmd.startsWith('aim-')) {
       const a = neighbors(config, s.site)[+cmd.slice(4)];
@@ -430,7 +441,12 @@ export function play(params) {
         (site.r8 ? Math.max(0, Math.round(96 - p.y)) + ' m down' : Math.round(p.y) + ' m'),
     );
     write('#locale strong', site.name);
-    write('#signal', s.ttl > 0 ? s.note : '');
+    const w=site.well;
+    const distance=w ? Math.hypot(p.x-w.x,p.z-w.z) : Infinity;
+    const hint=w && p.y>w.bottom ? (distance<w.radius ?
+      'Skywell · '+Math.round(p.y-w.bottom)+' m to lower canopy' :
+      'Skywell · '+Math.round(distance)+' m · M to aim') : '';
+    write('#signal', s.ttl > 0 ? s.note : hint);
     if (p.gliding) {
       const look = [site, ...neighbors(config, site).slice(0, 4)]
         .map((a) => {
@@ -478,10 +494,10 @@ export function play(params) {
       s.ride
         ? 'Lift in motion'
         : p.gliding
-          ? 'A D   Bank     Shift   Dive     F   Pull up     S   Brake     G   Fold'
+          ? 'Aim down   Dive     Aim up   Pull up     S   Brake     ' + (p.spaceFlight ? 'Release Space   Fold' : 'G   Fold')
           : book.rig === 'frame'
             ? 'WASD   Walk     E   Trade     M   Atlas'
-            : 'WASD   Move     Drag   Look     G   Fly     M   Atlas',
+            : 'WASD   Move     Drag   Aim     Hold Space   Glide     G   Toggle',
     );
     write('[data-do="glide"]', p.gliding ? 'Fold' : 'Glide');
     write('[data-hold="ShiftLeft"]', p.gliding ? 'Dive' : 'Run');
@@ -491,7 +507,7 @@ export function play(params) {
     if (!panel && !document.hidden) {
       acc += Math.max(0, Math.min(0.25, (now - (last ?? now)) / 1000));
       while (acc >= 1 / 60) {
-        const fly = s.p.gliding;
+        const fly = s.p.gliding, span=s.p.wings, brace=s.p.brace||0, grounded=s.p.grounded;
         game.step(
           {
             forward: held('KeyW') - held('KeyS') + stick.y,
@@ -502,12 +518,17 @@ export function play(params) {
             run: held('ShiftLeft') || held('ShiftRight'),
             climb: held('KeyF'),
             brake: held('KeyB'),
+            space: !!held('Space'),
             jump,
             glide,
           },
           1 / 60,
         );
-        if (fly !== s.p.gliding) music.cue(fly ? 'land' : 'launch');
+        if (!fly && s.p.gliding) music.cue('launch');
+        if (!grounded && s.p.grounded && s.p.impact>1) music.cue('land');
+        if (fly && !s.p.gliding && !s.p.grounded) music.cue('fold');
+        if (s.p.gliding && span<.72 && s.p.wings>=.72) music.cue('spread');
+        if (s.p.gliding && brace<.4 && s.p.brace>=.4) music.cue('brake');
         jump = glide = false;
         acc -= 1 / 60;
       }
@@ -515,7 +536,7 @@ export function play(params) {
         game.save();
         autosave = s.elapsed;
       }
-      music.atmosphere({ ...s.p, y: Math.max(0, Math.min(135, s.p.y)) });
+      music.atmosphere({ ...s.p, windY:s.air.y, elapsed:s.elapsed });
       view.draw(first, still);
       hud();
     }

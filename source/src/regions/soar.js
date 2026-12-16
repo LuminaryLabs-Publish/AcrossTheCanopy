@@ -30,7 +30,7 @@ function sail(p, cmd, h, air, load, support) {
     speed = Math.hypot(flat, ay);
   const course = flat > 0.1 ? yawOf(ax, az) : p.facing;
   const delta = wrap(cmd.yaw - 1.13 * cmd.right - course);
-  const agility = (1 - 0.19 * load) * clamp(20 / Math.max(1, speed), 0.58, 1.25);
+  const agility = (0.65 + 0.35 * p.wings) * (1 - 0.19 * load) * clamp(20 / Math.max(1, speed), 0.58, 1.25);
   const steer = clamp(3.6 * delta, -2.1 * agility, 2.1 * agility);
   p.bank = smooth(p.bank, (0.88 * steer) / (2.1 * agility), 7, h);
   p.facing = wrap(course + steer * h);
@@ -42,7 +42,7 @@ function sail(p, cmd, h, air, load, support) {
   const stall = clamp((11 + 2 * load - speed) / 8);
   const brake = cmd.brake;
   const dive = brake ? 0 : cmd.dive;
-  const pull = cmd.climb * reserve;
+  const pull = cmd.climb * reserve * p.wings;
   const trim = -0.083 - 0.039 * load - 0.04 * Math.max(0, cmd.forward) - 0.066 * p.bank * p.bank;
   // Airbrakes steepen the approach above a landing, then flare into
   // ground effect within the last two metres. No attraction to a deck.
@@ -55,7 +55,7 @@ function sail(p, cmd, h, air, load, support) {
   const authority = (0.45 + 0.55 * p.wings) * (brake ? 2.8 : 1.56) * (1 - 0.16 * load);
   const pitch = path + clamp((target - path) * (1 - Math.exp(-4 * h)), -authority * h, authority * h);
   const drag =
-    (0.0041 + 0.0006 * load + 0.0014 * p.bank * p.bank) * speed * speed +
+    (0.003 + 0.0011 * p.wings + 0.0006 * load + 0.0014 * p.bank * p.bank) * speed * speed +
     (brake ? (0.84 + 0.036 * speed) * speed : 0);
   const next = Math.max(0.01, speed - h * (G * Math.sin(pitch) + drag));
   const along = next * Math.cos(pitch);
@@ -83,7 +83,12 @@ function walk(p, cmd, h, load) {
 }
 
 function advance(p, cmd, h, air, support, load) {
-  p.wings = smooth(p.wings, p.gliding ? 1 : 0, p.gliding ? 9 : 7, h);
+  // Leave a little span for steering. Braking always opens the wings.
+  const span = cmd.brake ? 1 : 1 - 0.88 * cmd.dive;
+  p.wings = smooth(p.wings, p.gliding ? span : 0, p.gliding ? 9 : 7, h);
+  // Visual channels use the same fixed step as the wing hinges. Neither feeds lift.
+  p.brace = smooth(number(p.brace), p.gliding && cmd.brake ? 1 : 0, 10, h);
+  p.harness = smooth(number(p.harness), p.gliding ? 1 : 0, 9, h);
   if (p.gliding) sail(p, cmd, h, air, load, support);
   else walk(p, cmd, h, load);
 
@@ -107,6 +112,8 @@ function advance(p, cmd, h, air, support, load) {
     p.grounded = true;
     p.gliding = false;
     p.spring = false;
+    p.spaceFlight = false;
+    p.holdTime = 0;
   } else p.grounded = false;
   p.airspeed = Math.hypot(p.vx - air.x, p.vy - air.y, p.vz - air.z);
   const lens = p.gliding
@@ -139,7 +146,7 @@ export function stepPilot(p, input, dt, air, support, load = 0) {
     right: clamp(number(input.right), -1, 1),
     run: !!input.run,
     brake: !!input.brake || forward < -0.25,
-    dive: input.dive ? 1 : input.climb ? 0 : clamp((-pitch - 0.35) * 0.95),
+    dive: input.dive ? 1 : input.climb ? 0 : clamp((-pitch - 0.30) / 1.05),
     climb: input.climb ? 1 : input.dive ? 0 : clamp((pitch - 0.14) * 1.3),
   };
   p.vx = number(p.vx);
@@ -152,8 +159,24 @@ export function stepPilot(p, input, dt, air, support, load = 0) {
   p.fov = clamp(number(p.fov, 70), 70, 100);
   p.gliding = !!p.gliding && !p.grounded;
   p.impact = 0;
+  // Space owns a flight only after a fresh press. A landing consumes
+  // the hold. G and touch toggles keep their own latched behavior.
+  if (input.glide || !input.space) {
+    if (p.spaceFlight && !input.glide) p.gliding = false;
+    p.spaceFlight = false;
+    p.holdTime = 0;
+  } else if (input.jump && !p.grounded) {
+    p.spaceFlight = true;
+  } else if (input.jump || p.holdTime > 0) {
+    p.holdTime = (input.jump ? 0 : p.holdTime) + Math.min(dt, 0.25);
+    if (!p.grounded && p.holdTime >= 0.15) {
+      p.holdTime = 0;
+      p.spaceFlight = true;
+      launch(p, yaw, load);
+    }
+  }
   if (input.glide && p.gliding) p.gliding = false;
-  else if (input.glide || (input.jump && !p.grounded && !p.gliding)) launch(p, yaw, load);
+  else if (input.glide || (input.jump && input.space !== false && !p.grounded && !p.gliding)) launch(p, yaw, load);
   else if (input.jump && p.grounded) {
     p.grounded = false;
     p.spring = true;

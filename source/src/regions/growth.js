@@ -168,15 +168,18 @@ function crown(tree, site) {
 // diverge at the crown. Winding is measured at a shared altitude, not by age.
 function entwined(site) {
   return (
-    site.r8 && (site.profile === 3 || random(site.seed, 'coil') < (site.r8.torsion ?? 0.5) * site.density)
+    site.r8 && (site.profile === 3 || random(site.seed, 'coil') < (site.r8.torsion ?? 0.5) * (site.density + (site.pattern?.coil ?? 0)))
   );
 }
 
 function trunk(site, index) {
   const seed = seedOf(site.seed, 'giant' + index);
   const species = speciesByProfile[index ? Math.floor(random(seed, 'species') * 8) : site.profile - 1];
-  const x = index ? (index === 3 ? -1 : 1) * (24 + random(seed, 'x') * 12 + 13 * (site.aperture ?? 0)) : -21;
-  const z = index ? (index === 1 ? -1 : 1) * (23 + random(seed, 'z') * 12 + 13 * (site.aperture ?? 0)) : -19;
+  let x = index ? (index === 3 ? -1 : 1) * (24 + random(seed, 'x') * 12 + 13 * (site.aperture ?? 0)) : -21;
+  let z = index ? (index === 1 ? -1 : 1) * (23 + random(seed, 'z') * 12 + 13 * (site.aperture ?? 0)) : -19;
+  // Grow away from the NE well without clipping the trunk or its children.
+  if (site.well && index === 1) { x = -x; z = -z; }
+  const form = site.pattern;
   const bend = random(seed, 'turn') * tau;
   const girth = (0.85 + site.age * 0.36) * (index ? 0.71 : 1);
   const height = index ? 40 + random(seed, 'height') * 25 : 59 + site.light * 7;
@@ -186,8 +189,8 @@ function trunk(site, index) {
     const t = i / 18,
       y = mix(-110, height, t);
     const wave = y * (species === 'plait' ? 0.115 : 0.061);
-    const bow = (species === 'plait' ? 5 : 3) * (0.55 + 0.93 * random(seed, 'bow'));
-    const lean = site.wind * (species === 'pennant' ? 16 : 6) * Math.max(0, y / height) ** 2;
+    const bow = (species === 'plait' ? 5 : 3) * (0.55 + 0.93 * random(seed, 'bow')) * (form?.bow ?? 1);
+    const lean = (form?.lean ?? 1) * site.wind * (species === 'pennant' ? 16 : 6) * Math.max(0, y / height) ** 2;
     const sweep = species === 'pennant' ? -lean * (0.48 + random(seed, 'sweep') * 0.6) : 0;
     const r = girth * (1 + 8.7 * (1 - t) ** 0.6 + 1.4 * (1 - t) ** 5);
     let centre = [
@@ -197,7 +200,7 @@ function trunk(site, index) {
       r,
     ];
     if (pair) {
-      const phase = tau * random(site.seed, 'winding') + y * (0.033 + 0.035 * (site.r8.torsion ?? 0.5));
+      const phase = tau * random(site.seed, 'winding') + y * (0.033 + (0.035 + .094 * (form?.coil ?? 0)) * (site.r8.torsion ?? 0.5));
       const offset = (index === 2 ? 1 : -1) * (r * 1.02 + 0.48 + 5 * t ** 6);
       centre = [30 + offset * Math.cos(phase), y, 30 + offset * Math.sin(phase), r];
     }
@@ -343,7 +346,9 @@ function history(site, stand) {
     a.branches.push(graft);
     events.push({ id: graft.id, day: -81, type: 'graft', cause: 'pressed cambium', targetId: b.id });
   }
-  const old = site.profile === 4 ? 2 : [5, 6, 11, 13].includes(site.profile) ? 1 : 0;
+  const prone = site.pattern && random(site.seed,'windthrow') < site.pattern.fall*(.75+site.disturbance);
+  const old = site.profile === 4 || (site.pattern && site.profile === 6) ? 2
+    : [5,6,11,13].includes(site.profile) || prone ? 1 : 0;
   // Keep a bounded historic cohort and one later storm, without stepping days on load.
   for (let i = 0; i <= old; i++) {
     const id = site.id + '/fall' + i,
@@ -369,7 +374,20 @@ function history(site, stand) {
     if (age >= life) continue; // Remove dependent hosts before allocating any new loads.
     const rot = clamp((age - 4) / life),
       fungi = binding ? clamp((age - 7) / 9) : 0;
-    const path = span(a, b, 24 + i * 10, 2.42 - 0.24 * i, i % 2 ? -2.5 : 3.3);
+    const flat = site.pattern && (site.profile === 6 || random(seed,'level') < site.pattern.fall);
+    const station = flat ? Math.min(24+i*10,b.path.at(-1)[1]-2) : 24+i*10;
+    const path = span(a, b, station, 2.42 - 0.24 * i, flat ? .45 : i % 2 ? -2.5 : 3.3);
+    if (flat) {
+      // A lodged bole has lost its crown. Its broken end still bears on B.
+      const end = atHeight(b.path, path[0][1]);
+      for (let k=1;k<path.length;k++) {
+        const t=k/(path.length-1);
+        path[k][0] += t*(end[0]-path.at(-1)[0]);
+        path[k][1] -= 2*t;
+        path[k][2] += t*(end[2]-path.at(-1)[2]);
+        path[k][3] *= 1.16-.42*t;
+      }
+    }
     const mass = path[0][3] * 8 * (1 - 0.25 * rot);
     if (a.capacity - a.load < mass || b.capacity - b.load < mass) {
       stand.rejected.push({ id, reason: 'catch overload' });
@@ -398,6 +416,17 @@ function history(site, stand) {
       fungi,
       hollow: false,
     };
+    if (flat) {
+      fallen.windthrow = true;
+      // Snapped limbs radiate from actual stations, away from the access lanes.
+      for (const k of [1,3,6,8]) {
+        const [x,y,z,r] = path[k];
+        if (Math.min(Math.abs(x),Math.abs(z)) < 12) continue;
+        const l = 2+random(seed,'snag'+k)*4;
+        fallen.branches.push({id:id+'/snag'+k,parentId:id,role:'snag',joint:'joined',order:1,
+          capacity:r*r,load:0,path:[[x,y,z,r*.44],[x,y+l*.6,z+1,r*.31],[x+1,y+l,z+1.6,r*.2]]});
+      }
+    }
     if (r8) suspend(stand, fallen, a, b, mass);
     trees.push(fallen);
   }

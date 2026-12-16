@@ -319,7 +319,20 @@ void illuminate(){
   outColor=vec4(linearToSrgb(color),1.0);
 }
 ${deepSurface}
+uniform bool chaseCutaway;
 void main(){
+ // Fade only static occluders between the lens and the rider. Dynamic
+ // pilot, equipment, depth/shadow maps and first-person views are excluded.
+ if(chaseCutaway){
+   vec3 boom=rider+vec3(0.,1.29,0.)-eye;
+   vec3 offset=vWorld-eye;
+   float t=dot(offset,boom)/max(.001,dot(boom,boom));
+   if(t>=0. && t<1.03){
+     float radial=length(offset-t*boom);
+     float edge=smoothstep(.32+1.18*t,.57+1.6*t,radial);
+     if(edge<1. && edge<=fract(dot(floor(gl_FragCoord.xy),vec2(.7548777,.5698403))))discard;
+   }
+ }
  if(solarCenter.z>0.){livingLight();return;}
  illuminate();
  float depth=1.-smoothstep(-125.,42.,eye.y);

@@ -1,0 +1,149 @@
+{
+  "seed": 41731,
+  "layout": "Confluence",
+  "generation": 2,
+  "quality": "low",
+  "renderer": "SwiftShader Chromium 141",
+  "timing": "Scripted animation frames, 240 ms increments",
+  "fields": [
+    "gliding",
+    "wings",
+    "airspeed",
+    "vy",
+    "bank",
+    "brace",
+    "grounded"
+  ],
+  "samples": {
+    "start": [
+      false,
+      0,
+      0.7905884156483595,
+      0,
+      0,
+      0,
+      true
+    ],
+    "cruise": [
+      true,
+      0.9947524816008186,
+      15.64425046368014,
+      0.12264758776553661,
+      0.0008571686435656855,
+      0,
+      false
+    ],
+    "bank": [
+      true,
+      0.9999322712635091,
+      15.481423728999408,
+      -1.4522081385516845,
+      -0.7995395092133948,
+      0,
+      false
+    ],
+    "dive": [
+      true,
+      0.12139075246171836,
+      22.391063507903223,
+      -13.407674036791125,
+      0.20596529302077204,
+      0,
+      false
+    ],
+    "recover": [
+      true,
+      0.9986113386066091,
+      24.83918939017772,
+      6.9566986349318505,
+      0.011806776157894154,
+      0,
+      false
+    ],
+    "flare": [
+      true,
+      0.9999820768076577,
+      12.406168848123308,
+      -4.839975963107683,
+      0.0017091328927599041,
+      0.9920400561512935,
+      false
+    ],
+    "fold": [
+      false,
+      0.006626459761521997,
+      2.9483100694217788,
+      -2.1333333333333333,
+      2.701322426323289e-06,
+      0.0007657472067458997,
+      false
+    ],
+    "deck": [
+      false,
+      0,
+      0,
+      0,
+      0,
+      null,
+      true
+    ]
+  },
+  "notes": "Tree occluded flare camera. Recall replaces the pilot. First post-recall frame has no physics step and an unset brace value, which failed an initial harness assertion.",
+  "openDeckRepeat": {
+    "start": [
+      false,
+      0,
+      0.7905884156483595,
+      0,
+      0,
+      0,
+      true
+    ],
+    "cruise": [
+      true,
+      0.9947524816008186,
+      15.64425046368014,
+      0.12264758776553661,
+      0.0008571686435656855,
+      0,
+      false
+    ],
+    "brake": [
+      true,
+      0.9999322712635091,
+      10.133773919478612,
+      -4.624868618572266,
+      0.0009906846426952177,
+      0.9920400561512935,
+      false
+    ],
+    "fold": [
+      false,
+      0.03813074382501993,
+      1.2261189494108342,
+      0,
+      1.4855887664403644e-05,
+      0.009328710721607486,
+      true
+    ],
+    "reset": [
+      false,
+      0,
+      0,
+      0,
+      0,
+      null,
+      true
+    ],
+    "landed": [
+      false,
+      0,
+      0.45729199101074286,
+      0,
+      0,
+      0,
+      true
+    ]
+  },
+  "repeatResult": "Braking, landing and recall passed. Brace returns to zero on first simulation step. No browser page errors."
+}

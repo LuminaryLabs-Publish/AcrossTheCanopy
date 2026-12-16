@@ -1,5 +1,6 @@
 // Regional weather shapes Nexus wind samples. The field is independent of
 // draw distance, streaming order, and which site owns the player's mesh.
+import { wellInfluence } from './forest-patterns.js';
 import { STEP, HEIGHT, TOP } from './atlas.js';
 import { createEngine } from 'nexusengine';
 import physics from 'nexusengine/domains/physics/contract';
@@ -110,5 +111,8 @@ export function airAt(site, x, y, z, t = 0) {
     (1 - smooth((Math.abs(dy) - 2) / 7));
   const rise = local * (lift * (1 - 0.98 * leeOfDeck) - lee);
   // A still, sunlit opening can convect without driving the horizontal rotor.
-  return { x: Math.sin(angle) * speed + 0, y: rise + 0, z: Math.cos(angle) * speed + 0 };
+  const well = wellInfluence(site.well,x,y,z);
+  const draft = well ? 3.5 + 1.2*Math.sin(y*.023+t*.65) : 0;
+  const drift = speed*(1-.94*well);
+  return { x: Math.sin(angle)*drift+0, y: rise*(1-well)+well*draft+0, z: Math.cos(angle)*drift+0 };
 }

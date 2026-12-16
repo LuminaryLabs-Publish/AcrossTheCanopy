@@ -179,6 +179,7 @@ export function journey(config, storage) {
           ...input,
           yaw: s.yaw,
           pitch: s.pitch,
+          space: canFly && input.space,
           glide: canFly && input.glide,
           jump: input.jump && (canFly || p.grounded),
         },

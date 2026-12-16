@@ -117,6 +117,7 @@ export function colonies(site, stand) {
       seed,
       false,
     );
+    if (site.well && Math.hypot(main.x+site.x-site.well.x,main.z+site.z-site.well.z) < site.well.radius+1.5*r+3) continue;
     if (clearance(paths, main.x, main.z, y - 1, y + 3) < 2) continue;
     main.houses = pavilions(main, cfg, paths);
     out.push(main);
@@ -135,6 +136,7 @@ export function colonies(site, stand) {
         if ([x, z].some((u) => Math.abs(u) < 12 + 1.08 * size || Math.abs(u) > 48 - 1.08 * size)) continue;
         const [a, , b] = at(main.path, h + 1);
         if (Math.hypot(x - a, z - b) < size + 0.2 * r) continue;
+        if (site.well && Math.hypot(x+site.x-site.well.x,z+site.z-site.well.z) < site.well.radius+1.5*size+3) continue;
         if (clearance(paths, x, z, h - 1, h + 3) < size + 0.5) continue;
         center = [x, h, z];
         break;

@@ -2,7 +2,7 @@
 // flag and equipped gear. The mesh has no second clock or gameplay state.
 import bind from './courier.json' with {type:'json'};
 
-const parts=Object.entries(bind.parts).map(([name,[points,indices]])=>{
+export const courierParts=Object.entries(bind.parts).map(([name,[points,indices]])=>{
   const data=new Float32Array(indices.length*10);
   for(let i=0;i<indices.length;i++){
     const a=indices[i]*7,b=i*10;
@@ -19,7 +19,7 @@ function build(phase,fly,boots,charm,spread){
   const sweep=1.34*(1-spread), wingCos=cos(sweep), wingSin=sin(sweep);
   const chord=.1+.9*spread*spread;
   const bob=fly?-.02*spread:(1-cos(2*phase))*.018,tip=fly?-.31*spread:-.045*step**2;
-  const enabled=parts.filter(({name:n})=>n==='wings'?fly:n.startsWith('boots')?boots:n==='charm'?charm:true);
+  const enabled=courierParts.filter(({name:n})=>n==='wings'?fly:n.startsWith('boots')?boots:n==='charm'?charm:true);
   const out=new Float32Array(enabled.reduce((a,b)=>a+b.data.length,0));
   let cursor=0,sole=Infinity;
   for(const {name:n,data:d,side} of enabled){
@@ -90,7 +90,12 @@ export function flyer(state, yaw = state.p.facing ?? state.facing ?? 0) {
   const p = state.p;
   const spread = p.wings ?? Number(p.gliding);
   const model = courier(state.phase, p.gliding || spread > .035, state.pack?.equipment, spread);
-  const mesh = model.slice();
+  return placeFlyer(model.slice(), p, yaw, spread);
+}
+
+// Caller owns the transient mesh. Bind data and the walking cache stay immutable.
+export function placeFlyer(mesh, p, yaw, spread) {
+  const model = mesh;
   const c = Math.cos(yaw), s = Math.sin(yaw);
   const tilt = p.gliding || spread > .035 ? p.tilt || 0 : 0;
   const bank = p.gliding || spread > .035 ? p.bank || 0 : 0;

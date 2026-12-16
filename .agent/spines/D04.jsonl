@@ -1,3 +1,4 @@
 {"id":"D04","title":"Structural interconnection","master":".agent/spine.jsonl","role":"Domain record. Preserve R08 facts and append evidence with the tested revision.","sources":["source/src/regions/growth.js","source/src/regions/growth-audit.js","source/src/regions/village-foundry.js"]}
 {"release":"9f34a9ec485e04c8d4d3411fcf0e594f73063054","baseline":"Ancestry and support paths are separate."}
 {"state":"proposed","milestones":["R10","R14"],"check":"Recheck acyclic ancestry and balanced loads after loss of a host. No floating structures or blocked routes."}
+{"date": "2026-12-16", "state": "sandbox validated", "base": "acb314d", "evidence": ".agent/evidence/flight/F05-playback.json", "change": "Recompute catch stations below shorter tips, carry supported fallen timber through decay and succession, interpolate graft UVs across aligned tiles."}

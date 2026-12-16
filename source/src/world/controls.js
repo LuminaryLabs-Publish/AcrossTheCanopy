@@ -54,6 +54,18 @@ export function settings(){
 }
 
 // The engine owns cue descriptors. Web Audio renders original tones locally.
+// Absolute airspeed drives pressure. Vertical air velocity colours the
+// whistle separately so updrafts remain audible during level flight.
+export function flightMix(p) {
+  const clamp=n=>Math.min(1,Math.max(0,n));
+  const pressure=clamp((p.airspeed-4)/35), lift=clamp(p.windY/12);
+  const dive=p.gliding ? 1-p.wings : 0;
+  const flutter=p.gliding ? clamp((11-p.airspeed)/6)*p.wings : 0;
+  const braking=p.brace||0;
+  return { frequency:240+840*pressure+430*lift+370*dive+170*braking,
+    gain:(.032+.17*pressure+.038*lift+.044*braking)*(1+.25*flutter*Math.sin(38*p.elapsed)),
+    resonance:.65+lift*.8+dive*.38 };
+}
 export function sound(prefs,notes){
   let ctx,air,gain,filter;
   function unlock(){
@@ -75,11 +87,33 @@ export function sound(prefs,notes){
   function atmosphere(p){
     if(!ctx)return;
     if(prefs.mute||!prefs.ambient||document.hidden)return hush();
+    if(Number.isFinite(p.windY)){
+      const mix=flightMix(p), t=ctx.currentTime;
+      filter.frequency.setTargetAtTime(mix.frequency,t,.12);
+      filter.Q.setTargetAtTime(mix.resonance,t,.12);
+      gain.gain.setTargetAtTime(mix.gain,t,.05);
+      return;
+    }
     filter.frequency.setTargetAtTime(p.gliding?(p.vy>0?940:545):205+p.y,ctx.currentTime,.2);
     gain.gain.setTargetAtTime((p.gliding?.108:.043)*(p.y<34?.32:1),ctx.currentTime,.15);
   }
   function cue(name){
     if(!ctx||prefs.mute||!prefs.effects||document.hidden)return;
+    // Brief filtered fabric bursts share the existing noise buffer.
+    if(name==='fold'||name==='brake'||name==='spread'){
+      const source=ctx.createBufferSource(), tone=ctx.createBiquadFilter(), env=ctx.createGain();
+      const t=ctx.currentTime, opening=name==='spread';
+      source.buffer=air.buffer;
+      tone.type='bandpass';
+      tone.frequency.setValueAtTime(opening?360:1900,t);
+      tone.frequency.exponentialRampToValueAtTime(opening?2100:390,t+.16);
+      env.gain.setValueAtTime(0,t);
+      env.gain.linearRampToValueAtTime(name==='brake'?.16:.24,t+.024);
+      env.gain.exponentialRampToValueAtTime(.001,t+.26);
+      source.connect(tone).connect(env).connect(ctx.destination);
+      source.start(t);source.stop(t+.27);
+      return;
+    }
     notes[name].forEach((hz,i)=>{
       const o=ctx.createOscillator(),v=ctx.createGain(),t=ctx.currentTime+i*.089;
       o.type=hz<250?'triangle':'sine';

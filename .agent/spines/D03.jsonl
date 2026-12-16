@@ -1,3 +1,4 @@
 {"id":"D03","title":"Tree morphology","master":".agent/spine.jsonl","role":"Domain record. Preserve R08 facts and append evidence with the tested revision.","sources":["source/src/regions/timber-wood.js","source/src/regions/timber.js"]}
 {"release":"9f34a9ec485e04c8d4d3411fcf0e594f73063054","baseline":"Stems taper and curve. Repetitive bark and abrupt crowns remain visible."}
 {"state":"proposed","milestones":["R10"],"check":"Inspect root flare, taper and scars from near and middle distance. Repeat the three Blender round trips."}
+{"date": "2026-12-16", "state": "sandbox validated", "base": "acb314d", "evidence": ".agent/evidence/flight/F05-playback.json", "change": "16 climate-weighted trunk growth patterns, stronger paired helices, nearly level windthrow with broken limbs. Generation 1 retained."}
