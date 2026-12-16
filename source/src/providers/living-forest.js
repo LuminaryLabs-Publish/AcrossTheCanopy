@@ -172,7 +172,7 @@ export function createLivingForest(canvas, graphics, expedition = null) {
     }
     upload('broad', new Float32Array(broad));
   }
-  const atlas = bakeAtlas([0, 1, 2, 3].map((i) => generateTree(701 + i * 137, 1)));
+  const atlas = expedition?.depths ? document.createElement('canvas') : bakeAtlas([0, 1, 2, 3].map((i) => generateTree(701 + i * 137, 1)));
   const texture = gl.createTexture();
   gl.activeTexture(gl.TEXTURE7);
   gl.bindTexture(gl.TEXTURE_2D, texture);
@@ -202,11 +202,35 @@ export function createLivingForest(canvas, graphics, expedition = null) {
     upload(b.id, new Float32Array(props));
   }
   const strip = gl.createTexture();
+  const shadeMap=gl.createTexture();
+  let previousTile;
+  function solarData(program,next){
+    const sky=next.sunlight;
+    if(!sky)return;
+    const tile=sky.tile;
+    gl.activeTexture(gl.TEXTURE9);
+    gl.bindTexture(gl.TEXTURE_2D,shadeMap);
+    if(previousTile!==tile){
+      gl.texImage2D(gl.TEXTURE_2D,0,gl.R8,tile.size,tile.size,0,gl.RED,gl.UNSIGNED_BYTE,tile.mask);
+      gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);
+      gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
+      previousTile=tile;
+    }
+    gl.uniform1i(loc(program,'transmission'),9);
+    gl.uniform4fv(loc(program,'atmosphere'),sky.atmosphere);
+    gl.uniform4fv(loc(program,'weather'),sky.weather);
+    gl.uniform3fv(loc(program,'solarCenter'),sky.center);
+    gl.uniform3fv(loc(program,'skyEye'),next.camera.position);
+    if(program===surface){
+      gl.uniform4fv(loc(program,'deckLight'),sky.deck);
+      gl.uniform4fv(loc(program,'capLight[0]'),sky.bulbs);
+    }
+  }
   let anchor,
-    bins,
+    bins=new Array(360).fill(0),
     bakedPopulation = 0;
   const hud = canvas.getContext('2d');
-  const maxWidth = Math.min(
+  const maxWidth = expedition?.reduced ? 768 : Math.min(
     1920,
     Math.max(960, Math.ceil((canvas.clientWidth * devicePixelRatio) / 16) * 16),
   );
@@ -221,7 +245,7 @@ export function createLivingForest(canvas, graphics, expedition = null) {
     url.searchParams.set('renderer', 'wasm');
     location.replace(url);
   });
-  let budgetWidth=expedition?.regional && software?800:maxWidth;
+  let budgetWidth = expedition?.regional && software ? (expedition.reduced ? 480 : 800) : maxWidth;
   let pendingWidth = 0,
     packet = null,
     stats = null,
@@ -310,8 +334,8 @@ export function createLivingForest(canvas, graphics, expedition = null) {
     for (let i = 2; i < 16; i += 4) vp[i] = 2 * vp[i] - vp[i + 1];
     // The regional horizon is only a distant silhouette. All nearby trees
     // are owned by the signed stream, including on origin changes.
-    const cells = expedition?.regional ? (anchor ? null : habitat.update([0,96,0])) : habitat.update(c.position);
-    if (!anchor || (!expedition?.regional && Math.hypot(c.position[0] - anchor[0], c.position[2] - anchor[2]) > 75)) {
+    const cells = next.sunlight ? null : expedition?.regional ? (anchor ? null : habitat.update([0,96,0])) : habitat.update(c.position);
+    if (!next.sunlight && (!anchor || (!expedition?.regional && Math.hypot(c.position[0] - anchor[0], c.position[2] - anchor[2]) > 75))) {
       gl.activeTexture(gl.TEXTURE6);
       gl.bindTexture(gl.TEXTURE_2D, strip);
       const panorama = horizon(cells, expedition?.regional ? [0,96,0] : c.position, atlas);
@@ -352,6 +376,7 @@ export function createLivingForest(canvas, graphics, expedition = null) {
     gl.disable(gl.DEPTH_TEST);
     gl.bindVertexArray(null);
     gl.useProgram(air);
+    solarData(air,next);
     gl.uniform1f(loc(air,'elevation'),next.elevation ?? c.position[1]);
     gl.uniform1i(loc(air, 'grove'), 6);
     gl.uniformMatrix3fv(loc(air, 'basis'), false, [
@@ -368,6 +393,7 @@ export function createLivingForest(canvas, graphics, expedition = null) {
       gl.uniform1f(loc(p, 'time'), next.elapsed);
     }
     use(surface);
+    solarData(surface,next);
     if (next.breeze) gl.uniform3fv(loc(surface, 'breeze'), next.breeze);
     if (next.climate) gl.uniform4fv(loc(surface, 'climate'), next.climate);
     if (expedition) gl.uniform3fv(loc(surface, 'rider'), next.player);
@@ -478,6 +504,7 @@ export function createLivingForest(canvas, graphics, expedition = null) {
   }
   return {
     id: 'atc:provider/living-forest',
+    software,
     capabilities: { backend: 'webgl2', instancing: true, bitmapUi: true, picking: true },
     initialize() {},
     beginFrame(f) {
@@ -519,7 +546,7 @@ export function createLivingForest(canvas, graphics, expedition = null) {
       sun.dispose();
       gl.deleteTexture(spray);
       gl.deleteTexture(texture);
-      gl.deleteTexture(strip);
+      gl.deleteTexture(strip);gl.deleteTexture(shadeMap);
       for (const { vao, ib, vb, indexBuffer, lightIndices } of meshes.values()) {
         if(indexBuffer) gl.deleteBuffer(indexBuffer);
         if(lightIndices) gl.deleteBuffer(lightIndices);

@@ -1,3 +1,4 @@
+import { sliders } from './chart.js';
 import { journey, recipeFor, prefix, worldKey } from './journey.js';
 import { neighbors, makeConfig } from './atlas.js';
 import { visitor } from './trade.js';
@@ -26,7 +27,7 @@ export function play(params) {
   }
   let config;
   try {
-    config = recipeFor(params, store);
+    config = recipeFor(params, store, { currentEdition: !params.has('world') });
   } catch {
     config = recipeFor(new URLSearchParams(), store);
   }
@@ -119,7 +120,7 @@ export function play(params) {
       html = '<small>' + safe(a.title) + '</small><p>' + safe(a.inventory) + '</p>';
       if (!game.docked()) {
         html =
-          '<p>Touch down on the round wooden platform to meet its crew.</p>' +
+          '<p>Touch down on the round platform to meet its crew.</p>' +
           button('recall', 'Return to ' + s.home.name) +
           button('atlas', 'Find a deck');
       } else {
@@ -156,7 +157,18 @@ export function play(params) {
         }
         html +=
           '<h3>Crew</h3><p>' +
-          a.people.map((n) => safe(n.name + ' · ' + n.job + ' · ' + n.shift)).join('<br>') +
+          a.people
+            .map((n) =>
+              safe(
+                n.name +
+                  ' · ' +
+                  n.job +
+                  ' · ' +
+                  n.shift +
+                  (n.className ? ' · ' + n.wealthBand + ' ' + n.className + ' · needs ' + n.need : ''),
+              ),
+            )
+            .join('<br>') +
           '</p>';
       }
     } else if (page === 'atlas') {
@@ -181,7 +193,7 @@ export function play(params) {
         button('motion', still ? 'Enable camera motion' : 'Reduce motion') +
         button('sound', prefs.mute ? 'Sound on' : 'Mute') +
         button('recall', 'Return to deck') +
-        '<article><a href="./">The Common Lift ↗</a><a href="?story=signal">The Upward Signal ↗</a></article>';
+        '<article><a href="?world=lift">The Common Lift ↗</a><a href="?story=signal">The Upward Signal ↗</a></article>';
     }
     box.dataset.page = page;
     $('.wilds h2').textContent = title;
@@ -253,10 +265,14 @@ export function play(params) {
       if (JSON.stringify(draft) === JSON.stringify(config)) return show('');
       try {
         if (!store) throw Error();
-        game.save();
+        if (
+          !game.save() &&
+          !window.confirm('This journey could not be saved. Switch anyway and lose unsaved progress?')
+        )
+          return;
         store.setItem(prefix + 'last', JSON.stringify(draft));
         window.removeEventListener('pagehide', game.save);
-        location.assign('?world=regions');
+        location.assign('?world=regions' + (params.get('quality') === 'low' ? '&quality=low' : ''));
       } catch {
         feedback('Enable browser storage to switch recipes.');
       }
@@ -269,6 +285,29 @@ export function play(params) {
       draft = recent[Number(e.target.value)];
       valid = true;
       return show('editor', true);
+    }
+    if (e.target.id === 'edition') {
+      history.push(draft);
+      draft = makeConfig(draft.seed, { ...draft, version: +e.target.value });
+      valid = true;
+      return show('editor', true);
+    }
+    if (e.target.id === 'species' || e.target.id === 'band') {
+      $('#sliders').innerHTML = sliders(draft, +$('#species').value, +$('#band').value);
+      return;
+    }
+    if (e.target.dataset.curve) {
+      const el = e.target;
+      history.push(draft);
+      draft = makeConfig(draft.seed, {
+        ...draft,
+        curves: { ...draft.curves, [el.dataset.curve]: +el.value },
+      });
+      el.nextElementSibling.textContent = el.value;
+      $('#preview').innerHTML = preview(draft);
+      $('#notes').textContent =
+        'Adjusted ' + $('#species').selectedOptions[0].text + ' · ' + $('#band').value + ' m';
+      return;
     }
     if (!e.target.name) return;
     try {
@@ -342,7 +381,7 @@ export function play(params) {
     if (!b) return;
     if (b.kind === 'look') {
       s.yaw -= (e.clientX - b.x) * 0.005;
-      s.pitch = Math.max(-1.37, Math.min(0.95, s.pitch - (e.clientY - b.y) * 0.004));
+      s.pitch = Math.max(-1.37, Math.min(1.32, s.pitch - (e.clientY - b.y) * 0.004));
       b.x = e.clientX;
       b.y = e.clientY;
     } else if (b.kind === 'walk') {
@@ -383,7 +422,13 @@ export function play(params) {
     const { site, p, book, air } = s,
       degrees = ((Math.round((-s.yaw * 180) / Math.PI) % 360) + 360) % 360;
     const heading = ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'][Math.round(degrees / 45) % 8];
-    write('#locale small', 'ATLAS  /  ' + heading + '  ·  ' + Math.round(p.y) + ' m');
+    write(
+      '#locale small',
+      'ATLAS  /  ' +
+        heading +
+        '  ·  ' +
+        (site.r8 ? Math.max(0, Math.round(96 - p.y)) + ' m down' : Math.round(p.y) + ' m'),
+    );
     write('#locale strong', site.name);
     write('#signal', s.ttl > 0 ? s.note : '');
     if (p.gliding) {

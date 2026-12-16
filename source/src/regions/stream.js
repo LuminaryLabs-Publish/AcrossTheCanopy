@@ -12,7 +12,7 @@ const key = (i, j, k) => i + ':' + j + ':' + k;
 
 // Infinite-far, camera-relative clip matrix. The independent residency sphere
 // caps work. Keep the projection in doubles even at distant signed roots.
-function viewOf(camera, p) {
+export function viewOf(camera, p) {
   const { yaw = 0, pitch = 0, fov = 78, aspect = 16 / 9, position = [p.x, p.y, p.z] } = camera;
   const [x, y, z] = position;
   if (![x, y, z, yaw, pitch, fov, aspect].every(Number.isFinite) || aspect <= 0 || fov <= 0 || fov >= 180)

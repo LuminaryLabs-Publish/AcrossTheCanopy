@@ -1,7 +1,9 @@
+import { fungi } from './fungi.js';
+import { distantForest, solar, sunlight, visibility } from './skyline.js';
 import { createLivingForest } from '../providers/living-forest.js';
 import { flyer } from '../world/courier.js';
-import { siteAt } from './atlas.js';
-import { createStream } from './stream.js';
+import { siteAt, STEP, HEIGHT, TOP } from './atlas.js';
+import { createStream, viewOf } from './stream.js';
 import { timber } from './timber.js';
 import { crossings, cabin } from './routes.js';
 import { settlement, villageLife, villageObstacles } from './village.js';
@@ -74,7 +76,7 @@ function weather(s, origin) {
     );
   }
   const vel = [air.x - p.vx, air.y - p.vy, air.z - p.vz];
-  for (let n = 1; n <= 96; n++) {
+  for (let n = 1; n <= (site.r8 ? 50 + site.r8.spores * (66 + 140 * site.r8.fungi) : 96); n++) {
     const point = [p.x, p.y, p.z].map(
       (v, i) =>
         ((((Math.sin(n * (i + 1) * 87.17) * 750 + t * [air.x * 0.38, -0.64, air.z * 0.48][i] - v) % 36) +
@@ -86,7 +88,12 @@ function weather(s, origin) {
     );
     const tip = point.map((e, i) => e + vel[i] * (p.gliding ? 0.029 : 0.011));
     const w = 0.019 + 0.024 * Math.cos(n) ** 2;
-    out.tri(point, [point[0] + w, point[1] + w, point[2] + w], tip, n % 3 ? paper : glow);
+    out.tri(
+      point,
+      [point[0] + w, point[1] + w, point[2] + w],
+      tip,
+      site.r8?.fungi > 0.5 && n % 2 === 0 ? blue : n % 3 ? paper : glow,
+    );
   }
   return out.finish();
 }
@@ -98,6 +105,12 @@ export function chase(s, aspect, first, still) {
   const dx = Math.sin(yaw) * Math.cos(pitch),
     dz = Math.cos(yaw) * Math.cos(pitch);
   let back = first ? 0 : (4.15 + (still ? 0 : 2.65 * p.wings)) / Math.min(1, Math.sqrt(aspect));
+  // Looking into the sun should never take the camera under the deck.
+  if (pitch > 0 && !first) {
+    const ground = s.terrain.floor(p.x, p.z, p.y + 0.1, s.book.day);
+    if (Number.isFinite(ground))
+      back = Math.min(back, Math.max(0.15, (eye - ground - 0.16) / Math.sin(pitch)));
+  }
   // Keep the lens on the player's side of the nearest roof or trunk.
   const objects = villageObstacles(site, s.book.sites[site.id]);
   for (const tree of s.terrain.terrain(site, s.book.day).stand.trees) {
@@ -130,10 +143,17 @@ export function chase(s, aspect, first, still) {
 }
 
 export function openView(canvas, s) {
+  const depths = s.config.version === 2;
+  const shadow = sunlight(s.config),
+    horizon = distantForest(s.config);
+  const reduced = new URLSearchParams(location.search).get('quality') === 'low';
+  let ambient;
   const visible = new Map(),
     stream = createStream(s.config, siteAt);
   const renderer = createLivingForest(canvas, null, {
     regional: true,
+    depths,
+    reduced,
     seed: s.config.seed,
     staticMeshes: [],
     exclude: () => false,
@@ -161,13 +181,23 @@ export function openView(canvas, s) {
     for (const id of visible.keys()) if (!chosen.has(id)) visible.delete(id);
     let builds = 0,
       bytes = 0;
-    for (const { site: a, lod } of near) {
+    for (const { site: a, lod: requested, distance } of near) {
       const old = visible.get(a.id);
+      // Keep the same simulation and landing geometry on low. Reserve detailed
+      // village meshes for the approach, with hysteresis at the transition.
+      const lod = reduced && depths && requested === 1 && distance > (old?.lod === 1 ? 145 : 124)
+        ? 2
+        : requested;
       if (old?.lod === lod && old.day === book.day) continue;
       if (builds && performance.now() - begin > 5) break;
       const record = terrain.terrain(a, book.day);
       const data = assemble(
-        [timber(a, record.stand, lod), settlement(a, lod), crossings(s.config, a, lod)],
+        [
+          timber(a, record.stand, lod),
+          settlement(a, lod),
+          crossings(s.config, a, lod),
+          ...(depths ? [fungi(a, lod, record.stand, record.caps)] : []),
+        ],
         a.x - origin[0],
         a.y - origin[1],
         a.z - origin[2],
@@ -203,12 +233,62 @@ export function openView(canvas, s) {
     last = s.elapsed;
     climate = climate ? climate.map((v, i) => v + (target[i] - v) * f) : target;
     const elevation = camera.position[1];
+    // Test in world coordinates before rebasing. Keep the block uploaded for
+    // turns, but avoid drawing the forest behind the camera.
+    const drawIds = [...visible.keys()];
+    const frustum = depths && viewOf(camera, p);
     camera.position = camera.position.map((v, i) => v - origin[i]);
+    let light,
+      regions = visible,
+      horizonCount = 0,
+      daylight;
+    if (depths) {
+      const t = site.r8,
+        tile = shadow(p),
+        [u, v] = solar(...origin);
+      const params = [t.mist, t.warmth, t.shafts, t.cloudiness, t.nightTint, t.airglow];
+      ambient = ambient ? ambient.map((x, i) => x + (params[i] - x) * f) : params;
+      daylight = visibility(tile, p);
+      const caps = terrain
+        .terrain(site, book.day)
+        .caps.filter((cap) => !cap.shelf)
+        .slice(0, 4);
+      const dx = site.x - origin[0],
+        dy = site.y - origin[1],
+        dz = site.z - origin[2];
+      const bulbs = Array.from({ length: 4 }, (_, i) => {
+        const cap = caps[i];
+        return cap ? [dx + cap.x, dy + cap.y, dz + cap.z, 1 / (cap.r + 9) ** 2] : [0, 1e6, 0, 1];
+      }).flat();
+      light = {
+        tile,
+        bulbs,
+        deck: [dx, dy, dz, 0.6 + t.beaconPower],
+        center: [tile.x - u, tile.z - v, 1 + (s.config.seed % 127)],
+        atmosphere: [Math.max(0, 96 - elevation), ...ambient.slice(0, 3)],
+        weather: [...ambient.slice(3), s.elapsed],
+      };
+      const far = horizon(p, origin, reduced || renderer.software);
+      for (const id of far.keys()) {
+        const [, i, j, k] = id.split('/').map(Number);
+        const x = (4 * i + 1.5) * STEP - frustum.x;
+        const y = TOP + (4 * j + 1.5) * HEIGHT - frustum.y;
+        const z = (4 * k + 1.5) * STEP - frustum.z;
+        // Four sites per dimension plus crown reach, stem drift and bank.
+        if (frustum.visible(x, y, z, 310, 270)) {
+          drawIds.push(id);
+          horizonCount++;
+        }
+      }
+      regions = new Map([...visible, ...far]);
+      camera.far = reduced ? 1000 : 1480;
+    }
     const queued = performance.now();
     renderer.executePass({
       packet: {
-        regions: visible,
-        visible: [...visible.keys()],
+        regions,
+        sunlight: light,
+        visible: drawIds,
         casters,
         dynamic,
         camera,
@@ -224,6 +304,8 @@ export function openView(canvas, s) {
     if (builds) stream.observeLoad(end - begin);
     report = {
       ready: visible.size,
+      horizonCount,
+      daylight,
       builds,
       buildMs: built - begin,
       actorsMs: queued - built,

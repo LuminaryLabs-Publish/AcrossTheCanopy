@@ -7,6 +7,7 @@ import { pathToFileURL } from 'node:url';
 import { layouts, makeConfig, profiles, siteAt } from '../source/src/regions/atlas.js';
 import { growStand } from '../source/src/regions/growth.js';
 import { auditGrowth } from '../source/src/regions/growth-audit.js';
+import { fungi } from '../source/src/regions/fungi.js';
 import { timber } from '../source/src/regions/timber.js';
 import { settlement } from '../source/src/regions/village.js';
 import { crossings } from '../source/src/regions/routes.js';
@@ -35,7 +36,7 @@ generatorRegistry.register({
     const hash = createHash('sha256');
     const levels = [0, 1, 2].map((lod) => {
       let triangles = 0;
-      for (const mesh of [timber(site, stand, lod), settlement(site, lod), crossings(config, site, lod)]) {
+      for (const mesh of [timber(site, stand, lod), settlement(site, lod), crossings(config, site, lod), ...(site.r8?[fungi(site,lod,stand)].filter(m=>m.length):[])]) {
         if (mesh.length % 30 || !mesh.length || !mesh.every(Number.isFinite))
           throw new Error('Invalid mesh ' + site.id);
         triangles += mesh.length / 30;
@@ -55,11 +56,12 @@ generatorRegistry.register({
   },
 });
 
+const version=Number(process.env.CANOPY_VERSION||1);
 const recipes = file
   ? [JSON.parse(readFileSync(resolve(file), 'utf8'))]
   : [
-      ...layouts.map((_, layout) => makeConfig(41731, { layout })),
-      ...profiles.map((_, i) => makeConfig(41731, { weights: profiles.map((_, n) => +(i === n)) })),
+      ...layouts.map((_, layout) => makeConfig(41731, { version,layout })),
+      ...profiles.map((_, i) => makeConfig(41731, { version,weights: profiles.map((_, n) => +(i === n)) })),
     ];
 const results = [];
 for (const recipe of recipes) {
@@ -67,6 +69,7 @@ for (const recipe of recipes) {
     [0, 0, 0],
     [0, -1, 0],
     [0, 0, -1],
+    ...(recipe.version===2?[[0,-7,0],[0,-14,0],[0,-44,0]]:[]),
   ]) {
     const request = { generator: 'across.region', recipe, seed: recipe.seed, day: 1, address };
     const first = await runtime.generate(request);

@@ -1,6 +1,6 @@
+import { freight, steel, joinery } from './village-foundry.js';
 import { actor } from '../world/actors.js';
 import {
-  Joinery,
   tau,
   sin,
   cos,
@@ -21,7 +21,7 @@ import {
 
 export function rotor(m, p, angle, lod = 0) {
   const h = p.height,
-    r = p.open ? 3.42 : p.damp ? 2.61 : 3.01;
+    r = p.radius ?? (p.open ? 3.42 : p.damp ? 2.61 : 3.01);
   const z = -5.18;
   for (let i = 0; i < p.vanes; i++) {
     const a = angle + (tau * i) / p.vanes;
@@ -32,6 +32,21 @@ export function rotor(m, p, angle, lod = 0) {
     ];
     const tip = point(1, 0),
       tail = point(0.89, 0.31, -0.14);
+    if (p.metal) {
+      const blade = p.level === 5 ? 0.19 : 0.28;
+      m.quad(point(0, 0), tip, point(0.78, blade, -0.26), point(0.21, 0.12), steel);
+      if (lod !== 2) {
+        m.quad(
+          point(0.87, 0, 0.012),
+          point(1, 0, 0.012),
+          point(0.78, blade, -0.23),
+          point(0.72, blade, -0.23),
+          p.lamp,
+        );
+        m.rod(point(0, 0), tip, 0.083, iron, 4, 0.041);
+      }
+      continue;
+    }
     if (lod === 2) {
       m.quad(point(0.03, 0), tip, tail, point(0.36, 0.114), paper);
       continue;
@@ -245,8 +260,9 @@ function citizen(m, person, style, t) {
 export function workingLife(p, v, air, t) {
   if (!Number.isFinite(v.angle ?? 0)) throw new TypeError('Expected a finite drive angle');
   const people = v.people ?? [];
-  const m = new Joinery(1200 + people.length * 965);
+  const m = joinery(p, 1600 + people.length * 965);
   machinery(m, p, v);
+  if (p.site) freight(m, p, v);
   telltales(m, air, t, p);
   if (v.shelter || v.planned) shelter(m, p, v.shelter);
   people.forEach((person, i) => {

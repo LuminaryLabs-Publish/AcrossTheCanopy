@@ -1,3 +1,4 @@
+import { readCurves, shapeSite } from './depth.js';
 // Each lattice cell owns one grove. Signed coordinates are identities, never LOD keys.
 export const STEP = 112,
   HEIGHT = 72,
@@ -51,14 +52,14 @@ export const layouts = [
   ['High sails', 8, 7, 1, 4, 6, 5],
 ];
 export function makeConfig(seed = 41731, changes = {}) {
-  const recipe = { version: 1, seed: Number(seed), layout: changes.layout ?? 0 };
+  const recipe = { version: changes.version ?? 1, seed: Number(seed), layout: changes.layout ?? 0 };
   if (
     !Number.isSafeInteger(recipe.seed) ||
     recipe.seed < 0 ||
     recipe.seed > 0xffffffff ||
     !Number.isInteger(recipe.layout) ||
     !layouts[recipe.layout] ||
-    (changes.version ?? 1) !== 1
+    ![1, 2].includes(recipe.version)
   )
     throw new RangeError('Use a whole seed from 0 to 4294967295 and a known layout.');
   for (const [key, [label, min, max]] of Object.entries(controls)) {
@@ -74,6 +75,7 @@ export function makeConfig(seed = 41731, changes = {}) {
     [...weights].some((v) => !Number.isFinite(v) || v < 0 || v > 4)
   )
     throw new RangeError('Choose at least one region. Weights must be between 0 and 4.');
+  if (recipe.version === 2) recipe.curves = readCurves(changes.curves);
   return Object.freeze({ ...recipe, weights: Object.freeze([...weights]) });
 }
 
@@ -176,6 +178,10 @@ export function siteAt(config, i, j, k) {
   site.x = i * STEP + (origin ? 0 : 12 * unit(seed + 27) - 6);
   site.y = TOP + j * HEIGHT + (origin ? 0 : 10 * unit(seed + 39) - 5);
   site.z = k * STEP + (origin ? 0 : 12 * unit(seed + 55) - 6);
+  if (cfg.version === 2) {
+    Object.defineProperty(site, 'config', { value: cfg });
+    shapeSite(cfg, site, TOP);
+  }
   if (cache.size >= 1024) cache.delete(cache.keys().next().value);
   cache.set(id, Object.freeze(site));
   return site;

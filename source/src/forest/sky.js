@@ -1,3 +1,4 @@
+import {sunlightGLSL, upperSky} from './solar.js';
 export const screen = `#version 300 es
 out vec2 p;
 void main(){
@@ -9,8 +10,11 @@ precision highp float;
 in vec2 p;
 uniform float elevation;uniform mat3 basis; uniform sampler2D grove;
 out vec4 color;
+${sunlightGLSL}
+${upperSky}
 void main(){
  vec3 ray=normalize(basis*vec3(p,1.));
+ if(atmosphere.x>=0. && solarCenter.z>0.){color=vec4(heavens(ray),1.);return;}
  float y=ray.y, sun=max(dot(ray,normalize(vec3(-.42,.82,.31))),0.);
  vec3 mist=vec3(.61,.74,.73);
  vec3 air=mix(mist,vec3(.34,.71,.88),smoothstep(.0,.85,y));

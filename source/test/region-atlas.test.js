@@ -30,7 +30,7 @@ test('normalize valid editor recipes, reject invalid ranges, and preserve the la
   }
   for (const seed of [-1, 0.5, 'hello', 2 ** 32]) assert.throws(() => makeConfig(seed), RangeError);
   for (const edit of [
-    { version: 2 },
+    { version: 3 },
     { layout: 3 },
     { weights: [] },
     { weights: profiles.map(() => 0) },

@@ -92,7 +92,10 @@ export function airAt(site, x, y, z, t = 0) {
   const breeze = (0.24 + 1.24 * exposure) * smooth(8 * exposure);
   const gain = 1 + local * (breeze * (1 - 0.79 * shelter) - 1);
   const phase = t / PERIOD + (x + z) * 0.004 + y * 0.003;
-  const speed = (curves.base + sample(curves.gust, phase - Math.floor(phase))) * gain;
+  const speed =
+    (curves.base +
+      sample(curves.gust, phase - Math.floor(phase)) * (1 + local * ((site.r8?.turbulence ?? 0.5) - 0.5))) *
+    gain;
   const angle = (t * Math.PI) / 90;
   const column = sample(curves.rim, clamp(Math.hypot(dx, dz + 26) / 22));
   const fringe = sample(curves.rim, clamp(Math.abs(distance - 26) / 22));

@@ -8,6 +8,7 @@ from collections import defaultdict
 from hashlib import sha256
 import json
 import math
+import os
 from pathlib import Path
 import struct
 import subprocess
@@ -24,7 +25,7 @@ def generate(layout):
       import {growStand} from './src/regions/growth.js';
       import {timber} from './src/regions/timber.js';
       import {makeTextureData} from './src/forest/surface.js';
-      const config=makeConfig(41731,{layout:Number(process.argv[1])});
+      const config=makeConfig(41731,{version:Number(process.env.CANOPY_VERSION||1),layout:Number(process.argv[1])});
       const site=siteAt(config,0,0,0), stand=growStand(site), mesh=timber(site,stand);
       const grafts=stand.trees.flatMap(t=>t.branches).filter(b=>b.joint==='graft').length;
       console.log(JSON.stringify({config,site,components:stand.trees.length-grafts,

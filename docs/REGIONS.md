@@ -1,5 +1,7 @@
 # Across the Canopy · The open world
 
+[Regional edition 2 · Living Forest, Sky and Civilizations](R08.md) covers the R08 build, depth controls, metal trade and qualification status.
+
 [Play the open world](https://luminarylabs-publish.github.io/AcrossTheCanopy/?world=regions) or use the **Open world** sign in The Common Lift. WebGL2 is required. The two authored stories keep their own entry points and saves.
 
 ## A first journey

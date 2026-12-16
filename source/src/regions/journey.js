@@ -32,16 +32,28 @@ function landing(site) {
     impact: 0,
   };
 }
-export function recipeFor(params, storage) {
-  if (params.has('seed') || params.has('layout'))
-    return makeConfig(Number(params.get('seed') ?? 41731), { layout: Number(params.get('layout') ?? 0) });
+export function recipeFor(params, storage, { currentEdition = false } = {}) {
+  if (params.has('seed') || params.has('layout') || params.has('generation')) {
+    const seed = Number(params.get('seed') ?? 41731),
+      layout = Number(params.get('layout') ?? 0);
+    const config = makeConfig(seed, { version: Number(params.get('generation') ?? 2), layout });
+    if (!params.has('generation')) {
+      const old = makeConfig(seed, { layout });
+      try {
+        if (storage?.getItem(worldKey(old)) && !storage.getItem(worldKey(config))) return old;
+      } catch {
+        /* Private storage may be disabled. */
+      }
+    }
+    return config;
+  }
   try {
     const prev = JSON.parse(storage.getItem(prefix + 'last'));
-    if (prev) return makeConfig(prev.seed, prev);
+    if (prev && (prev.version === 2 || !currentEdition)) return makeConfig(prev.seed, prev);
   } catch {
     /* Keep unusable saves intact. */
   }
-  return makeConfig();
+  return makeConfig(41731, { version: 2 });
 }
 export function unpack(config, raw) {
   if (!raw) return null;
@@ -49,7 +61,7 @@ export function unpack(config, raw) {
   if (
     data?.version !== 1 ||
     !validAddress(data.home) ||
-    !validBook(data.book) ||
+    !validBook(data.book, config.version === 2) ||
     JSON.stringify(makeConfig(data.config.seed, data.config)) !== JSON.stringify(config)
   )
     throw new Error('Save is incompatible');
@@ -142,7 +154,7 @@ export function journey(config, storage) {
     s.elapsed += dt;
     s.ttl = Math.max(0, s.ttl - dt);
     s.yaw = wrap(s.yaw - ((input.turn || 0) * 1.75 + (p.gliding ? (input.right || 0) * 1.45 : 0)) * dt);
-    s.pitch = Math.max(-1.37, Math.min(0.95, s.pitch + (input.look || 0) * dt));
+    s.pitch = Math.max(-1.37, Math.min(1.32, s.pitch + (input.look || 0) * dt));
     s.air = airAt(site, p.x, p.y, p.z, book.clock);
     advance(book, dt, undefined, site);
     if (ride) {

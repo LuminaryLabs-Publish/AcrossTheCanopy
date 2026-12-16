@@ -158,11 +158,15 @@ function cut(host, { station, radial, radius }, r) {
   throw new RangeError('overcrowded timber junction');
 }
 
-function sweep(path, n, phase, material, fluting, rim) {
+function sweep(path, n, phase, material, fluting, rim, relief) {
   let u,
     v = 0;
   const rings = [],
     turns = Math.max(1, Math.round((tau * path[0][3]) / 12));
+  const twist = relief ? (relief.grainTwist ?? 0.5) * 1.8 - 0.9 : 0;
+  const knots = relief && n >= 12;
+  const phaseShift = knots ? Math.sin(phase) : 0;
+  if (relief) fluting *= 0.54 + 0.72 * (relief.fluting ?? 0.5);
   for (let i = 0; i < path.length; i++) {
     const p = path[i],
       t = i / (path.length - 1);
@@ -173,15 +177,32 @@ function sweep(path, n, phase, material, fluting, rim) {
     const b = unit(cross(axis, u));
     u = cross(b, axis);
     if (i) v += distance(path[i - 1], p) / 10;
+    // Bark furrows spiral around the transported axis. At each old bud
+    // the grain bends around a recessed centre and a raised callus.
+    const grain = twist ? twist * (t + 0.07 * Math.sin(7 * t + phase)) : 0;
+    const node = Math.round((v + phaseShift) / 3.6);
+    const dy = v + phaseShift - node * 3.6;
+    const bud = knots && Math.abs(dy) < 0.87;
     const ring = [];
     for (let j = 0; j < n; j++) {
       const a = (tau * j) / n,
-        angle = a + phase + t * 0.86;
+        angle = a + phase + t * 0.86 + grain;
       const ridge =
         0.56 * Math.sin(angle * 5) + 0.33 * Math.cos(3 * angle + t * 5) + 0.3 * Math.sin(9 * a + v);
-      const r = p[3] * (1 + fluting * ridge * (1.35 - t * 0.75));
+      let scar = 0,
+        warp = 0;
+      if (bud) {
+        const arc = angle - 2.4 * node;
+        const d = 9 * (1 - Math.cos(arc)) + dy * dy * 5;
+        const mask = Math.max(0, 1 - d / 3);
+        scar = mask * mask * (d * 2.9 - 0.75);
+        warp = Math.sin(arc) * mask * 0.44;
+      }
+      const r = p[3] * (1 + fluting * (ridge * (1.35 - t * 0.75) + scar));
       const point = offset(offset(p, u, r * Math.cos(a)), b, r * Math.sin(a));
-      ring.push([...point, 0, 0, 0, (j * turns) / n, v, material, 0.83 + ridge * 0.14]);
+      const texU = (j * turns) / n + (grain * turns) / tau + warp;
+      const shade = 0.83 + ridge * 0.14 + scar * 0.21;
+      ring.push([...point, 0, 0, 0, texU, v, material, relief ? clamp(shade, 0.3, 1) : shade]);
     }
     rings.push(ring);
   }
@@ -203,6 +224,30 @@ function join(a, b, tri) {
       j++;
     }
   }
+}
+
+// Round the transition from a rectangular bark opening to a circular limb.
+// The intermediate ring follows the limb's winding. Its centreline contracts
+// toward the host, so the lip leaves the trunk at a shallower angle. Reuse
+// the actual boundary vertices on both sides, including the reverse graft.
+function collar(rim, end, center, tri, relief, reverse = false) {
+  const bridge = reverse ? (a, b) => join(b, a, tri) : (a, b) => join(a, b, tri);
+  if (!relief || end.length < 7) return bridge(rim, end);
+  const strength = relief.collar ?? 0.5;
+  const lip = end.map((q, i) => {
+    const t = (i * rim.length) / end.length,
+      j = Math.floor(t);
+    const edge = between(rim[j], rim[(j + 1) % rim.length], t - j);
+    const p = offset(edge, difference(q, edge), 0.45);
+    // Limit curvature on very short joints to avoid crossing either loop.
+    const radius = Math.min(distance(edge, q), center[3]);
+    const bend = (0.035 + 0.14 * strength) * radius;
+    const normal = unit(difference(q, center));
+    const v = q[7] + (reverse ? 1 : -1) * distance(p, q) / 10;
+    return [...offset(p, normal, -bend), 0, 0, 0, q[6], v, q[8], q[9] * (0.94 - strength * 0.14)];
+  });
+  bridge(rim, lip);
+  bridge(lip, end);
 }
 
 function seal(surface, tri, hollow) {
@@ -242,7 +287,7 @@ function seal(surface, tri, hollow) {
 
 // Emit after all adjoining faces have contributed to the shared normals.
 // Each circumferential repeat is an integer so the cut wraps seamlessly.
-function emit(faces, out) {
+function emit(faces, out, wraps) {
   for (const p of faces) {
     const lengthSquared = p[3] * p[3] + p[4] * p[4] + p[5] * p[5];
     if (Math.abs(lengthSquared - 1) < 1e-12) continue;
@@ -250,6 +295,15 @@ function emit(faces, out) {
     p[3] /= l;
     p[4] /= l;
     p[5] /= l;
+  }
+  // Unwrap only after shared normals are complete. Each receiving rim
+  // uses one constant integer offset, so the host retains its own UVs.
+  if (wraps) {
+    for (const [index, turns] of wraps) {
+      const corner = faces[index].slice();
+      corner[7] += turns;
+      faces[index] = corner;
+    }
   }
   for (let i = 0; i < faces.length; i += 3) {
     const a = faces[i],
@@ -265,9 +319,10 @@ function emit(faces, out) {
 }
 
 /** Hero wood, closed in position space. Branch IDs resolve within a tree. */
-export function joinedWood(trees, out, dense = false) {
+export function joinedWood(trees, out, dense = false, relief) {
   const faces = [],
-    surfaces = new Map();
+    surfaces = new Map(),
+    wraps = [];
   const tri = (a, b, c) => {
     const abx = b[0] - a[0],
       aby = b[1] - a[1],
@@ -297,6 +352,8 @@ export function joinedWood(trees, out, dense = false) {
       (tree.seed >>> 0) * 0.001,
       0,
       small ? 0.055 : 0.115,
+      null,
+      relief,
     );
     trunk.hollow = tree.role === 'fallen' && tree.hollow;
     surfaces.set(tree.id, trunk);
@@ -324,6 +381,7 @@ export function joinedWood(trees, out, dense = false) {
         0,
         root ? 0.17 : 0.065,
         rim,
+        relief,
       );
       // Start the collar at the same bark height as the opening. Give
       // the lip a small amount of longitudinal texture space.
@@ -334,15 +392,24 @@ export function joinedWood(trees, out, dense = false) {
         let closest = 0;
         for (let j = 1; j < socket.length; j++)
           if (distance(end[0], socket[j]) < distance(end[0], socket[closest])) closest = j;
-        join(end, socket.slice(closest).concat(socket.slice(0, closest)), tri);
+        const exitRim = socket.slice(closest).concat(socket.slice(0, closest));
+        const first = faces.length;
+        collar(exitRim, end, path.at(-1), tri, relief, true);
+        if (relief) {
+          // A graft can traverse several whole bark repeats. Pull the
+          // receiving socket into the same tile as the approaching limb.
+          const turns = Math.round(end[0][7] - socket.reduce((s, q) => s + q[7], 0) / socket.length);
+          for (let i = first; i < faces.length; i++)
+            if (socket.includes(faces[i])) wraps.push([i, turns]);
+        }
         child.grafted = true;
       }
       child.attached = true;
-      join(rim, child.rings[0], tri);
+      collar(rim, child.rings[0], path[0], tri, relief);
       surfaces.set(branch.id, child);
     }
   for (const s of surfaces.values()) seal(s, tri, s.hollow);
-  emit(faces, out);
+  emit(faces, out, wraps);
 }
 
 // Secondary silhouettes use the same growth axes, without machining joints.

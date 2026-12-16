@@ -1,3 +1,5 @@
+import { gyroid, gyroidGradient } from './gyroid.js';
+
 // Regional growth axes. All coordinates are relative to the owning site, Y up.
 // No renderer, wall clock or neighbour residency participates in development.
 const clamp = (x, min = 0, max = 1) => Math.max(min, Math.min(max, x));
@@ -57,6 +59,10 @@ function reserve([x, y, z, r], [sx, , sz]) {
   ];
 }
 
+function fieldAt(site, [x, y, z], sample = gyroid) {
+  return sample(site.x + x, site.y + y, site.z + z, site.r8.seed);
+}
+
 function shoot(tree, site, parent, origin, key, role, angle, length, rise, r) {
   const [x, y, z, base] = origin;
   const root = role === 'root';
@@ -64,17 +70,26 @@ function shoot(tree, site, parent, origin, key, role, angle, length, rise, r) {
   const seed = seedOf(tree.seed, key);
   const hook = random(seed, 'hook') - 0.5;
   const path = [[x, y, z, r]];
+  // Old branches seek the connected wood field. Saplings turn toward its
+  // lighter side. Weight the gradient continuously near a stationary point.
+  let turn = 0;
+  if (site.r8 && role !== 'twig') {
+    const [dx, , dz] = fieldAt(site, origin, gyroidGradient);
+    const lateral = dz * Math.cos(angle) - dx * Math.sin(angle);
+    turn = (tree.generation ? -1 : 1) * (site.r8.weave ?? 0.5) * Math.tanh(53 * lateral);
+  }
   for (let i = 1; i <= count; i++) {
     const t = i / count,
       d = base * 0.87 + t * length;
     const a = angle + hook * t * (tree.species === 'plait' ? 2 : 0.92);
+    const bearing = a + turn * t * (0.86 - 0.27 * t);
     const dy = root
       ? -length * (t + t * t)
       : length * (0.16 * t + (rise - 0.16) * t * t + hook * 0.21 * Math.sin(Math.PI * t));
     const p = [
-      x + d * Math.cos(a) + t * t * length * site.wind * 0.22,
+      x + d * Math.cos(bearing) + t * t * length * site.wind * 0.22,
       y + dy,
-      z + d * Math.sin(a),
+      z + d * Math.sin(bearing),
       r * (1 - 0.88 * t),
     ];
     const q = reserve(p, origin);
@@ -149,7 +164,15 @@ function crown(tree, site) {
   }
 }
 
-function ancient(site, index, day) {
+// Two independently rooted stems wind around a common axis. Their centres
+// diverge at the crown. Winding is measured at a shared altitude, not by age.
+function entwined(site) {
+  return (
+    site.r8 && (site.profile === 3 || random(site.seed, 'coil') < (site.r8.torsion ?? 0.5) * site.density)
+  );
+}
+
+function trunk(site, index) {
   const seed = seedOf(site.seed, 'giant' + index);
   const species = speciesByProfile[index ? Math.floor(random(seed, 'species') * 8) : site.profile - 1];
   const x = index ? (index === 3 ? -1 : 1) * (24 + random(seed, 'x') * 12 + 13 * (site.aperture ?? 0)) : -21;
@@ -157,6 +180,7 @@ function ancient(site, index, day) {
   const bend = random(seed, 'turn') * tau;
   const girth = (0.85 + site.age * 0.36) * (index ? 0.71 : 1);
   const height = index ? 40 + random(seed, 'height') * 25 : 59 + site.light * 7;
+  const pair = index >= 2 && entwined(site);
   const path = [];
   for (let i = 0; i <= 18; i++) {
     const t = i / 18,
@@ -166,18 +190,57 @@ function ancient(site, index, day) {
     const lean = site.wind * (species === 'pennant' ? 16 : 6) * Math.max(0, y / height) ** 2;
     const sweep = species === 'pennant' ? -lean * (0.48 + random(seed, 'sweep') * 0.6) : 0;
     const r = girth * (1 + 8.7 * (1 - t) ** 0.6 + 1.4 * (1 - t) ** 5);
-    path.push(
-      reserve(
-        [
-          x + bow * (Math.sin(bend + wave) - Math.sin(bend)) + lean,
-          y,
-          z + bow * (Math.cos(bend + wave) - Math.cos(bend)) + sweep,
-          r,
-        ],
-        [x, y, z],
-      ),
-    );
+    let centre = [
+      x + bow * (Math.sin(bend + wave) - Math.sin(bend)) + lean,
+      y,
+      z + bow * (Math.cos(bend + wave) - Math.cos(bend)) + sweep,
+      r,
+    ];
+    if (pair) {
+      const phase = tau * random(site.seed, 'winding') + y * (0.033 + 0.035 * (site.r8.torsion ?? 0.5));
+      const offset = (index === 2 ? 1 : -1) * (r * 1.02 + 0.48 + 5 * t ** 6);
+      centre = [30 + offset * Math.cos(phase), y, 30 + offset * Math.sin(phase), r];
+    }
+    if (site.r8) {
+      const [dx, , dz] = fieldAt(site, pair ? [30, y, 30] : centre, gyroidGradient);
+      const gain = (site.r8.weave ?? 0.5) * (pair ? 2.5 : 6.5);
+      centre[0] += gain * Math.tanh(60 * dx);
+      centre[2] += gain * Math.tanh(60 * dz);
+    }
+    path.push(reserve(centre, pair ? [1, y, 1] : [x, y, z]));
   }
+  return { seed, species, path, girth, bend, pair };
+}
+
+function ancientCount(site) {
+  const density = site.r8
+    ? clamp(site.density + (site.r8.gyroid ?? 0) * (site.r8.weave ?? 0.5) * 0.4)
+    : site.density;
+  return Math.max(
+    (site.profile === 3 || density >= 2 / 3.15) && entwined(site) ? 4 : 1,
+    [3, 4, 5, 6, 11, 13].includes(site.profile) ? 2 : 1,
+    1 + Math.floor(density * 3.15),
+  );
+}
+
+// Downward trunks are present across cell boundaries even before their
+// owning stand is resident. No need to grow the crowns or simulate history.
+export function ancientPaths(site) {
+  return Array.from({ length: ancientCount(site) }, (_, i) => trunk(site, i).path);
+}
+
+export function skyline(site) {
+  return trunk(site, 0);
+}
+
+// Deck and foundation sockets must agree with the generated trunk, including
+// the first frame before any detailed wood is resident.
+export function giantAnchor(site, y = 0) {
+  return atHeight(trunk(site, 0).path, y);
+}
+
+function ancient(site, index, day) {
+  const { seed, species, path, girth, bend, pair } = trunk(site, index);
   const tree = {
     id: site.id + '/giant' + index,
     role: 'ancient',
@@ -195,6 +258,10 @@ function ancient(site, index, day) {
     fungi: 0,
     hollow: false,
   };
+  if (pair) {
+    tree.joint = 'intertwined';
+    tree.partnerId = site.id + '/giant' + (5 - index);
+  }
   const roots = 3 + Math.floor(random(seed, 'roots') * 3);
   for (let i = 0; i < roots; i++) {
     const p = atHeight(path, -58 - 7 * i);
@@ -228,22 +295,51 @@ function span(a, b, y, r, sag) {
   });
 }
 
+// A span's self weight acts at its midpoint. Descendants impose a point
+// load at the actual rooting station. Only the reactions go to the anchors.
+// Biological parentage stays independent of these two-way connections.
+function suspend(stand, axis, a, b, mass) {
+  axis.mass = mass;
+  for (const support of [a, b]) {
+    support.load += mass / 2;
+    stand.supports.push({
+      id: axis.id + '/bearing/' + support.id,
+      fromId: axis.id,
+      toId: support.id,
+      kind: axis.joint,
+      capacity: axis.capacity + mass / 2,
+      load: mass / 2,
+    });
+  }
+}
+
 function history(site, stand) {
   const { trees, events, day } = stand;
   const [a, b] = trees;
   if (!b) return;
-  if (site.profile === 3) {
+  const r8 = site.r8;
+  const contact = r8 ? fieldAt(site, pointOn(atHeight(a.path, 28), atHeight(b.path, 30), 0.5)) : 0;
+  const strength = r8 ? 0.65 + 0.7 * (r8.brace ?? 0.5) : 1;
+  if (
+    site.profile === 3 ||
+    (r8 && random(site.seed, 'bridge') < (r8.graft ?? 0.5) * site.density * (1 + contact))
+  ) {
     const graft = {
       id: a.id + '/graft',
       parentId: a.id,
       role: 'bough',
       joint: 'graft',
-      path: span(a, b, 28, 1.04, 4),
+      path: span(a, b, 28 + contact * 3, 1.04, 4 - contact * 2),
       targetId: b.id,
       order: 1,
-      capacity: 22,
+      capacity: 22 * strength,
       load: 0,
     };
+    if (r8) {
+      const start = graft.path[0],
+        end = graft.path.at(-1);
+      suspend(stand, graft, a, b, 0.11 * Math.hypot(start[0] - end[0], start[2] - end[2]));
+    }
     a.branches.push(graft);
     events.push({ id: graft.id, day: -81, type: 'graft', cause: 'pressed cambium', targetId: b.id });
   }
@@ -258,8 +354,10 @@ function history(site, stand) {
         : 2 + Math.floor((1 - (site.disturbance ?? 0.25)) * 4 + random(seed, 'storm') * 4);
     const age = day - date;
     if (age < 0) continue;
-    const binding = site.moisture >= 0.44 && site.light < 0.83;
-    const life = (i < old ? 86 : 32) + (binding ? 30 : 0);
+    const colony = r8 ? (r8.fungi ?? site.moisture) : 0;
+    const binding = (site.moisture >= 0.44 && site.light < 0.83) || colony >= 0.6;
+    const decay = r8 ? 0.6 + 0.8 * (r8.decay ?? 0.5) : 1;
+    const life = Math.round(((i < old ? 86 : 32) + (binding ? 30 + 20 * colony : 0)) / decay);
     const change = (offset, type, cause) => {
       if (age >= offset) events.push({ id, day: date + offset, type, cause });
     };
@@ -277,9 +375,11 @@ function history(site, stand) {
       stand.rejected.push({ id, reason: 'catch overload' });
       continue;
     }
-    a.load += mass;
-    b.load += mass;
-    trees.push({
+    if (!r8) {
+      a.load += mass;
+      b.load += mass;
+    }
+    const fallen = {
       id,
       parentId: a.id,
       targetId: b.id,
@@ -291,13 +391,15 @@ function history(site, stand) {
       age: a.age,
       fallenDay: date,
       path,
-      capacity: 16 * (1 - rot) + 7 * fungi,
+      capacity: strength * (16 * (1 - rot) + (7 + 6 * colony) * fungi),
       load: 0,
       branches: [],
       rot,
       fungi,
       hollow: false,
-    });
+    };
+    if (r8) suspend(stand, fallen, a, b, mass);
+    trees.push(fallen);
   }
   const caught = trees.filter((tree) => tree.role === 'fallen' && day >= tree.fallenDay + 4);
   if (caught.length >= 2) {
@@ -319,7 +421,8 @@ function collect(site, stand, tree) {
     .map((host) => {
       const key = host.id + '/soil',
         seed = seedOf(tree.seed, key);
-      const pos = host.path[Math.floor((host.path.length - 1) * (dead ? 0.25 : 0.45))];
+      const station = Math.floor((host.path.length - 1) * (dead ? 0.25 : 0.45));
+      const pos = host.path[station];
       const fork = host.role === 'fork';
       const area = pos[3] ** 2 * (fork ? 3 : 1.7);
       const soil = dead
@@ -332,7 +435,8 @@ function collect(site, stand, tree) {
       const light = clamp(
         opening + site.light * (0.62 + 0.53 * random(seed, 'sky')) + site.gap * 0.21 + (dead ? 0.18 : 0),
       );
-      const capacity = Math.min(host.capacity, 8 * pos[3] ** 2 * (1 - tree.rot * 0.68));
+      const strength = site.r8 ? 0.65 + 0.7 * (site.r8.brace ?? 0.5) : 1;
+      const capacity = Math.min(host.capacity, strength * 8 * pos[3] ** 2 * (1 - tree.rot * 0.68));
       const pocket = {
         id: key,
         treeId: tree.id,
@@ -346,7 +450,9 @@ function collect(site, stand, tree) {
         area,
       };
       stand.pockets.push(pocket);
-      return { pocket, host, seed, score: water + light + soil + Math.min(area, 1) };
+      const stationRatio = station / (host.path.length - 1);
+      const shelter = site.r8 ? fieldAt(site, pos) * (site.r8.weave ?? 0.5) : 0;
+      return { pocket, host, seed, stationRatio, score: water + light + soil + Math.min(area, 1) + shelter };
     })
     .sort((a, b) => b.score - a.score || a.seed - b.seed);
 }
@@ -395,19 +501,39 @@ function seedling(site, parent, pocket, seed, height, radius, age) {
   return child;
 }
 
+function loadPath(stand, tree, host, pocket, stationRatio, ancestors) {
+  const chain = new Map(ancestors);
+  chain.set(pocket, 1);
+  chain.set(host, 1);
+  if (!host.targetId || !stand.supports) chain.set(tree, 1);
+  if (stand.supports && host.targetId) {
+    for (const bearing of stand.supports) {
+      if (bearing.fromId !== host.id) continue;
+      const reaction = bearing.toId === host.targetId ? stationRatio : 1 - stationRatio;
+      const anchor = stand.trees.find((t) => t.id === bearing.toId);
+      chain.set(bearing, reaction);
+      chain.set(anchor, reaction);
+    }
+  } else if (tree.role === 'fallen') {
+    for (const t of stand.trees) if (t.id === tree.parentId || t.id === tree.targetId) chain.set(t, 1);
+  }
+  return chain;
+}
+
 function colonize(site, stand, tree, ancestors = []) {
   if (tree.generation >= 2 || (tree.generation > 0 && stand.day - tree.rootedDay < 8)) return;
   const dead = tree.role === 'fallen',
     juvenile = tree.generation > 0;
   const budget = juvenile || dead ? 1 : site.profile === 11 || site.density > 0.7 ? 2 : 1;
+  const succession = site.r8?.succession ?? 0.5;
   let occupied = 0;
-  for (const { pocket, host, seed } of collect(site, stand, tree)) {
+  for (const { pocket, host, seed, stationRatio } of collect(site, stand, tree)) {
     const reject = (reason) => stand.rejected.push({ id: pocket.id, reason });
     if (pocket.water < 0.18) {
       reject('dry');
       continue;
     }
-    if (pocket.soil < 0.3) {
+    if (pocket.soil < 0.3 + (0.5 - succession) * 0.32) {
       reject('bare');
       continue;
     }
@@ -431,14 +557,13 @@ function colonize(site, stand, tree, ancestors = []) {
       tree.age - 1,
       1 + Math.floor(Math.min(days, 36) / 4) + Math.floor(Math.max(days - 36, 0) / 365),
     );
-    const scale = Math.min(1, 0.28 + age * 0.15);
+    const scale = Math.min(1, 0.28 + age * (0.15 + (succession - 0.5) * 0.12));
     const height = (juvenile ? 4 : 15) * (0.75 + 0.44 * pocket.light + random(seed, 'size') * 0.36) * scale;
     const radius = height * (juvenile ? 0.04 : 0.057);
     const mass = radius ** 2 * height * 0.107;
     // A load travels through its host axis, the host tree and every older pocket.
-    const supports = dead ? stand.trees.filter((t) => t.id === tree.parentId || t.id === tree.targetId) : [];
-    const chain = [...new Set([...ancestors, ...supports, tree, host, pocket])];
-    if (chain.some((p) => p.capacity - p.load < mass)) {
+    const chain = loadPath(stand, tree, host, pocket, stationRatio, ancestors);
+    if ([...chain].some(([p, fraction]) => p.capacity - p.load < mass * fraction)) {
       reject('overload');
       continue;
     }
@@ -459,7 +584,7 @@ function colonize(site, stand, tree, ancestors = []) {
     }
     const child = seedling(site, tree, pocket, seed, height, radius, age);
     child.rootedDay = rooted;
-    for (const p of chain) p.load += mass;
+    for (const [p, fraction] of chain) p.load += mass * fraction;
     occupied++;
     child.mass = mass;
     stand.trees.push(child);
@@ -492,14 +617,39 @@ export function growStand(site, day = 0) {
   )
     throw new RangeError('Invalid stand site or game day');
   day = Math.floor(day);
-  const count = Math.max(
-    [3, 4, 5, 6, 11, 13].includes(site.profile) ? 2 : 1,
-    1 + Math.floor(site.density * 3.15),
-  );
+  const count = ancientCount(site);
   const trees = Array.from({ length: count }, (_, i) => ancient(site, i, day));
   const stand = { day, trees, events: [], rejected: [], pockets: [] };
+  if (site.r8) {
+    stand.supports = [];
+    for (const tree of trees) {
+      stand.events.push({
+        id: tree.id,
+        day: -Math.floor((160 + 800 * site.age) * 365),
+        type: 'establish',
+        cause: tree.anchor.id,
+      });
+      if (tree.joint === 'intertwined' && tree.id < tree.partnerId)
+        stand.events.push({ id: tree.id, day: -480, type: 'intertwine', targetId: tree.partnerId });
+    }
+  }
   history(site, stand);
   for (const tree of trees.slice().sort((a, b) => b.rot - a.rot)) colonize(site, stand, tree);
+  if (site.r8) {
+    for (const tree of trees) {
+      if (tree.role !== 'sapling') continue;
+      const parent = stand.trees.find((t) => t.id === tree.parentId);
+      const pocket = stand.pockets.find((p) => p.id === tree.pocketId);
+      stand.supports.push({
+        id: tree.id + '/taproot',
+        fromId: tree.id,
+        toId: tree.hostId,
+        kind: parent.role === 'fallen' ? 'regeneration' : 'rooted',
+        load: pocket.load,
+        capacity: pocket.capacity,
+      });
+    }
+  }
   stand.events.sort((a, b) => a.day - b.day);
   return stand;
 }

@@ -106,7 +106,7 @@ async function bootstrap() {
 async function start(){
  const params=new URLSearchParams(location.search)
  if(!params.has('story')&&!params.has('capture')&&params.get('renderer')!=='wasm'&&document.createElement('canvas').getContext('webgl2')){
-   if (params.get('world') === 'regions') {
+   if (params.get('world') !== 'lift') {
      const {play}=await import('./regions/play.js')
      return play(params)
    }
@@ -116,14 +116,14 @@ async function start(){
  if(!params.has('story')&&!params.has('capture')){
    const notice=document.createElement('p')
    notice.className='boot-error'
-   notice.innerHTML='The Common Lift needs WebGL2. <a href="./">Retry expedition</a>'
+   notice.innerHTML='Across the Canopy needs WebGL2. <a href="">Retry</a>'
    document.querySelector('#app').replaceChildren(notice)
    return
  }
  await bootstrap()
  const link=document.createElement('a')
  link.className='signal-back'
- link.href='./'
+ link.href='?world=lift'
  link.textContent='The Common Lift ↗'
  document.body.append(link)
 }

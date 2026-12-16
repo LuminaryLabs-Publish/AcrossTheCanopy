@@ -140,6 +140,10 @@ function crown(out, tree, branch, site, lod, rand, detail) {
   const p = branch.path.at(-1),
     flag = tree.species === 'pennant',
     skirt = tree.species === 'curtain';
+  // Use the terminal itself as a seed so culling a neighbouring twig
+  // never reshapes a retained crown as the stand changes detail.
+  const growth = site.r8;
+  if (growth) rand = dice(tree.seed ^ Math.round(p[0] * 971 + p[1] * 613 + p[2] * 337));
   const phase = rand() * tau,
     species = tree.species;
   const size = small
@@ -149,28 +153,36 @@ function crown(out, tree, branch, site, lod, rand, detail) {
       : twig
         ? 5.2
         : 8.1;
-  const r = Math.min(room(p) * 0.65, size * (0.84 + rand() * 0.36) * (0.87 + 0.32 * site.density));
+  // Buds facing a bright opening spread laterally. At depth the crowns
+  // thin, exposing structure while keeping the identifiable leading tips.
+  const sun = (growth?.sun ?? site.light) * (1 - 0.86 * (growth?.dark ?? 0));
+  const lean = growth?.gyroid ?? 0;
+  const spread = growth ? (0.65 + 0.76 * (growth.crownSpread ?? 0.5)) * (0.52 + 0.58 * sun) : 1;
+  const width = size * (0.84 + rand() * 0.36) * (0.87 + 0.32 * site.density);
+  const r = Math.min(room(p) * (growth ? 0.44 : 0.65), width * spread);
   const h =
     r *
     (flag ? 0.31 : species === 'spire' ? 0.76 : skirt ? 0.62 : 0.44) *
     (0.98 + 0.27 * Math.sin(phase * 3));
-  const drift = flag ? 0.53 * site.wind : 0.13 * site.wind;
+  const drift = (flag ? 0.53 * site.wind : 0.13 * site.wind) + lean * 0.18;
   const fine = !lod && (!small || detail);
   rosette(out, p, r, h, phase, fine ? 10 : lod === 2 ? 4 : 5, fine ? fanRings : lowRings, false, drift);
   if (!fine) return;
+  const scale = growth ? 0.66 + 0.93 * (growth.leafSize ?? 0.5) : 1;
+  const curl = growth ? 0.42 + 1.07 * (growth.leafCurl ?? 0.5) : 1;
   // Offset lobes break up the silhouette. The petioles start inside an
   // existing leaf mass and carry increasingly narrow, sunlit outer leaves.
   for (let i = 0; i < (detail ? 5 : 3); i++) {
     const angle = phase + 2.4 * i,
       dx = Math.cos(angle),
       dz = Math.sin(angle);
-    const shelf = 0.07 + 0.54 * Math.sin(angle * 4);
+    const shelf = 0.07 + 0.54 * Math.sin(angle * 4) + dx * lean * 0.17;
     const anchor = [p[0] + r * 0.7 * dx, p[1] + h * shelf, p[2] + r * 0.7 * dz];
     const radius = r * (0.58 + 0.15 * Math.cos(angle * 3));
     rosette(out, anchor, radius, h * 0.69, angle, 5, lowRings, false, drift);
     const edge = [anchor[0] + radius * 0.58 * dx, anchor[1] + h * 0.12, anchor[2] + radius * 0.58 * dz];
     for (let j = 0; j < 4; j++) {
-      const len = Math.min(room(edge), r * (0.48 + 0.16 * Math.sin(angle + j)));
+      const len = Math.min(room(edge), r * (0.48 + 0.16 * Math.sin(angle + j)) * scale);
       blade(
         out,
         edge,
@@ -178,7 +190,7 @@ function crown(out, tree, branch, site, lod, rand, detail) {
         len,
         0.21 + j * 0.43,
         len * (0.14 + 0.03 * j),
-        skirt ? 1.69 : 0.91,
+        (skirt ? 1.69 : 0.91) * curl,
       );
     }
   }
@@ -242,13 +254,21 @@ function distant(out, trees, site) {
     simpleWood(sample(t.path, old.length > 2 ? 4 : 7), old.length > 2 ? 3 : 4, out);
     crown(out, t, t, site, 2, rand, false);
     // Retain a wide fork and the largest lateral cloud of each old trunk.
-    const limbs = t.branches.filter((b) => b.role === 'fork' || b.role === 'bough');
+    const limbs = t.branches.filter((b) =>
+      (b.role === 'fork' || b.role === 'bough') && (!site.r8 || b.joint !== 'graft'),
+    );
     const limit = old.length > 2 ? 1 : old.length > 1 ? 2 : 5;
     for (let i = 0; i < Math.min(limit, limbs.length); i++) {
       const b = limbs[Math.floor(((i + 0.5) * limbs.length) / limit)];
       simpleWood(sample(b.path, 3), 3, out);
       crown(out, t, b, site, 2, rand, false);
     }
+  }
+  // A living bridge is a more important distant landmark than a fallen log.
+  if (site.r8) {
+    for (const t of old)
+      for (const b of t.branches)
+        if (b.joint === 'graft' && out.cursor / 30 <= 188) simpleWood(sample(b.path, 3), 3, out);
   }
   for (const t of trees)
     if (t.role === 'fallen' && out.cursor / 30 < 188) simpleWood(sample(t.path, 3), 3, out);
@@ -270,15 +290,17 @@ export function timber(site, stand, lod = 0) {
     distant(out, trees, site);
     return out.buffer.slice(0, out.cursor);
   }
-  if (!lod) joinedWood(trees, out, old >= 3 || trees.length > 7);
+  if (!lod) joinedWood(trees, out, old >= 3 || trees.length > 7, site.r8);
   else {
     for (const t of trees) {
       const small = t.role === 'sapling';
-      simpleWood(sample(t.path, small ? 4 : 11), small ? 3 : t.role === 'fallen' ? 4 : old >= 4 ? 6 : 7, out);
+      const path = sample(t.path, small ? (site.r8 ? 3 : 4) : 11);
+      simpleWood(path, small ? 3 : t.role === 'fallen' ? 4 : old >= 4 ? 6 : 7, out);
       for (const b of t.branches) {
         if (b.role === 'twig' || (small && old >= 3)) continue;
         const coarse = old >= 4 || b.role === 'root';
-        simpleWood(sample(b.path, small ? 2 : old >= 3 ? 4 : 5), small || coarse ? 3 : 4, out);
+        const samples = small ? 2 : site.r8 && old >= 4 && b.role === 'root' ? 3 : old >= 3 ? 4 : 5;
+        simpleWood(sample(b.path, samples), small || coarse ? 3 : 4, out);
       }
     }
   }
@@ -287,6 +309,7 @@ export function timber(site, stand, lod = 0) {
   const tipCount = trees.reduce((total, t) => total + t.branches.length + 1, 0);
   let fineBudget = budget - out.cursor / 30 - 10 * tipCount - 1200;
   const hanging = [7, 12].includes(site.profile);
+  const drape = site.r8 ? 0.48 + 1.12 * (site.r8.drape ?? 0.5) : 1;
   for (const t of trees) {
     if (t.role === 'fallen') continue;
     const rand = dice(t.seed);
@@ -327,7 +350,7 @@ export function timber(site, stand, lod = 0) {
     const count = hanging ? 5 : 1;
     for (let j = 0; j < count && out.cursor / 30 + 100 < budget; j++) {
       const p = b.path[Math.floor((0.42 + rand() * 0.54) * b.path.length)];
-      const length = (hanging ? 27 : 11) * (0.63 + 0.82 * rand());
+      const length = (hanging ? 27 : 11) * (0.63 + 0.82 * rand()) * drape;
       liana(out, p, length, tau * rand(), k * 9 + j, lod);
     }
   }

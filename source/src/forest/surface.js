@@ -1,3 +1,4 @@
+import {sunlightGLSL, deepSurface} from './solar.js';
 // Forest surface pipeline. Geometry is supplied in metres; tree vertices use
 // a unit-height template and are scaled/turned by the per-instance attributes.
 // Textures are deterministic, periodic 1024² RGBA fields generated at startup.
@@ -61,7 +62,8 @@ uniform vec3 eye; uniform float time; uniform vec3 rider; uniform vec4 climate;
 out vec4 outColor;
 vec3 srgbToLinear(vec3 c){return mix(c/12.92,pow((c+.055)/1.055,vec3(2.4)),step(vec3(.04045),c));}
 vec3 linearToSrgb(vec3 c){c=max(c,vec3(0.0));return mix(c*12.92,1.055*pow(c,vec3(1.0/2.4))-.055,step(vec3(.0031308),c));}
-float fogAmount(vec3 p){float distanceFog=.78*smoothstep(20.0,245.0,length(p-eye))+.22*smoothstep(225.0,660.0,length(p-eye));float depthFog=(1.0-smoothstep(-116.,40.,p.y))*smoothstep(6.,88.,length(p-eye));return clamp(max(distanceFog,depthFog*.68),0.0,.92);}
+${sunlightGLSL}
+float fogAmount(vec3 p){if(solarCenter.z>0.)return 0.;float distanceFog=.78*smoothstep(20.0,245.0,length(p-eye))+.22*smoothstep(225.0,660.0,length(p-eye));float depthFog=(1.0-smoothstep(-116.,40.,p.y))*smoothstep(6.,88.,length(p-eye));return clamp(max(distanceFog,depthFog*.68),0.0,.92);}
 uniform highp sampler2DShadow sunMap;
 uniform vec3 sunOrigin;
 uniform sampler2D fibres;
@@ -89,10 +91,11 @@ vec3 lambert(vec3 n,float sun){
 void illuminate(){
   float id=vMaterial;
   float sun=lightField(vWorld)*(.14+.86*canopy(vWorld));
+  if(solarCenter.z>0.)sun*=exposed(vWorld);
   if(id>=13.){
     vec3 n=normalize(vNormal),view=normalize(eye-vWorld);
     vec4 patina=texture(fibres,vWorld.xz*.23+vWorld.y*vec2(.014,.031));
-    float wet=1.-smoothstep(-112.,12.,vWorld.y);
+    float wet=solarCenter.z>0.?smoothstep(40.,470.,atmosphere.x-vWorld.y+eye.y):1.-smoothstep(-112.,12.,vWorld.y);
     vec3 milk=mix(vec3(.91,.66,.42),vec3(.54,.84,.77),wet);
     vec3 skin;
     if(id==13.){
@@ -315,7 +318,9 @@ void illuminate(){
   color=mix(color,fogColor,clamp(fog,0.0,.88));
   outColor=vec4(linearToSrgb(color),1.0);
 }
+${deepSurface}
 void main(){
+ if(solarCenter.z>0.){livingLight();return;}
  illuminate();
  float depth=1.-smoothstep(-125.,42.,eye.y);
  if(climate.w>0.)depth=1.-climate.x;

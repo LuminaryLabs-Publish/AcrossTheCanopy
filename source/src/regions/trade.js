@@ -32,7 +32,7 @@ const validTool = (id) =>
   (typeof id === 'string' && address.test(id.split('/')[0]) && id === toolId(id.split('/')[0]));
 const validSite = (s) => s && address.test(s.id) && Number.isInteger(s.seed);
 const belts = ['mill', 'hoist'];
-const parcels = ['cord', 'cloth', 'gears', 'salt', 'lenses', 'meal', 'shelf caps'];
+const parcels = ['cord', 'cloth', 'gears', 'salt', 'lenses', 'meal', 'shelf caps', 'metal'];
 const validShipment = (book, p) =>
   p &&
   p.id === book.serial &&
@@ -41,7 +41,8 @@ const validShipment = (book, p) =>
   label(p.name) &&
   parcels.includes(p.goods) &&
   (p.bin === 'meal') === (p.goods === 'meal') &&
-  ['stock', 'meal'].includes(p.bin) &&
+  (p.bin === 'metal') === (p.goods === 'metal') &&
+  ['stock', 'meal', 'metal'].includes(p.bin) &&
   book.rig === 'frame';
 
 function validOwner(b) {
@@ -70,9 +71,22 @@ function validOwner(b) {
   );
 }
 
-function validWorks(s) {
+function validMetals(s, regional) {
+  const hasMetal = 'metal' in s;
+  if (regional !== undefined && hasMetal !== regional) return false;
+  if (!hasMetal) return !['scrap', 'reserve', 'recovered', 'reinforced'].some((k) => k in s);
+  return (
+    [s.scrap, s.metal, s.reserve].every(count) &&
+    typeof s.recovered === 'boolean' &&
+    typeof s.reinforced === 'boolean'
+  );
+}
+
+function validWorks(s, regional) {
   return (
     s &&
+    typeof s === 'object' &&
+    validMetals(s, regional) &&
     (s.through == null || (Number.isFinite(s.through) && s.through >= 0)) &&
     belts.includes(s.belt) &&
     [s.day, s.stock, s.food, s.meal, s.beams, s.received, s.made].every(count) &&
@@ -86,7 +100,21 @@ function validWorks(s) {
 
 // Run on hydration, not on every frame. A receipt high-water mark rejects
 // a stale parcel replay without retaining a receipt per transaction forever.
-export function validBook(b) {
+export function validBook(b, regional) {
+  return validState(b, regional) && validMetalRoute(b);
+}
+
+// Whole-slot checks require both endpoints. During a transaction, the
+// local draft deliberately holds only the workshop being changed.
+function validMetalRoute(b) {
+  const recorded = (id) => count(b.sites[id]?.metal);
+  return (
+    (b.cargo?.goods !== 'metal' || recorded(b.cargo.from)) &&
+    (b.receipt?.goods !== 'metal' || (recorded(b.receipt.from) && recorded(b.receipt.to)))
+  );
+}
+
+function validState(b, regional) {
   return Boolean(
     b &&
     Number.isFinite(b.clock) &&
@@ -94,6 +122,7 @@ export function validBook(b) {
     b.clock < Number.MAX_SAFE_INTEGER &&
     b.day === 1 + Math.floor(b.clock / DAY_SECONDS) &&
     validOwner(b) &&
+    (regional !== false || (b.cargo?.goods !== 'metal' && b.receipt?.goods !== 'metal')) &&
     (b.lead === null ||
       (address.test(b.lead?.from) &&
         label(b.lead.writer) &&
@@ -103,7 +132,8 @@ export function validBook(b) {
     typeof b.sites === 'object' &&
     !Array.isArray(b.sites) &&
     Object.entries(b.sites).every(
-      ([id, s]) => address.test(id) && validWorks(s) && s.day <= b.day && (s.through ?? 0) <= b.clock + 1e-6,
+      ([id, s]) =>
+        address.test(id) && validWorks(s, regional) && s.day <= b.day && (s.through ?? 0) <= b.clock + 1e-6,
     ),
   );
 }
@@ -114,7 +144,8 @@ function daily(s, day, village) {
   s.day = day;
   s.meal = Math.max(0, s.meal - elapsed);
   s.food = Math.min(8, s.food + elapsed * (village.scores.food > 0.3 ? 2 : 1));
-  s.stock = Math.min(6, s.stock + elapsed);
+  s.stock = Math.min(6, s.stock + elapsed * (village.shipments ?? 1));
+  if (village.material) s.recovered = false;
   s.beams = Math.min(4, s.beams + elapsed);
   s.received = 0;
 }
@@ -125,6 +156,15 @@ function current(book, site, village) {
     return {
       day: book.day,
       through: book.clock,
+      ...(site.r8
+        ? {
+            scrap: 0,
+            metal: 0,
+            reserve: Math.floor(2 * village.routes),
+            recovered: false,
+            reinforced: false,
+          }
+        : {}),
       stock: 2 + Math.floor(village.scores.access * 2),
       food: 3 + Math.floor(4 * village.scores.food),
       meal: 0,
@@ -148,7 +188,7 @@ function current(book, site, village) {
 const onShift = (clock) => clock % DAY_SECONDS < DAY_SECONDS / 2;
 const grinding = (s, clock) => !s.broken && s.belt === 'mill' && onShift(clock) && s.food > 0 && s.meal < 8;
 const cableLoad = (s) => 2 + (s.shelter ? 2 : 0) + (s.broken ? 3 : 0);
-const rating = (s, village) => village.capacity + (s.braced ? 2 : 0);
+const rating = (s, village) => village.capacity + (s.braced ? 2 : 0) + (s.reinforced ? 2 : 0);
 
 // The shaft and sail share a field. Sample each one-second wind interval
 // once per mill, independent of how many frames the player spent nearby.
@@ -220,7 +260,12 @@ export function advance(book, dt, air, site) {
   if (s) settle(s, book.clock, site, community(site), air);
 }
 
+const metalShortage = (s, v) => v.material && s.metal + s.reserve < v.metalTarget;
+
 function quote(s, v, cargo) {
+  if (cargo.goods === 'metal') {
+    return 2 + (metalShortage(s, v) ? 4 : 0) + Math.round(2 * v.wealth) + Number(s.broken);
+  }
   const relief = cargo.goods === 'meal' || cargo.goods === 'shelf caps';
   const needed = relief ? !s.meal : cargo.goods === v.wants;
   return 2 + (needed ? 3 : 0) + (s.broken ? 1 : 0) + (s.received === 0 ? 1 : 0);
@@ -262,7 +307,10 @@ function choices(book, site, s, v, people) {
       home && 'Carry it to a different deck.',
       () => {
         const food = cargo.goods === 'meal' || cargo.goods === 'shelf caps';
-        if (food) s.meal++;
+        // Imported fittings are held for local use. Only newly forged
+        // stock can be loaded, so a delivery cannot earn a second fare.
+        if (cargo.goods === 'metal') s.reserve++;
+        else if (food) s.meal++;
         else if (cargo.goods === v.wants) s.beams++;
         s.received++;
         book.credits += pay;
@@ -297,6 +345,7 @@ function choices(book, site, s, v, people) {
     offer('Trade', 'load', 'Load ' + goods, needsFrame || (!s.stock && 'Next shipment at dawn.'), () =>
       load('stock', goods),
     );
+    if (site.r8 && s.metal) offer('Trade', 'metal', 'Load metal', needsFrame, () => load('metal', 'metal'));
     if (s.meal) offer('Trade', 'meal', 'Load meal', needsFrame, () => load('meal', 'meal'));
   }
 
@@ -354,6 +403,55 @@ function choices(book, site, s, v, people) {
       s.broken = true;
       return 'Draft lost. Cables took the load. Brace the vent joint to restart.';
     });
+
+  if (site.r8) {
+    const yieldCount = v.salvageYield;
+    const noHoist = s.belt !== 'hoist' && 'Switch the belt to the hoist.';
+    if (yieldCount)
+      offer(
+        'Works',
+        'recover',
+        'Recover scrap · +' + yieldCount,
+        (s.recovered && 'Check the catch nets at dawn.') || blocked || noHoist || needTool,
+        () => {
+          s.recovered = true;
+          s.scrap += yieldCount;
+          return 'Old fittings lifted from the catch nets. Scrap in store: ' + s.scrap + '.';
+        },
+      );
+    if (yieldCount || s.scrap)
+      offer(
+        'Works',
+        'forge',
+        'Forge metal · ' + v.scrapCost + ' scrap',
+        blocked || needTool || (s.scrap < v.scrapCost && 'Recover more fittings from the nets.'),
+        () => {
+          s.scrap -= v.scrapCost;
+          s.metal++;
+          return 'Forged one metal crate. Load it for trade or reinforce this deck.';
+        },
+      );
+
+    const spendMetal = () => {
+      if (s.reserve) s.reserve--;
+      else s.metal--;
+    };
+    const noMetal =
+      !(s.metal || s.reserve) &&
+      (yieldCount ? 'Forge or deliver metal first.' : 'Bring metal from a deck with a forge.');
+    if (s.broken)
+      offer('Works', 'refit', 'Refit vent · 1 metal', noMetal || needTool, () => {
+        spendMetal();
+        s.broken = false;
+        return 'Vent refitted. Drive restored.';
+      });
+    if (!s.reinforced)
+      offer('Works', 'reinforce', 'Reinforce cables · 1 metal', noMetal || needTool, () => {
+        spendMetal();
+        s.reinforced = true;
+        return 'Iron stays raise cable capacity by two.';
+      });
+  }
 
   if (!s.shelter) {
     if (!s.planned)
@@ -448,13 +546,13 @@ function choices(book, site, s, v, people) {
 }
 
 export function act(book, site, verb) {
-  if (!validSite(site) || !book?.sites || !validOwner(book))
+  if (!validSite(site) || !book?.sites || !validOwner(book) || !validMetalRoute(book))
     return 'Check the settlement or restore the last valid pack.';
   const v = community(site);
   const s = current(book, site, v);
-  if (!validWorks(s)) return 'Workshop records conflict. Restore the last valid save.';
+  if (!validWorks(s, Boolean(site.r8))) return 'Workshop records conflict. Restore the last valid save.';
   const tx = { ...book, sites: { [site.id]: s } };
-  const action = choices(tx, site, s, v, roster(site, v, tx.clock)).find((a) => a.verb === verb);
+  const action = choices(tx, site, s, v, roster(site, v, tx.clock, s)).find((a) => a.verb === verb);
   if (!action) return 'That action is unavailable here.';
   if (action.disabled) return action.reason;
   if (verb === 'build') {
@@ -474,7 +572,7 @@ export function act(book, site, verb) {
     if (!host || host.capacity < host.load + cableLoad(s) + 2) return 'The host cannot bear this shelter.';
   }
   const message = action.run();
-  if (!validBook(tx)) return 'Trade interrupted. No goods changed hands.';
+  if (!validState(tx, Boolean(site.r8))) return 'Trade interrupted. No goods changed hands.';
   tx.sites = book.sites;
   tx.sites[site.id] = s;
   Object.assign(book, tx);
@@ -485,12 +583,23 @@ export function visitor(book, site) {
   if (!validSite(site)) throw new TypeError('A regional site is required');
   const v = community(site),
     s = current(book, site, v);
-  const people = roster(site, v, book.clock);
+  const people = roster(site, v, book.clock, s);
   const a = intake(site, Math.floor(book.clock));
   const powered = Math.hypot(a.x, a.z) > 0.025;
   const mill = powered && grinding(s, book.clock),
     hoist = powered && !s.broken && s.belt === 'hoist';
-  const demand = s.meal ? v.wants : 'meal or ' + v.wants;
+  const demand = (s.meal ? '' : 'meal or ') + v.wants + (metalShortage(s, v) ? ' or metal' : '');
+  const technology = site.r8 ? 'T0' + v.level + ' ' + v.techName + ' · ' + v.material + ' · ' : '';
+  const metals = site.r8
+    ? ' · ' +
+      s.scrap +
+      ' scrap · ' +
+      s.metal +
+      ' forged · ' +
+      s.reserve +
+      ' imported metal' +
+      (s.reinforced ? ' · iron stays' : '')
+    : '';
   const product = v.fungi ? 'shelf caps' : v.goods;
   const fixture = s.broken
     ? 'Vent shut · brake set'
@@ -522,7 +631,7 @@ export function visitor(book, site) {
     load: cableLoad(s),
     rating: rating(s, v),
     demand,
-    title: v.trade + ' · ' + (onShift(book.clock) ? 'Dawn' : 'Dusk') + ' shift',
+    title: technology + v.trade + ' · ' + (onShift(book.clock) ? 'Dawn' : 'Dusk') + ' shift',
     economy:
       s.stock +
       ' ' +
@@ -544,7 +653,9 @@ export function visitor(book, site) {
       s.meal +
       ' meal · ' +
       s.beams +
-      ' beams · cables ' +
+      ' beams' +
+      metals +
+      ' · cables ' +
       cableLoad(s) +
       '/' +
       rating(s, v) +

@@ -1,12 +1,14 @@
 # Across the Canopy
 
-[Explore the open world](https://luminarylabs-publish.github.io/AcrossTheCanopy/?world=regions) · [Regional controls, authoring and validation](docs/REGIONS.md)
+[Regional edition 2 · Living Forest, Sky and Civilizations](docs/R08.md) covers the R08 build, depth controls, metal trade and qualification status.
+
+[Explore the open world](https://luminarylabs-publish.github.io/AcrossTheCanopy/) · [Regional controls, authoring and validation](docs/REGIONS.md)
 
 Launch with **G**, bank with **A/D**, dive with **Shift** and pull up with **F**. Hold **S** to flare on approach. **M** opens the atlas, **E** visits a deck and **R** returns to your last landing.
 
-[Play The Common Lift](https://luminarylabs-publish.github.io/AcrossTheCanopy/) · [Controls, progression and build instructions](docs/COMMON_LIFT.md) · [Play The Upward Signal](https://luminarylabs-publish.github.io/AcrossTheCanopy/?story=signal)
+[Play The Common Lift](https://luminarylabs-publish.github.io/AcrossTheCanopy/?world=lift) · [Controls, progression and build instructions](docs/COMMON_LIFT.md) · [Play The Upward Signal](https://luminarylabs-publish.github.io/AcrossTheCanopy/?story=signal)
 
-The default WebGL2 game connects five inhabited decks with plank bridges, gliding and cable transit. Press E to meet the crew, M for travel, I for inventory and J for the journal.
+The Common Lift connects five inhabited decks with plank bridges, gliding and cable transit. Press E to meet the crew, M for travel, I for inventory and J for the journal.
 
 ## The Upward Signal
 

@@ -1,6 +1,6 @@
 # The Common Lift
 
-[Play](https://luminarylabs-publish.github.io/AcrossTheCanopy/) · [Original adventure](https://luminarylabs-publish.github.io/AcrossTheCanopy/?story=signal) · [Editable assembly](../art/common-lift/Common-Lift.blend) · [Evidence](../.agent/evidence/common-lift/)
+[Play](https://luminarylabs-publish.github.io/AcrossTheCanopy/?world=lift) · [Original adventure](https://luminarylabs-publish.github.io/AcrossTheCanopy/?story=signal) · [Editable assembly](../art/common-lift/Common-Lift.blend) · [Evidence](../.agent/evidence/common-lift/)
 
 ## First trip
 

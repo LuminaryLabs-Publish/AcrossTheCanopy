@@ -1,5 +1,6 @@
 import { neighbors, nearestSite, siteAt } from './atlas.js';
 import { Joinery, oak, cedar, ink, hemp, brass, iron, ember } from './village-mesh.js';
+import { colonies, mushroomFloor, pavilionFloor } from './fungi.js';
 import { growStand } from './growth.js';
 
 // East and north spans belong to the first pier. Approaching from the
@@ -95,9 +96,17 @@ export function createTerrain(config) {
         }
       }
     }
+    const caps = colonies(site, stand);
+    const houses = [];
+    for (const cap of caps) {
+      for (let i = 1; i < cap.path.length; i++) trunks.push({ a: cap.path[i - 1], b: cap.path[i] });
+      houses.push(...cap.houses);
+    }
     if (cache.size >= 64) cache.delete(cache.keys().next().value);
     const shape = {
       stand,
+      caps,
+      houses,
       limbs,
       trunks,
       bridges: neighbors(config, site)
@@ -111,7 +120,7 @@ export function createTerrain(config) {
     const site = nearestSite(config, x, y, z),
       dx = x - site.x,
       dz = z - site.z;
-    const { limbs, bridges } = terrain(site, day);
+    const { limbs, bridges, caps, houses } = terrain(site, day);
     let h = -Infinity;
     if (Math.hypot(dx, dz) <= 14 || (Math.abs(dx - 7) < 1.6 && dz > 10 && dz < 15.5))
       return site.y <= y ? site.y : h;
@@ -120,6 +129,9 @@ export function createTerrain(config) {
       if (surface <= y && surface > h) h = surface;
     }
     if (Number.isFinite(h)) return h;
+    if (caps.length)
+      h =
+        site.y + Math.max(mushroomFloor(caps, dx, dz, y - site.y), pavilionFloor(houses, dx, dz, y - site.y));
     for (const { a, b, dx: v, dz: w, l } of limbs) {
       const f = Math.max(0, Math.min(1, ((dx - a[0]) * v + (dz - a[2]) * w) / l));
       const r = a[3] + (b[3] - a[3]) * f,
@@ -144,7 +156,22 @@ export function createTerrain(config) {
       p.vx -= rush * nx;
       p.vz -= rush * nz;
     }
-    for (const { a, b } of terrain(site, day).trunks) {
+    const { trunks, houses } = terrain(site, day);
+    // Resolve against the six closed facets so the open porch is usable.
+    for (const { x, y, z, r, h, walls } of houses) {
+      if (p.y < site.y + y - 0.85 || p.y >= site.y + y + h - 0.14) continue;
+      if (Math.hypot(p.x - site.x - x, p.z - site.z - z) > r + 0.42) continue;
+      for (let i = 1; i < walls.length; i++) {
+        const [a, , b] = walls[i - 1],
+          [u, , v] = walls[i];
+        const dx = u - a,
+          dz = v - b;
+        const t = ((p.x - site.x - a) * dx + (p.z - site.z - b) * dz) / (dx * dx + dz * dz);
+        const f = Math.max(0, Math.min(1, t));
+        keepOut(site.x + a + dx * f, site.z + b + dz * f, 0.085);
+      }
+    }
+    for (const { a, b } of trunks) {
       const f = (p.y + 1 - site.y - a[1]) / (b[1] - a[1]);
       if (f >= 0 && f <= 1)
         keepOut(

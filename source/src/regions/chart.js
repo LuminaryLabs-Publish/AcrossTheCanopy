@@ -1,3 +1,64 @@
+import { bands, groups } from './depth.js';
+export function sliders(cfg, profile, band) {
+  return Object.entries(groups)
+    .map(
+      ([name, names]) =>
+        '<details><summary>' +
+        name +
+        '</summary>' +
+        names
+          .split(' ')
+          .map((key) => {
+            const address = profile + '/' + key + '/' + band;
+            const value = cfg.curves[address] ?? 0.5;
+            const title = key[0].toUpperCase() + key.slice(1).replace(/[A-Z]/g, (c) => ' ' + c.toLowerCase());
+            return (
+              '<label>' +
+              title +
+              '<input type="range" data-curve="' +
+              address +
+              '" min="0" max="1" step=".05" value="' +
+              value +
+              '"><output>' +
+              value +
+              '</output></label>'
+            );
+          })
+          .join('') +
+        '</details>',
+    )
+    .join('');
+}
+function depthTools(cfg) {
+  const profile = siteAt(cfg, 0, 0, 0).profile;
+  return (
+    '<label>Forest edition<select id="edition"><option value="1" ' +
+    (cfg.version === 1 ? 'selected' : '') +
+    '>Original</option><option value="2" ' +
+    (cfg.version === 2 ? 'selected' : '') +
+    '>Living depths</option></select></label>' +
+    (cfg.version === 2
+      ? '<details id="curves"><summary>Shape by depth</summary><small>Choose a region and depth. Settings blend between depths. The midpoint keeps the regional default.</small><label>Region<select id="species">' +
+        profiles
+          .map(
+            ([name], i) =>
+              '<option value="' +
+              (i + 1) +
+              '" ' +
+              (i + 1 === profile ? 'selected' : '') +
+              '>' +
+              name +
+              '</option>',
+          )
+          .join('') +
+        '</select></label><label>Below crowns<select id="band">' +
+        bands.map((b) => '<option value="' + b + '">' + b + ' m</option>').join('') +
+        '</select></label><div id="sliders">' +
+        sliders(cfg, profile, 0) +
+        '</div></details>'
+      : '')
+  );
+}
 import { makeConfig, profiles, layouts, controls, siteAt, neighbors } from './atlas.js';
 import { airAt } from './soar-air.js';
 import { growStand } from './growth.js';
@@ -46,6 +107,15 @@ export function chart(s) {
     .join('');
   const counts = stand.trees.filter((t) => t.role === 'fallen').length;
   return (
+    (site.r8
+      ? '<small>' +
+        Math.max(0, Math.round(96 - s.p.y)) +
+        ' m below crowns · ' +
+        (site.r8.dark >= 0.999 ? 'Deep forest' : site.r8.dark > 0.4 ? 'Understory' : 'Daylight') +
+        ' · ' +
+        (stand.supports?.length ?? 0) +
+        ' supports</small>'
+      : '') +
     '<p>Choose a heading to face its deck. Use the lift from a round platform for vertical travel.</p><div class="compass-grid">' +
     nearby
       .map(
@@ -159,6 +229,7 @@ export function editor(cfg, recent = []) {
             '<option value="' +
             i +
             '">' +
+            (r.version === 2 ? 'Living · ' : 'Original · ') +
             r.seed +
             ' · ' +
             layouts[r.layout][0] +
@@ -174,6 +245,7 @@ export function editor(cfg, recent = []) {
     '<div class="studio"><aside id="preview">' +
     preview(cfg) +
     '</aside><div><p>Each recipe has its own save. Return to a previous recipe to resume there.</p>' +
+    depthTools(cfg) +
     '<label>Seed <input name="seed" type="number" min="0" max="4294967295" value="' +
     cfg.seed +
     '"></label>' +

@@ -1,7 +1,6 @@
 // Windwright quays. Geometry and coverage are derived from local site records.
 // No resident, inventory, or machinery simulation lives in a mesh.
 import {
-  Joinery,
   tau,
   sin,
   cos,
@@ -21,14 +20,27 @@ import {
   jade,
   red,
 } from './village-mesh.js';
+import {
+  joinery,
+  architecture,
+  cantilever,
+  foundry,
+  steel,
+  greenhouse,
+  flywheel,
+} from './village-foundry.js';
+export { foundation } from './village-foundry.js';
 import { community } from './trade-community.js';
 import { rotor, workingLife } from './village-motion.js';
 
 const wood = [0xad7650, 0xca8a52, 0xbd7a49, 0xb47848, 0xca9058, 0xb27142].map((c) => tint(c, 7));
 const grass = [0x87bb44, 0x40734a, 0xb0cf64, 0x78a531].map((c) => tint(c));
 const sides = [-1, 1];
+const darkSteel = tint(0x66808c, 9);
 
+const recipes = new WeakMap();
 function pattern(site) {
+  if (recipes.has(site)) return recipes.get(site);
   if (
     !Number.isInteger(site?.seed) ||
     !Number.isInteger(site.profile) ||
@@ -44,8 +56,9 @@ function pattern(site) {
       ? [0x137674, 0x345675, 0x275e65]
       : [0x8e3542, 0x386353, 0x395176];
   const dye = tint(fabric[(site.seed >>> 5) % 3]);
-  const { fungi, goods } = community(site);
-  return {
+  const town = community(site);
+  const { fungi, goods } = town;
+  const recipe = {
     open,
     damp,
     dye,
@@ -55,7 +68,10 @@ function pattern(site) {
     vanes: open ? 4 : damp ? 7 : 5,
     height: open ? 7.4 : damp ? 6.25 : 6.9,
     seed: site.seed,
+    ...(site.r8 ? architecture(site, town) : {}),
   };
+  if (site.r8 && Object.isFrozen(site) && Object.isFrozen(site.r8)) recipes.set(site, recipe);
+  return recipe;
 }
 
 // Cylinders expressed in deck-relative metres, exclusive of the walking surface.
@@ -63,15 +79,26 @@ function pattern(site) {
 export function villageObstacles(site, view = {}) {
   const p = pattern(site);
   return [
-    { x: -7, z: -7, r: 3.1, h: p.open ? 6.5 : 7.1 },
+    {
+      x: -7,
+      z: -7,
+      r: 3.1,
+      h: p.metal
+        ? p.worksHeight + (p.level === 5 ? 6.21 : 3.92)
+        : p.site
+          ? 4.4 + 2.27 * p.pitch
+          : p.open
+            ? 6.5
+            : 7.1,
+    },
     { x: 7, z: -7, r: 3.1, h: p.height + 3.5 },
-    { x: -7, z: 7, r: 3.1, h: 4.8 },
+    { x: -7, z: 7, r: 3.1, h: p.site ? 3.65 + 1.68 * p.pitch : 4.8 },
     ...(view.planned || view.shelter ? [{ x: 7, z: 7, r: 3.1, h: 4.4 }] : []),
   ];
 }
 
 function floor(m, p, lod) {
-  const n = [64, 32, 16][lod],
+  const n = (p.site ? [64, 24, 12] : [64, 32, 16])[lod],
     center = [0, lod ? 0 : -0.034, 0],
     base = [0, -0.56, 0];
   for (let i = 0; i < n; i++) {
@@ -81,9 +108,9 @@ function floor(m, p, lod) {
       B = circle(14, center[1], b);
     const C = circle(14, -0.56, b),
       D = circle(14, -0.56, a);
-    m.tri(center, A, B, lod ? cedar : ink);
+    m.tri(center, A, B, lod ? (p.facing ?? cedar) : p.metal ? iron : ink);
     m.tri(base, C, D, ink);
-    m.quad(A, D, C, B, i % 3 ? oak : cedar);
+    m.quad(A, D, C, B, i % 3 ? (p.frame ?? oak) : (p.facing ?? cedar));
     if (lod < 2) {
       m.quad(
         circle(14.02, -0.1, a),
@@ -101,26 +128,29 @@ function floor(m, p, lod) {
       );
     }
   }
-  // Two branching trusses share the same saddle on the living trunk.
-  const saddle = [-21, -11.5, -19],
-    fork = [-3, -4.4, -3];
-  m.rod(saddle, fork, 1.75, oak, lod === 2 ? 4 : 9, 1.18);
-  for (const s of sides) {
-    const heel = [-6 + s * 4, -5.1, -6 - s * 4],
-      end = [6 + s * 5, -0.66, 6 - s * 5];
-    m.rod(saddle, heel, 1.28, ink, 5, 0.85);
-    m.rod(heel, end, 0.82, oak, 5, 0.57);
-    if (lod === 2) continue;
-    m.rod(heel, [s * 11, -0.61, -s * 7], 0.64, oak, 6, 0.48);
-    m.rod(fork, [s * 9, -0.65, -s * 8], 0.67, ink, 6, 0.36);
-    m.rod([-21, 11, -19], s > 0 ? [-4.45, -0.26, -12.97] : [-12.97, -0.26, -4.45], 0.092, hemp, 5);
-    if (!lod) {
-      for (let j = 1; j <= 4; j++) {
-        m.rod(mix(heel, end, 0.19 * j), mix(heel, end, 0.19 * j + 0.025), 0.86 - j * 0.052, bronze, 7);
-      }
-      for (let k = 1; k < 5; k++) {
-        const extent = Math.sqrt(13.8 ** 2 - (2.56 * k) ** 2);
-        m.rod([2.56 * s * k, -0.61, -extent], [2.56 * s * k, -0.61, extent], 0.29, ink, 5);
+  if (p.site) cantilever(m, p, lod);
+  else {
+    // Two branching trusses share the same saddle on the living trunk.
+    const saddle = [-21, -11.5, -19],
+      fork = [-3, -4.4, -3];
+    m.rod(saddle, fork, 1.75, oak, lod === 2 ? 4 : 9, 1.18);
+    for (const s of sides) {
+      const heel = [-6 + s * 4, -5.1, -6 - s * 4],
+        end = [6 + s * 5, -0.66, 6 - s * 5];
+      m.rod(saddle, heel, 1.28, ink, 5, 0.85);
+      m.rod(heel, end, 0.82, oak, 5, 0.57);
+      if (lod === 2) continue;
+      m.rod(heel, [s * 11, -0.61, -s * 7], 0.64, oak, 6, 0.48);
+      m.rod(fork, [s * 9, -0.65, -s * 8], 0.67, ink, 6, 0.36);
+      m.rod([-21, 11, -19], s > 0 ? [-4.45, -0.26, -12.97] : [-12.97, -0.26, -4.45], 0.092, hemp, 5);
+      if (!lod) {
+        for (let j = 1; j <= 4; j++) {
+          m.rod(mix(heel, end, 0.19 * j), mix(heel, end, 0.19 * j + 0.025), 0.86 - j * 0.052, bronze, 7);
+        }
+        for (let k = 1; k < 5; k++) {
+          const extent = Math.sqrt(13.8 ** 2 - (2.56 * k) ** 2);
+          m.rod([2.56 * s * k, -0.61, -extent], [2.56 * s * k, -0.61, extent], 0.29, ink, 5);
+        }
       }
     }
   }
@@ -143,7 +173,13 @@ function floor(m, p, lod) {
         [L, 0, Z],
         [R - 0.011, 0, Z],
         [r - 0.011, 0, z],
-        wood[(i * 13 + j * 17 + p.seed) % wood.length],
+        p.metal
+          ? (i + j) % 3
+            ? steel
+            : darkSteel
+          : p.reinforced && j % 4 === 0
+            ? steel
+            : wood[(i * 13 + j * 17 + p.seed) % wood.length],
       );
       if (j !== count && Math.abs(z) < 9)
         m.tri([r - 0.1, 0.005, z + 0.08], [r - 0.07, 0.005, z + 0.15], [r - 0.03, 0.005, z + 0.09], bronze);
@@ -207,7 +243,7 @@ function rim(m, p, lod) {
       // Leave the south hoist platform open between x=5.4 and x=8.6.
       const y = j === 0 || j === 4 ? h : 1.14,
         u = k === 0 && j === 1 ? 0.09 : j / 4;
-      m.rod(at(u, -0.42), at(u, y), 0.135, oak, 5, 0.092, !lod);
+      m.rod(at(u, -0.42), at(u, y), 0.135, p.frame ?? oak, 5, 0.092, !lod);
       if (!lod) {
         m.rod(at(u, y - 0.18), at(u, y - 0.08), 0.116, brass, 6);
         if (j === 0 || j === 4) {
@@ -241,13 +277,13 @@ function rim(m, p, lod) {
 // The dry rim uses a lifted, four-corner membrane. Wet sites shed water in
 // wide overlapping scallops. Crowded crossings use steep, stacked reed roofs.
 function canopy(m, p, x, z, y, r, lod, farm = false) {
-  const n = p.open ? 12 : p.damp ? 18 : 10;
-  const height = (p.open ? 1.68 : p.damp ? 1.14 : 2.27) * (farm ? 0.74 : 1);
+  const n = p.site ? (lod === 2 ? 7 : p.metal ? 8 : p.damp ? 14 : 10) : p.open ? 12 : p.damp ? 18 : 10;
+  const height = (p.pitch ?? 1) * (p.metal ? 0.82 : p.open ? 1.68 : p.damp ? 1.14 : 2.27) * (farm ? 0.74 : 1);
   const top = [x + (p.open ? 0.37 : 0), y + height, z];
   const point = (j, u) => {
     const a = (tau * j) / n + Math.PI / 4;
     const flare = p.open ? 0.39 * cos(a * 4 + Math.PI) : p.damp ? 0.14 * cos(6 * a) : 0.08 * cos(5 * a);
-    const edge = r * (p.open ? 1 + flare * 0.36 : 1 + flare * 0.21);
+    const edge = Math.min(p.site ? 3.07 : Infinity, r * (p.open ? 1 + flare * 0.36 : 1 + flare * 0.21));
     return circle(
       edge * u,
       y + height * (1 - u) + (p.damp ? 0.35 : -0.36) * sin(u * Math.PI) + flare * u * u,
@@ -259,7 +295,17 @@ function canopy(m, p, x, z, y, r, lod, farm = false) {
   for (let j = 0; j < n; j++) {
     const a = point(j, 1),
       b = point(j + 1, 1);
-    const hue = (p.open ? j % 3 === 1 : j % 5 === 0) ? paper : farm ? p.accent : p.dye;
+    const hue = p.metal
+      ? j % 2
+        ? steel
+        : iron
+      : p.level === 1 && j % 2
+        ? hemp
+        : (p.open ? j % 3 === 1 : j % 5 === 0)
+          ? paper
+          : farm
+            ? p.accent
+            : p.dye;
     if (lod === 2) {
       m.tri(top, a, b, hue);
       continue;
@@ -270,7 +316,7 @@ function canopy(m, p, x, z, y, r, lod, farm = false) {
     m.quad(c, a, b, d, hue);
     const u = [a[0], a[1] - 0.19, a[2]],
       v = [b[0], b[1] - 0.19, b[2]];
-    m.quad(a, u, v, b, j % 3 ? hemp : p.accent);
+    m.quad(a, u, v, b, p.reinforced ? (j % 3 ? bronze : p.lamp) : j % 3 ? hemp : p.accent);
     if (lod) continue;
     m.rod(a, b, 0.046, ink, 4);
     if (j % 2 === 0 || p.open) {
@@ -295,9 +341,9 @@ function canopy(m, p, x, z, y, r, lod, farm = false) {
 
 // Hang the town's actual export in miniature behind the counter. Shape carries
 // the distinction even when coloured illumination is weak.
-function tradeSign(m, p, h) {
+function tradeSign(m, p, h, z = -5.36) {
   const Y = h - 1.09;
-  const face = (u, v, d = 0) => [-7 + u, Y + v, -5.36 + d];
+  const face = (u, v, d = 0) => [-7 + u, Y + v, z + d];
   for (const s of sides) m.rod(face(0.21 * s, 0.35), face(0.34 * s, 0.91), 0.024, hemp, 4);
   m.rod(face(0, 0, -0.11), face(0, 0), 0.49, brass, 12, 0.46, true);
   m.rod(face(0, 0, 0), face(0, 0, 0.018), 0.39, ink, 12, 0.4, true);
@@ -332,7 +378,7 @@ function tradeSign(m, p, h) {
   } else if (p.goods === 'cloth') {
     for (let i = -2; i <= 2; i++) {
       const x = i * 0.105;
-      m.box(-7 + x, Y - 0.046 * i, -5.31, 0.094, 0.4, 0.043, i % 2 ? p.dye : paper);
+      m.box(-7 + x, Y - 0.046 * i, z + 0.05, 0.094, 0.4, 0.043, i % 2 ? p.dye : paper);
     }
   } else {
     for (let j = 0; j < 2; j++)
@@ -344,6 +390,11 @@ function tradeSign(m, p, h) {
 }
 
 function market(m, p, lod) {
+  if (p.metal) {
+    foundry(m, p, lod);
+    if (!lod) tradeSign(m, p, 3.12, -4.53);
+    return;
+  }
   const h = p.open ? 3.42 : p.damp ? 3.21 : 3.83;
   canopy(m, p, -7, -7, h, 3.18, lod);
   if (lod === 2) {
@@ -357,7 +408,10 @@ function market(m, p, lod) {
       const x = -7 + 1.78 * s,
         z = -7 + 1.52 * t;
       m.post(x, z, 0, h + 0.14, 0.125, cedar, 6, 0.095);
-      if (!lod) {
+      if (p.reinforced && !lod) {
+        m.post(x, z, 0, 1.29, 0.19, iron, 6);
+        m.post(x, z, 1.24, 1.43, 0.22, brass, 6);
+      } else if (!lod) {
         m.post(x, z, 0.08, 0.31, 0.154, bronze);
         m.post(x, z, h - 0.49, h - 0.33, 0.135, brass);
         m.rod([x, h - 0.98, z], [x - 0.84 * s, h - 0.14, z], 0.088, oak, 4);
@@ -400,12 +454,13 @@ function market(m, p, lod) {
 }
 
 function garden(m, p, lod) {
-  canopy(m, p, -7, 7, 3.08, 2.95, lod, true);
+  if (p.site && lod !== 2) greenhouse(m, p, lod);
+  canopy(m, p, -7, 7, 3.08, p.site ? 2.52 + 0.43 * p.crop : 2.95, lod, true);
   if (lod === 2) {
     m.post(-7, 7, 0, 3.1, 0.31, oak, 4);
     return;
   }
-  m.post(-7, 7, 0, 3.24, 0.21, oak);
+  m.post(-7, 7, 0, 3.24, 0.21, p.frame ?? oak);
   for (const s of sides) {
     m.post(-7 + 1.71 * s, 7, 0, 3.27, 0.12, cedar);
     m.rod([-7 + 1.71 * s, 2.95, 7], [-7, 2.95, 7], 0.1, ink, 5);
@@ -415,13 +470,14 @@ function garden(m, p, lod) {
     m.box(-7, 0.85, z, 3.96, 0.12, 1.23, cedar);
     m.box(-7, 0.92, z, 3.64, 0.04, 1.04, ink);
     if (lod) continue;
-    for (let j = 0; j < 13; j++) {
-      const x = -8.6 + j * 0.265,
+    const count = p.site ? Math.floor(5 + 5 * p.crop) : 13;
+    for (let j = 0; j < count; j++) {
+      const x = -8.6 + j * (p.site ? 3.18 / (count - 1) : 0.265),
         Z = z + (j % 2 ? 0.21 : -0.16);
       if (p.fungi) {
         const h = 1.14 + 0.13 * cos(j * 4);
         m.post(x, Z, 0.92, h, 0.06, paper, 5, 0.044);
-        m.post(x, Z, h - 0.024, h + 0.04, 0.084, glow, 7, 0.23);
+        m.post(x, Z, h - 0.024, h + 0.04, 0.084, p.lamp ?? glow, 7, 0.23);
         m.post(x, Z, h + 0.04, h + 0.175, 0.23, j % 2 ? red : p.dye, 7, 0.038, true);
       } else {
         for (let k = 0; k < 6; k++) {
@@ -438,11 +494,13 @@ function garden(m, p, lod) {
 }
 
 function tower(m, p, lod) {
+  if (p.reinforced && !p.metal) flywheel(m, p, lod);
+  if (p.site && lod === 2) m.rod([7, p.height, -7], [7, p.height, -5.18], 0.31, p.frame, 3);
   const h = p.height;
   for (const s of sides) {
     const foot = [7 + 1.68 * s, 0, -7],
       head = [7 + 0.45 * s, h + 0.15, -7];
-    m.rod(foot, head, 0.29, cedar, lod === 2 ? 3 : 6, 0.154);
+    m.rod(foot, head, p.metal ? 0.44 : 0.29, p.reinforced ? steel : cedar, lod === 2 ? 3 : 6, 0.154);
     if (lod === 2) continue;
     if (s > 0) m.rod([7, -0.1, -8.89], [7, h, -7], 0.226, ink, 5, 0.115);
     m.rod([7 + 1.4 * s, 0.87, -7], [7 - 0.77 * s, 4.46, -7], 0.12, ink, 4);
@@ -454,6 +512,13 @@ function tower(m, p, lod) {
     }
   }
   if (lod < 2) {
+    if (p.reinforced) {
+      m.post(7, -7.43, 0, h, p.metal ? 1.1 : 0.62, iron, 7, 0.46);
+      for (let i = 0; i < p.level; i++) {
+        const y = (h * (i + 1)) / (p.level + 1);
+        m.post(7, -7.43, y - 0.16, y + 0.16, 1.24 - (0.54 * y) / h, i % 2 ? brass : p.lamp, 7);
+      }
+    }
     m.box(7, h, -7, 1.27, 0.57, 1.11, ink);
     m.rod([7, h, -7.75], [7, h, -5.41], 0.21, bronze, 7);
     m.box(7, 4.38, -7, 2.53, 0.28, 0.42, oak);
@@ -487,7 +552,7 @@ function tower(m, p, lod) {
 export function settlement(site, lod = 0) {
   if (![0, 1, 2].includes(lod)) throw new RangeError('Expected village LOD 0, 1 or 2');
   const p = pattern(site),
-    m = new Joinery([7400, 1250, 210][lod]);
+    m = joinery(p, [12000, 2100, 200][lod]);
   floor(m, p, lod);
   if (lod < 2) rim(m, p, lod);
   market(m, p, lod);
