@@ -1,3 +1,6 @@
+import { directions } from './wayfinding.js';
+import { cityDesk, context, locationName } from './dispatch.js';
+import { wardAt, discovery, metric, joined, inhabited } from './civilization.js';
 import { sliders } from './chart.js';
 import { journey, recipeFor, prefix, worldKey } from './journey.js';
 import { neighbors, makeConfig } from './atlas.js';
@@ -31,8 +34,13 @@ export function play(params) {
   } catch {
     config = recipeFor(new URLSearchParams(), store);
   }
+  if(config.version===2 && !params.has('world') && !params.has('classic')) {
+    config=makeConfig(config.seed,{...config,cities:true});
+  }
+  if(params.has('classic')&&config.cities)config=makeConfig(config.seed,{...config,cities:false});
   const game = journey(config, store),
     { s } = game;
+  const desk=config.cities?cityDesk(game):null;
   const view = openView(canvas, s);
   $('.forest-layer').addEventListener('webglcontextlost', (evt) => {
     evt.preventDefault();
@@ -59,9 +67,10 @@ export function play(params) {
   ui.className = 'wilds';
   host.append(ui);
   ui.innerHTML =
+    '<aside id="opening" hidden><small>Across the Canopy</small><strong></strong><span>Move or tap to skip</span></aside>'+
     '<div class="ribbon"><button id="locale" data-do="atlas"><small></small><strong></strong></button><nav>' +
     button('deck', 'Deck', 'gold') +
-    button('editor', 'Regions') +
+    (desk?button('book','Craft'):button('editor', 'Regions')) +
     button('help', 'Menu') +
     '</nav></div>' +
     '<div class="reading"><b></b><small></small></div><div id="signal" role="status"></div>' +
@@ -101,6 +110,25 @@ export function play(params) {
         /* Ignore damaged entries without overwriting them. */
       }
     }
+  const opening=$('#opening');
+  const market=()=>config.seed===41731&&wardAt(s.site)?.town.capital&&s.site.id==='0:0:0'&&game.docked();
+  function endIntro(){
+    if(s.intro===undefined)return;
+    delete s.intro;
+    opening.hidden=true;
+    ui.classList.remove('arrival');
+    s.book.civic.log.arrival=1;
+  }
+  function intro(){
+    if(still||!market())return;
+    first=false;
+    s.yaw=0;
+    s.pitch=-.07;
+    s.intro=s.elapsed;
+    opening.hidden=false;
+    ui.classList.add('arrival');
+    s.book.civic.log.arrival=1;
+  }
   function show(page, keep = false) {
     clear();
     music.hush();
@@ -117,9 +145,12 @@ export function play(params) {
     const scroll = keep ? body.scrollTop : 0;
     let title = site.name,
       html = '';
-    if (page === 'deck') {
+    if(desk&&['atlas','visit','journal','book'].includes(page)){
+      [title,html]=desk.page(page);
+      if(page==='atlas'&&site.well&&s.p.y>site.well.bottom)html+=button('aim-well','Face Skywell');
+    } else if (page === 'deck') {
       const a = visitor(book, site);
-      title = site.name + ' · Deck';
+      title = desk?locationName(site):site.name + ' · Deck';
       html = '<small>' + safe(a.title) + '</small><p>' + safe(a.inventory) + '</p>';
       if (!game.docked()) {
         html =
@@ -129,8 +160,9 @@ export function play(params) {
       } else {
         html +=
           '<div class="liftways">' +
-          button('down', 'Descend ↓', 'gold') +
-          (site.j < 0 ? button('up', 'Ascend ↑') : '') +
+          (!desk||joined(site,neighbors(config,site)[4])?button('down', 'Descend ↓', 'gold'):'') +
+          (site.j < 0 && (!desk||joined(site,neighbors(config,site)[5])) ? button('up', 'Ascend ↑') : '') +
+          (desk?button('atlas','Passage')+button('journal','Commissions'):'')+
           '<small>' +
           (a.hoist ? 'Powered lift · 4 s' : 'Hand winch · 8 s') +
           '</small></div>';
@@ -179,7 +211,7 @@ export function play(params) {
       html = chart(s) + (s.site.well && s.p.y>s.site.well.bottom ?
         button('aim-well','Face Skywell · '+Math.round(s.site.well.depth)+' m') : '') + button('editor', 'Edit regions') + button('recall', 'Return to ' + s.home.name);
     } else if (page === 'editor') {
-      title = 'Grow a world';
+      title = 'World tools';
       if (!keep) {
         draft = config;
         history = [];
@@ -187,11 +219,13 @@ export function play(params) {
       }
       html = editor(draft, recent);
     } else {
-      title = 'Flight guide';
+      title = 'Traveler’s guide';
       html =
         '<p>Follow the gold lamps across the spans. Rising blue seeds mark warm air. Fly through their center to gain height.</p>' +
         '<p><b>WASD</b> Move or bank · <b>Drag / Arrows</b> Look<br><b>G</b> Launch or fold · <b>Space</b> Tap to jump · Hold to glide · Release to fold<br>Aim down to dive, up to recover<br><b>Shift</b> Sprint or dive · <b>F</b> Pull up · <b>S / B</b> Flare<br><b>E</b> Visit deck · <b>M</b> Atlas · <b>V</b> Camera · <b>R</b> Recall</p>' +
         '<p>Start braking about 25 metres before a landing. For freight, switch frames on deck and take a lift or bridge. Your last deck and world changes are saved separately for each recipe.</p>' +
+        (desk&&market()&&!still?button('arrival','Replay arrival'):'')+
+        (desk?button('book','Craft · C')+button('journal','Journal · J')+button('editor','World tools'):'')+
         button('atlas', 'Atlas') +
         button('camera', first ? 'Chase camera' : 'First person') +
         button('motion', still ? 'Enable camera motion' : 'Reduce motion') +
@@ -206,7 +240,16 @@ export function play(params) {
     if (!keep) box.querySelector('button').focus();
   }
   function choose(cmd) {
-    if (['deck', 'editor', 'atlas', 'help'].includes(cmd)) return show(cmd === panel ? '' : cmd);
+    if(cmd==='arrival'){show('');intro();return;}
+    if(desk&&cmd==='deck'&&context(s))cmd='visit';
+    if(desk&&cmd.startsWith('city-')){
+      const result=desk.action(cmd.slice(5));
+      if(result===null)return show('');
+      feedback(result);
+      music.cue('bell');
+      return show(panel,true);
+    }
+    if (['deck', 'editor', 'atlas', 'help','visit','book','journal'].includes(cmd)) return show(cmd === panel ? '' : cmd);
     if (cmd === 'close') return show('');
     if (cmd === 'glide') {
       glide = true;
@@ -354,14 +397,17 @@ export function play(params) {
     show('');
   });
   addEventListener('keydown', (e) => {
+    endIntro();
     if (e.altKey || e.ctrlKey || e.metaKey || e.repeat) return;
     if (panel) {
+      if(desk&&((e.code==='KeyC'&&panel==='book')||(e.code==='KeyJ'&&panel==='journal')||(e.code==='KeyE'&&panel==='visit')))return show('');
       if ((e.code === 'KeyE' && panel === 'deck') || (e.code === 'KeyM' && panel === 'atlas')) show('');
       return;
     }
     if (e.target.tagName === 'BUTTON' && ['Space', 'Enter'].includes(e.code)) return;
     keys.add(e.code);
     const cmd = {
+      KeyC: desk?'book':null, KeyJ:desk?'journal':null,
       KeyE: 'deck',
       KeyM: 'atlas',
       KeyR: 'recall',
@@ -405,6 +451,7 @@ export function play(params) {
     }
   }
   host.addEventListener('pointerdown', (e) => {
+    endIntro();
     if (panel) return;
     const kind = e.target === canvas ? 'look' : pad.contains(e.target) ? 'walk' : e.target.dataset.hold;
     if (!kind) return;
@@ -440,13 +487,22 @@ export function play(params) {
         '  ·  ' +
         (site.r8 ? Math.max(0, Math.round(96 - p.y)) + ' m down' : Math.round(p.y) + ' m'),
     );
-    write('#locale strong', game.docked() ? site.name : view.biome() ?? site.name);
+    const property=desk&&context(s);
+    write('#locale strong', desk && (wardAt(site)||discovery(site)) ? locationName(site):game.docked()?site.name:view.biome()??site.name);
+    if(desk)write('[data-do="deck"]',property?'Visit':'Deck');
     const w=site.well;
     const distance=w ? Math.hypot(p.x-w.x,p.z-w.z) : Infinity;
     const hint=w && p.y>w.bottom ? (distance<w.radius ?
       'Skywell · '+Math.round(p.y-w.bottom)+' m to lower canopy' :
       'Skywell · '+Math.round(distance)+' m · M to aim') : '';
-    write('#signal', s.ttl > 0 ? s.note : hint);
+    if(s.target&&metric(s.target,p)<8&&p.grounded)s.target=null;
+    const goal=s.target ? locationName(s.target)+' · '+directions(p,s.target):'';
+    if(s.intro!==undefined){
+      const seconds=s.elapsed-s.intro;
+      if(seconds>12)endIntro();
+      else write('#opening strong',seconds<4?'Braidwood, at the morning bell':seconds<8?'A signal rises from the abandoned lift.':'Ada Elm is waiting in Bell Market.');
+    }
+    write('#signal', s.ttl > 0 ? s.note : property?'E · '+property:goal||hint);
     if (p.gliding) {
       const look = [site, ...neighbors(config, site).slice(0, 4)]
         .map((a) => {
@@ -455,18 +511,18 @@ export function play(params) {
             d = Math.hypot(x, z);
           return { a, d, ahead: -(x * Math.sin(s.yaw) + z * Math.cos(s.yaw)) / Math.max(1, d) };
         })
-        .filter((r) => r.d < 12 || r.ahead > 0.86)
+        .filter((r) => inhabited(r.a) && (r.d < 12 || r.ahead > 0.86))
         .sort((a, b) => a.d - b.d)[0];
       if (look && look.d < 125 && !(look.a === s.home && look.d < 12 && p.vy > 1)) {
         const hint = look.d < 32 && p.y > look.a.y && p.y < look.a.y + 17 ? '  ·  Flare' : '';
         write('#locale small', heading + '  ·  ' + Math.round(look.d) + ' m' + hint);
-        write('#locale strong', look.a.name);
+        write('#locale strong', desk?locationName(look.a):look.a.name);
       }
     }
     write(
       '.reading b',
       s.ride
-        ? 'Lift · ' + s.ride.to.name
+        ? 'Lift · ' + (desk?locationName(s.ride.to):s.ride.to.name)
         : p.gliding
           ? Math.round(p.airspeed) + ' m/s   ' + (p.vy >= 0 ? '↑ ' : '↓ ') + Math.abs(p.vy).toFixed(1)
           : !p.grounded
@@ -487,7 +543,7 @@ export function play(params) {
           ? 'In transit'
           : game.docked()
             ? 'Deck · E'
-            : 'Span',
+            : property?'E · Visit':desk&&!wardAt(site)?'Wild canopy':'Span',
     );
     write(
       '.hotkeys',
@@ -497,7 +553,7 @@ export function play(params) {
           ? 'Aim down   Dive     Aim up   Pull up     S   Brake     ' + (p.spaceFlight ? 'Release Space   Fold' : 'G   Fold')
           : book.rig === 'frame'
             ? 'WASD   Walk     E   Trade     M   Atlas'
-            : 'WASD   Move     Drag   Aim     Hold Space   Glide     G   Toggle',
+            : desk?'WASD   Move     Space   Glide     M   Atlas     J   Journal':'WASD   Move     Drag   Aim     Hold Space   Glide     G   Toggle',
     );
     write('[data-do="glide"]', p.gliding ? 'Fold' : 'Glide');
     write('[data-hold="ShiftLeft"]', p.gliding ? 'Dive' : 'Run');
@@ -505,7 +561,7 @@ export function play(params) {
   let autosave = 0;
   function paint(now) {
     if (!panel && !document.hidden) {
-      acc += Math.max(0, Math.min(0.25, (now - (last ?? now)) / 1000));
+      acc += Math.max(0, Math.min(0.5, (now - (last ?? now)) / 1000));
       while (acc >= 1 / 60) {
         const fly = s.p.gliding, span=s.p.wings, brace=s.p.brace||0, grounded=s.p.grounded;
         game.step(
@@ -536,7 +592,7 @@ export function play(params) {
         game.save();
         autosave = s.elapsed;
       }
-      music.atmosphere({ ...s.p, windY:s.air.y, elapsed:s.elapsed });
+      music.atmosphere({ ...s.p, windY:s.air.y, elapsed:s.elapsed, district:wardAt(s.site)?.district });
       view.draw(first, still);
       hud();
     }
@@ -547,6 +603,7 @@ export function play(params) {
     snapshot: () =>
       structuredClone({
         config,
+        city:desk?locationName(s.site):null,
         site: s.site,
         home: s.home.id,
         p: s.p,
@@ -572,5 +629,6 @@ export function play(params) {
       feedback('Could not remember the selected recipe.');
     }
   }
+  if(desk&&!s.book.civic.log.arrival)intro();
   paint(performance.now());
 }

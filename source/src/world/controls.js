@@ -67,7 +67,7 @@ export function flightMix(p) {
     resonance:.65+lift*.8+dive*.38 };
 }
 export function sound(prefs,notes){
-  let ctx,air,gain,filter;
+  let ctx,air,gain,filter,nextBell=0;
   function unlock(){
     if(!window.AudioContext)return;
     if(!ctx){
@@ -89,6 +89,19 @@ export function sound(prefs,notes){
     if(prefs.mute||!prefs.ambient||document.hidden)return hush();
     if(Number.isFinite(p.windY)){
       const mix=flightMix(p), t=ctx.currentTime;
+      if(Number.isInteger(p.district)&&p.grounded&&t>=nextBell){
+        const d=p.district, works=[1,6,8,10].includes(d);
+        const o=ctx.createOscillator(),env=ctx.createGain();
+        const root=[392,147,330,440,587,493,98,294,196,659,131,523,220,165][d];
+        o.type=works?'triangle':'sine';
+        o.frequency.setValueAtTime(root*(Math.floor(p.elapsed/4)%2?1.5:1),t);
+        o.frequency.exponentialRampToValueAtTime(root*(works?.49:1.008),t+.2);
+        env.gain.setValueAtTime(.0001,t);
+        env.gain.exponentialRampToValueAtTime(works?.024:.014,t+.012);
+        env.gain.exponentialRampToValueAtTime(.0001,t+(works?.23:1.35));
+        o.connect(env).connect(ctx.destination);o.start(t);o.stop(t+1.4);
+        nextBell=t+(works?.87:4.1)+.19*(d%3);
+      }
       filter.frequency.setTargetAtTime(mix.frequency,t,.12);
       filter.Q.setTargetAtTime(mix.resonance,t,.12);
       gain.gain.setTargetAtTime(mix.gain,t,.05);

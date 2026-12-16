@@ -2,3 +2,4 @@
 {"release":"9f34a9ec485e04c8d4d3411fcf0e594f73063054","baseline":"Projected canopy transmission is approximate. Ambient light fades to darkness by 500 m."}
 {"state":"proposed","milestones":["R13"],"check":"Compare open and blocked rays around 500 m and at 2 km. Keep the sun disc and shadows aligned."}
 {"date": "2026-12-16", "state": "sandbox validated", "base": "2613538", "evidence": ".agent/evidence/flight/canopy-playback.json", "change": "Atmospheric parameters use the same habitat as the flight path. Beacon power remains specific to the local settlement."}
+{"date": "2026-12-16", "state": "sandbox validated", "base": "744ecc9", "evidence": ".agent/evidence/civilizations/playback.json", "change": "Variable window emission and shaded architectural materials in the existing light pass."}

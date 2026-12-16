@@ -78,6 +78,7 @@ export function makeConfig(seed = 41731, changes = {}) {
   )
     throw new RangeError('Choose at least one region. Weights must be between 0 and 4.');
   if (recipe.version === 2) recipe.curves = readCurves(changes.curves);
+  if (recipe.version === 2 && changes.cities === true) recipe.cities = true;
   return Object.freeze({ ...recipe, weights: Object.freeze([...weights]) });
 }
 

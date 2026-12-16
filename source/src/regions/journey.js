@@ -1,3 +1,5 @@
+import { journal, validJournal } from './dispatch.js';
+import { joined, inhabited, nameOf, wardAt, siteFor, metric } from './civilization.js';
 import { makeConfig, nearestSite, siteAt } from './atlas.js';
 import { act, advance, newBook, validBook, visitor } from './trade.js';
 import { airAt, stepPilot } from './soar.js';
@@ -61,6 +63,7 @@ export function unpack(config, raw) {
   if (
     data?.version !== 1 ||
     !validAddress(data.home) ||
+    (config.cities && (!validJournal(data.book?.civic) || !inhabited(siteAt(config,...data.home)))) ||
     !validBook(data.book, config.version === 2) ||
     JSON.stringify(makeConfig(data.config.seed, data.config)) !== JSON.stringify(config)
   )
@@ -96,13 +99,14 @@ export function journey(config, storage) {
     note,
     ttl: note ? 6 : 0,
   };
+  if(config.cities)s.book.civic??=journal();
   const tell = (text) => {
     s.note = text;
     s.ttl = 3.6;
     return text;
   };
   const docked = () =>
-    !s.ride &&
+    !s.ride && inhabited(s.site) &&
     s.p.grounded &&
     Math.abs(s.p.y - s.site.y) < 0.08 &&
     Math.hypot(s.p.x - s.site.x, s.p.z - s.site.z) < 14.1;
@@ -126,7 +130,7 @@ export function journey(config, storage) {
       s.p = landing(s.home);
       s.yaw = 0;
       s.pitch = -0.17;
-      return tell('Back at ' + s.home.name);
+      return tell('Back at ' + nameOf(s.home));
     }
     if (!docked()) return tell('Land on a round deck first.');
     const { site, book } = s;
@@ -135,6 +139,7 @@ export function journey(config, storage) {
       if (j > 0) return tell('Already at the crowns.');
       const powered = visitor(book, site).hoist;
       const dest = siteAt(config, site.i, j, site.k);
+      if(!joined(site,dest))return tell('No lift on this level.');
       s.ride = { from: site, to: dest, time: 0, duration: powered ? 4 : 8 };
       s.p = landing(site);
       s.p.x += 7;
@@ -166,13 +171,14 @@ export function journey(config, storage) {
       if (f === 1) {
         s.p = landing(ride.to);
         s.ride = null;
-        tell('Docked · ' + ride.to.name);
+        tell('Docked · ' + nameOf(ride.to));
       }
     } else {
       const canFly = book.rig === 'glider';
       if (!canFly && (input.glide || (input.jump && !p.grounded)))
         tell('Freight frame fitted. Swap to glider at a deck.');
       const load = (book.cargo ? 0.7 : book.rig === 'frame' ? 0.32 : 0) + (book.tool || book.pouch ? 0.1 : 0);
+      if(config.cities){p.sail=!!book.civic.bag.sail;p.runner=!!book.civic.bag.harness;}
       stepPilot(
         p,
         {
@@ -200,8 +206,19 @@ export function journey(config, storage) {
     if (docked() && s.home.id !== s.site.id) {
       s.home = s.site;
       save();
-      tell('Arrived · ' + s.site.name);
+      tell('Arrived · ' + nameOf(s.site));
     }
   }
-  return { s, step, command, docked, save };
+  function passage(target) {
+    if(!docked() || !wardAt(s.site) || !wardAt(target) || target.id===s.site.id)return;
+    const seconds=Math.max(3,Math.round(metric(target,s.site)/25));
+    advance(s.book,seconds,undefined,s.site);
+    s.home=s.site=target;
+    s.p=landing(target);
+    s.yaw=0;
+    s.pitch=-.1;
+    save();
+    tell('Cable passage · '+nameOf(target)+' · '+seconds+' s');
+  }
+  return { s, step, command, docked, save, passage };
 }

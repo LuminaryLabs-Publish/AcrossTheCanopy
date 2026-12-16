@@ -82,6 +82,21 @@ void livingLight(){
  float openRay=exposed(vWorld);
  float glow=1.-smoothstep(100.,355.,dist);
  vec3 mist=mistColor(atmosphere.x);
+ if(vMaterial==24.){
+   outColor=vec4(mix(vec3(vUv,vShade)*mix(1.,.54,night),mist,1.-exp(-dist*.0023)),1.);
+   return;
+ }
+ if(vMaterial==21. || vMaterial==22. || vMaterial==23.){
+   if(dist<295.)discard;
+   float fade=smoothstep(285.,450.,dist)*(1.-smoothstep(5600.,10000.,dist));
+   vec3 city=vec3(vUv,vShade)*mix(1.,.45,night);
+   if(vMaterial==22.){
+     float panes=.72+.28*cos((vWorld.x+vWorld.z)*1.42+floor(vWorld.y));
+     city=vec3(vUv,vShade)*panes*(.8+.35*night+.052*sin(time+vWorld.x));
+   }
+   outColor=vec4(mix(mist,city,fade*(vMaterial==22.?.86:.49)),1.);
+   return;
+ }
  if(vMaterial==20.){
    if(dist<294.)discard;
    float span=smoothstep(285.,484.,dist)*(1.-smoothstep(515.,1360.,dist));
@@ -99,11 +114,11 @@ void livingLight(){
  vec3 local=mix(vec3(.94,.98,1.),nightFill,night);
  vec3 fill=local+warmth*beam*(.09+.66*night);
  if(vMaterial==11.){
-   color*=1.2+.32*night;
+   color*=.98+.19*night;
  }else{
    color*=fill;
    vec3 fromPlayer=vWorld-rider-vec3(0.,1.2,0.);
-   float lantern=night*max(0.,1.-length(fromPlayer)*.115);
+   float lantern=night*max(0.,1.-length(fromPlayer)*(solarCenter.z>127.?.064:.115));
    color+=outColor.rgb*vec3(.83,.49,.24)*lantern*lantern;
    if(night>.005){
      vec3 q=vWorld-deckLight.xyz;

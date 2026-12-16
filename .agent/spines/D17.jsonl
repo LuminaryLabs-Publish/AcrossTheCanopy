@@ -1,3 +1,4 @@
 {"id":"D17","title":"Streaming and performance","master":".agent/spine.jsonl","role":"Domain record. Preserve R08 facts and append evidence with the tested revision.","sources":["source/src/regions/stream.js","source/src/regions/view.js","source/src/providers/living-forest.js"]}
 {"release":"9f34a9ec485e04c8d4d3411fcf0e594f73063054","baseline":"Octree residency and low quality are available. Hardware performance remains unknown."}
 {"state":"proposed","milestones":["R09","R18"],"check":"Profile generation, buffer updates, GPU time and memory on identical routes. Retain old meshes until replacements arrive."}
+{"date": "2026-12-16", "state": "sandbox validated", "base": "744ecc9", "evidence": ".agent/evidence/civilizations/playback.json", "change": "Reused wall segments, staged crowd detail and origin-relative combined silhouettes."}

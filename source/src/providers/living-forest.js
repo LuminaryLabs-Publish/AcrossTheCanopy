@@ -123,7 +123,7 @@ export function createLivingForest(canvas, graphics, expedition = null) {
   const software = /swiftshader|llvmpipe/i.test(
     gl.getParameter(gl.getExtension('WEBGL_debug_renderer_info')?.UNMASKED_RENDERER_WEBGL ?? gl.RENDERER),
   );
-  const maps = setupSurface(gl, surface, { textureSize: software ? 512 : 1024 });
+  const maps = setupSurface(gl, surface, { textureSize: 1024 });
   const sun=sunPass(gl,program,surface,software);
   const spray = gl.createTexture();
   gl.activeTexture(gl.TEXTURE5);

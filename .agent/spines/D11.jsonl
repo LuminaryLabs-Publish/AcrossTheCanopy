@@ -2,3 +2,4 @@
 {"release":"9f34a9ec485e04c8d4d3411fcf0e594f73063054","baseline":"Sparse horizon proxies follow primary stems in the same seed."}
 {"state":"proposed","milestones":["R09","R13"],"check":"Track a landmark across LOD changes and origin shifts. Reject ground, seams and duplicate owners."}
 {"date": "2026-12-16", "state": "sandbox validated", "base": "2613538", "evidence": ".agent/evidence/flight/canopy-playback.json", "change": "Retain twisted paths at middle distance, far distance and on the horizon. The far mesh reserves its triangle budget for paired stems."}
+{"date": "2026-12-16", "state": "sandbox validated", "base": "744ecc9", "evidence": ".agent/evidence/civilizations/playback.json", "change": "Cached settlement silhouettes, rotating turbines and far light bands with a 10 km fade."}

@@ -1,3 +1,4 @@
+import { barriers } from './plots.js';
 import { siteAt, HEIGHT } from './atlas.js';
 import { ancientPaths } from './growth.js';
 import { villageObstacles } from './village.js';
@@ -58,6 +59,14 @@ export function chase(s,aspect,first,still,memory={}) {
     }
     const local=a=>[p.x-a.x,eye-a.y,p.z-a.z];
     const here=local(site);
+    for(const [[x,z],[u,v],h] of barriers(site,p.y-site.y)) {
+      const dx=u-x,dz=v-z;
+      for(let t=0;t<back;t+=.12) {
+        const X=here[0]-x+t*ray[0], Z=here[2]-z+t*ray[2];
+        const f=Math.min(1,Math.max(0,(X*dx+Z*dz)/(dx*dx+dz*dz)));
+        if(here[1]+ray[1]*t<h && (X-f*dx)**2+(Z-f*dz)**2<.04){back=Math.max(.12,t-.12);break;}
+      }
+    }
     for(const o of villageObstacles(site,book.sites[site.id]))
       back=limitBoom(here,ray,back,[[o.x,0,o.z,o.r],[o.x,o.h,o.z,o.r]]);
     for(const tree of s.terrain.terrain(site,book.day).stand.trees) {

@@ -409,3 +409,99 @@
   align-items: center;
   margin-bottom: 12px;
 }
+
+.wilds.arrival > :is(.hotkeys,.reading,.hands,.ribbon,#signal) {
+  visibility: hidden;
+}
+.wilds #opening {
+  position: absolute;
+  inset: 0;
+  padding: 0 6vw 11vh;
+  background: linear-gradient(0deg,#061b1af0,transparent 43%,transparent 87%,#0d25266b);
+  text-shadow: 0 2px 12px #001311;
+}
+.wilds #opening:not([hidden]) {
+  display: flex;
+  flex-direction: column;
+  justify-content: end;
+  align-items: start;
+}
+.wilds #opening small, .wilds .folio small {
+  text-transform: uppercase;
+  font-weight: 700;
+  font-size: 11px;
+  letter-spacing: .18em;
+  color: #ffd594;
+}
+.wilds #opening strong {
+  display: block;
+  font: 700 clamp(26px,3.8vw,54px)/1.1 Fraunces,serif;
+  margin: .27em 0;
+  max-width: 26ch;
+}
+.wilds #opening span { font-size: 13px; color: #e3e8db; }
+.wilds dialog[data-page='atlas'] {width: min(920px,96vw);}
+.wilds dialog[data-page='book'] {width: min(792px,96vw);}
+.wilds .atlas-spread, .wilds .folio {
+  display: grid;
+  gap: 20px;
+  grid-template-columns: minmax(0, .92fr) minmax(0, 1.35fr);
+  margin-top: 16px;
+}
+.wilds .elevation {
+  border: 1px solid #e1c2935e;
+  background: radial-gradient(ellipse at 30% 20%,#1e443e,#0b2424);
+  border-radius: 10px;
+  margin: 0 0 12px;
+}
+.wilds .elevation svg {width: 100%; display: block;}
+.wilds .elevation figcaption {
+  padding: 0 10px 10px;
+  text-align: center;
+  font-size: 12px;
+  color: var(--dull);
+}
+.wilds .atlas-spread summary {padding: 8px 0;cursor:pointer;color:var(--gold);}
+.wilds .atlas-spread details details {padding-left:12px;}
+.wilds .atlas-spread ul {padding-left:20px; line-height:1.7;}
+.wilds .atlas-spread h3:first-child {margin:0;}
+.wilds .route {display:flex;flex-wrap:wrap;gap:4px;align-items:center;padding:10px 0;margin:6px 0;}
+.wilds .route div {flex: 1 0 min(170px,100%);}
+.wilds .route small {margin-top:3px;}
+.wilds .route button {padding:8px 11px;}
+.wilds .route button:last-child:enabled, .wilds .folio button:enabled {
+  background:var(--gold);color:#36291b;
+}
+.wilds .folio {grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;}
+.wilds .folio article {
+  display:flex;
+  flex-direction:column;
+  border: 1px solid #c5dbc234;
+  border-top: 2px solid #e6c58c97;
+  padding: 14px;
+  margin:0;
+  border-radius:8px;
+  background: #09221d7d;
+}
+.wilds .folio h3 {margin-top:7px;color:#fff5d9;}
+.wilds .folio p {font-size:14px;flex:1;}
+.wilds .folio .short {color:#ffb38a;}
+.wilds .folio .ready {color:#a6e9be;}
+.wilds .bag {color:#efd9b4;}
+@media(max-width:800px) {
+  .wilds .atlas-spread {grid-template-columns:1fr;}
+  .wilds .folio {grid-template-columns:repeat(2,minmax(0,1fr));}
+  .wilds .elevation svg {height:135px;}
+  .wilds #locale {padding:8px 10px;}
+  .wilds #locale strong {font-size:16px;}
+  .wilds .ribbon nav button {padding:7px 9px;}
+  .wilds .hotkeys {display:none;}
+}
+@media(max-width:490px) {
+  .wilds .folio {grid-template-columns:1fr;}
+  .wilds .ribbon {flex-wrap:wrap;}
+  .wilds .ribbon #locale {width:100%;}
+  .wilds .ribbon nav {width:100%;justify-content:start;}
+  .wilds .reading {top:154px;bottom:auto;}
+  .wilds #signal:not(:empty) {font-size:14px;}
+}

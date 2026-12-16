@@ -1,0 +1,303 @@
+{
+  "day": "2026-12-16",
+  "base": "744ecc9",
+  "engine": "0.0.5 @ 0c393ff8",
+  "seed": 41731,
+  "layout": "Confluence",
+  "tests": {
+    "total": 217,
+    "failures": 0,
+    "skipped": 0,
+    "command": "node --test --test-concurrency=3 test/*.test.js"
+  },
+  "physical": {
+    "reachableLandings": 75,
+    "doorSweeps": 580,
+    "directedBridgeSweeps": 134,
+    "samplesPerSweep": 101
+  },
+  "defaultQualityBrowser": {
+    "sizes": [
+      "960x540",
+      "390x844"
+    ],
+    "midCommissionReload": "0:-1:0",
+    "delivery": "story0",
+    "horizontalOverflowPx": 0,
+    "exceptions": 0
+  },
+  "build": "npm run build -- --base=/AcrossTheCanopy/",
+  "playback": "Chromium, ANGLE SwiftShader, quality=low, controlled requestAnimationFrame timestamps at 500 ms, 60 Hz game steps, keyboard and UI controls, JPEG frames encoded as silent H.264. Menus pause the world clock. Frame submission time includes JavaScript and renderer submission, excludes display timing and encoding.",
+  "hardwareGPU": "Unmeasured",
+  "recordings": [
+    {
+      "review": 1,
+      "file": "Canopy-Review-01.mp4",
+      "sha256": "ccf5d9ccc2f7393e5962827601a1435d39d48e41b5df976f563f128ef53b3e21",
+      "width": 960,
+      "height": 540,
+      "r_frame_rate": "2/1",
+      "duration": "180.000000",
+      "nb_read_frames": "360",
+      "entry": [
+        "index-D3AaL0iZ.js"
+      ],
+      "regions": [
+        "play-UJdCM5SA.js"
+      ],
+      "game_seconds": 138.0,
+      "frames_in_flight": 78,
+      "addresses": 19,
+      "panels": [
+        "atlas",
+        "book",
+        "deck",
+        "journal",
+        "visit"
+      ],
+      "site_names": [
+        "Braidwood · Bell Market",
+        "Braidwood · Archivists’ Walk",
+        "Braidwood · The Hanging Rows",
+        "Braidwood · The Glassworks",
+        "Braidwood · Old Anchorage",
+        "Skywells",
+        "Hollow Giants",
+        "Fallen Canopy",
+        "Dense Canopy",
+        "Windlands",
+        "Hanging Forest",
+        "Braidwood",
+        "Braidwood · Spindle Court",
+        "Braidwood · South Freight"
+      ],
+      "credits_after_delivery": 8,
+      "browser_exceptions": 0,
+      "submission_ms_median": 26.1,
+      "stage": "before review 1"
+    },
+    {
+      "review": 2,
+      "file": "Canopy-Review-02.mp4",
+      "sha256": "d6018f57d98e911611699199bce4480179517348eb66709c3f7421c65f501d22",
+      "width": 960,
+      "height": 540,
+      "r_frame_rate": "2/1",
+      "duration": "180.000000",
+      "nb_read_frames": "360",
+      "entry": [
+        "index-BAWzCiGA.js"
+      ],
+      "regions": [
+        "play-BOlhqrjN.js"
+      ],
+      "game_seconds": 138.0,
+      "frames_in_flight": 78,
+      "addresses": 19,
+      "panels": [
+        "atlas",
+        "book",
+        "deck",
+        "journal",
+        "visit"
+      ],
+      "site_names": [
+        "Braidwood · Bell Market",
+        "Braidwood · Archivists’ Walk",
+        "Braidwood · The Hanging Rows",
+        "Braidwood · The Glassworks",
+        "Braidwood · Old Anchorage",
+        "Skywells",
+        "Hollow Giants",
+        "Fallen Canopy",
+        "Dense Canopy",
+        "Windlands",
+        "Hanging Forest",
+        "Braidwood",
+        "Braidwood · Spindle Court",
+        "Braidwood · South Freight"
+      ],
+      "credits_after_delivery": 8,
+      "browser_exceptions": 0,
+      "submission_ms_median": 27.3,
+      "stage": "before review 2"
+    },
+    {
+      "review": 3,
+      "file": "Canopy-Review-03.mp4",
+      "sha256": "140cde3c99416d4dab6fdcb477e307786f70f265aaf1e1ce7dae7413d3a7dc7a",
+      "width": 960,
+      "height": 540,
+      "r_frame_rate": "2/1",
+      "duration": "180.000000",
+      "nb_read_frames": "360",
+      "entry": [
+        "index-DR9-t3im.js"
+      ],
+      "regions": [
+        "play-Bfbln_h3.js"
+      ],
+      "game_seconds": 138.0,
+      "frames_in_flight": 71,
+      "addresses": 15,
+      "panels": [
+        "atlas",
+        "book",
+        "deck",
+        "journal",
+        "visit"
+      ],
+      "site_names": [
+        "Braidwood · Bell Market",
+        "Braidwood · Archivists’ Walk",
+        "Braidwood · The Hanging Rows",
+        "Emberwing · Bell Market",
+        "Dense Canopy",
+        "Fallen Canopy",
+        "Hollow Giants",
+        "Braidwood · Spore Terraces",
+        "Skywells",
+        "Hanging Forest",
+        "Braidwood · Spindle Court",
+        "Braidwood · South Freight"
+      ],
+      "credits_after_delivery": 8,
+      "browser_exceptions": 0,
+      "submission_ms_median": 28.9,
+      "stage": "before review 3"
+    },
+    {
+      "review": 4,
+      "file": "Canopy-Review-04.mp4",
+      "sha256": "fee742615b16508bf9e6f17ec7a0c5ba6cbee3260b4e7ada31557e492303a9ed",
+      "width": 960,
+      "height": 540,
+      "r_frame_rate": "2/1",
+      "duration": "180.000000",
+      "nb_read_frames": "360",
+      "entry": [
+        "index-ClJoaOUr.js"
+      ],
+      "regions": [
+        "play-BrU5IWoG.js"
+      ],
+      "game_seconds": 138.0,
+      "frames_in_flight": 78,
+      "addresses": 19,
+      "panels": [
+        "atlas",
+        "book",
+        "deck",
+        "journal",
+        "visit"
+      ],
+      "site_names": [
+        "Braidwood · Bell Market",
+        "Braidwood · Archivists’ Walk",
+        "Braidwood · The Hanging Rows",
+        "Braidwood · The Glassworks",
+        "Braidwood · Old Anchorage",
+        "Skywells",
+        "Hollow Giants",
+        "Fallen Canopy",
+        "Dense Canopy",
+        "Windlands",
+        "Hanging Forest",
+        "Braidwood",
+        "Braidwood · Lantern Mile",
+        "Braidwood · Cable Yards"
+      ],
+      "credits_after_delivery": 8,
+      "browser_exceptions": 0,
+      "submission_ms_median": 25.7,
+      "stage": "before review 4"
+    },
+    {
+      "review": 5,
+      "file": "Canopy-Review-05.mp4",
+      "sha256": "62723bfee6dfc8feb4da440f183fe843ebd7e27e9992f509e147c50e07731dd7",
+      "width": 960,
+      "height": 540,
+      "r_frame_rate": "2/1",
+      "duration": "180.000000",
+      "nb_read_frames": "360",
+      "entry": [
+        "index--Svw3W2J.js"
+      ],
+      "regions": [
+        "play-DBEU3Hsw.js"
+      ],
+      "game_seconds": 138.0,
+      "frames_in_flight": 59,
+      "addresses": 15,
+      "panels": [
+        "atlas",
+        "book",
+        "deck",
+        "journal",
+        "visit"
+      ],
+      "site_names": [
+        "Braidwood · Bell Market",
+        "Braidwood · Archivists’ Walk",
+        "Braidwood · The Hanging Rows",
+        "Reedmere · Bell Market",
+        "Braidwood · Sun Gardens",
+        "Fallen Canopy",
+        "Braidwood · Brass Exchange",
+        "Dense Canopy",
+        "Fungal Canopy",
+        "Braidwood · The Glassworks",
+        "Braidwood · Spindle Court"
+      ],
+      "credits_after_delivery": 8,
+      "browser_exceptions": 0,
+      "submission_ms_median": 36.2,
+      "stage": "before review 5"
+    },
+    {
+      "review": 6,
+      "file": "Across-the-Canopy-Gameplay.mp4",
+      "sha256": "df5be757580bdf6af96410e91c2b774e7dc967e8db7fc4f6016e0f3dfbaa86f9",
+      "width": 960,
+      "height": 540,
+      "r_frame_rate": "2/1",
+      "duration": "180.000000",
+      "nb_read_frames": "360",
+      "entry": [
+        "index-C9h4QWu-.js"
+      ],
+      "regions": [
+        "play-CauXjnjU.js"
+      ],
+      "game_seconds": 141.5,
+      "frames_in_flight": 78,
+      "addresses": 18,
+      "panels": [
+        "atlas",
+        "book",
+        "deck",
+        "journal",
+        "visit"
+      ],
+      "site_names": [
+        "Braidwood · Bell Market",
+        "Braidwood · Archivists’ Walk",
+        "Braidwood · The Hanging Rows",
+        "Dense Canopy",
+        "Fallen Canopy",
+        "Alderbank · Homestead",
+        "Fungal Canopy",
+        "Braidwood · Spore Terraces",
+        "Skywells",
+        "Hanging Forest",
+        "Braidwood · Lantern Mile",
+        "Braidwood · The Glassworks"
+      ],
+      "credits_after_delivery": 8,
+      "browser_exceptions": 0,
+      "submission_ms_median": 37.6,
+      "stage": "integrated build"
+    }
+  ]
+}

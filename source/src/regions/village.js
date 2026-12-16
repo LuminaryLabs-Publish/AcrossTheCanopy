@@ -38,6 +38,7 @@ const grass = [0x87bb44, 0x40734a, 0xb0cf64, 0x78a531].map((c) => tint(c));
 const sides = [-1, 1];
 const darkSteel = tint(0x66808c, 9);
 
+import { inhabited } from './civilization.js';
 const recipes = new WeakMap();
 function pattern(site) {
   if (recipes.has(site)) return recipes.get(site);
@@ -77,6 +78,7 @@ function pattern(site) {
 // Cylinders expressed in deck-relative metres, exclusive of the walking surface.
 // Leave the fourth berth free until the shelter has an actual frame.
 export function villageObstacles(site, view = {}) {
+  if (!inhabited(site))return [];
   const p = pattern(site);
   return [
     {

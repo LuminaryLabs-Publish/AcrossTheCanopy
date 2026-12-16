@@ -1,3 +1,4 @@
 {"id":"D12","title":"Wooden architecture","master":".agent/spine.jsonl","role":"Domain record. Preserve R08 facts and append evidence with the tested revision.","sources":["source/src/regions/village.js","source/src/regions/village-foundry.js"]}
 {"release":"9f34a9ec485e04c8d4d3411fcf0e594f73063054","baseline":"Timber decks and workshops use tree foundations."}
 {"state":"proposed","milestones":["R14"],"check":"Follow load paths through carved joints. Test an interior, rope span, garden and alternate route under cargo."}
+{"date": "2026-12-16", "state": "sandbox validated", "base": "744ecc9", "evidence": ".agent/evidence/civilizations/playback.json", "change": "Pitched timber streets with service counters, balconies, supports, arches and furnished ground floors."}

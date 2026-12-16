@@ -1,3 +1,5 @@
+import { discovery, inhabited, joined } from './civilization.js';
+import { barriers, blockFloor, quay } from './plots.js';
 import { neighbors, nearestSite, siteAt } from './atlas.js';
 import { Joinery, oak, cedar, ink, hemp, brass, iron, ember } from './village-mesh.js';
 import { colonies, mushroomFloor, pavilionFloor } from './fungi.js';
@@ -6,24 +8,29 @@ import { growStand } from './growth.js';
 // East and north spans belong to the first pier. Approaching from the
 // other end reverses t and preserves the same support and sag.
 export function span(a, b) {
-  const dx = b.x - a.x,
-    dz = b.z - a.z,
-    length = Math.hypot(dx, dz),
-    nx = dx / length,
-    nz = dz / length;
+  // Each bridge starts on the end of its actual street. Keep its centre
+  // in the alley despite the independently offset host trees at either end.
+  const x=b.x-a.x,z=b.z-a.z;
+  const u=Math.abs(x)>Math.abs(z)?Math.sign(x):0, v=u?0:Math.sign(z);
+  const start=quay(a,x,z),end=quay(b,-x,-z);
+  const ax=start===13.8?start*x/Math.hypot(x,z):start*u;
+  const az=start===13.8?start*z/Math.hypot(x,z):start*v;
+  const dx=x-ax-end*(end===13.8?x/Math.hypot(x,z):u);
+  const dz=z-az-end*(end===13.8?z/Math.hypot(x,z):v);
+  const arc=Math.hypot(dx,dz),nx=dx/arc,nz=dz/arc;
   const drop = 1.5 + 1.4 * (a.gap + b.gap);
   function at(t) {
     return t <= 0 ? a.y : t >= 1 ? b.y : a.y + (b.y - a.y) * t - 4 * drop * t * (1 - t);
   }
-  const arc = length - 27.6;
+
   return {
     point(t, w = 0, h = 0) {
-      const d = 13.8 + t * arc;
-      return [nx * d - nz * w, at(t) - a.y + h, nz * d + nx * w];
+      const d = t * arc;
+      return [ax+nx * d - nz * w, at(t) - a.y + h, az+nz * d + nx * w];
     },
     floor(x, z) {
-      const t = ((x - a.x) * nx + (z - a.z) * nz - 13.8) / arc;
-      if (t < 0 || t > 1 || Math.abs((x - a.x) * nz - (z - a.z) * nx) > 2.07) return -Infinity;
+      const t = ((x - a.x-ax) * nx + (z - a.z-az) * nz) / arc;
+      if (t < 0 || t > 1 || Math.abs((x - a.x-ax) * nz - (z - a.z-az) * nx) > 2.07) return -Infinity;
       return at(t);
     },
   };
@@ -31,6 +38,7 @@ export function span(a, b) {
 export function crossings(config, site, lod) {
   const mesh = new Joinery();
   for (const other of neighbors(config, site).slice(0, 2)) {
+    if (!joined(site,other)) continue;
     const { point: q } = span(site, other);
     const count = [80, 20, 5][lod];
     for (let n = 0; n < count; n++) {
@@ -52,13 +60,13 @@ export function crossings(config, site, lod) {
   }
   // Paired suspension cables follow the neighbouring deck's actual offset.
   const below = siteAt(config, site.i, site.j - 1, site.k);
-  for (const d of [-1.45, 1.45]) {
+  if (joined(site,below)) for (const d of [-1.45, 1.45]) {
     const a = [7 + d, 1, 14],
       b = [below.x - site.x + 7 + d, below.y - site.y + 1, below.z - site.z + 14];
     mesh.rod(a, b, 0.061, iron, 3);
     mesh.rod([a[0], -0.35, 10], a, 0.14, brass, 4);
   }
-  mesh.quad([5.4, 0.018, 10], [5.4, 0.018, 15.5], [8.6, 0.018, 15.5], [8.6, 0.018, 10], cedar);
+  if (joined(site,below)) mesh.quad([5.4, 0.018, 10], [5.4, 0.018, 15.5], [8.6, 0.018, 15.5], [8.6, 0.018, 10], cedar);
   return mesh.finish();
 }
 export function cabin(p) {
@@ -99,6 +107,7 @@ export function createTerrain(config) {
     const caps = colonies(site, stand);
     const houses = [];
     for (const cap of caps) {
+      if (site.config?.cities) cap.houses = [];
       for (let i = 1; i < cap.path.length; i++) trunks.push({ a: cap.path[i - 1], b: cap.path[i] });
       houses.push(...cap.houses);
     }
@@ -111,6 +120,7 @@ export function createTerrain(config) {
       trunks,
       bridges: neighbors(config, site)
         .slice(0, 4)
+        .filter(b=>joined(site,b))
         .map((b) => span(site, b)),
     };
     cache.set(key, shape);
@@ -121,9 +131,11 @@ export function createTerrain(config) {
       dx = x - site.x,
       dz = z - site.z;
     const { limbs, bridges, caps, houses } = terrain(site, day);
-    let h = -Infinity;
-    if (Math.hypot(dx, dz) <= 14 || (Math.abs(dx - 7) < 1.6 && dz > 10 && dz < 15.5))
-      return site.y <= y ? site.y : h;
+    if (discovery(site) && Math.abs(dx)<=7 && Math.abs(dz)<=7 && y>=site.y) return site.y;
+    let h = site.y + blockFloor(site,dx,dz,y-site.y);
+    if (inhabited(site) && (Math.hypot(dx,dz)<=14 ||
+      (Math.abs(dx-7)<1.6 && dz>10 && dz<15.5 && joined(site,siteAt(config,site.i,site.j-1,site.k)))))
+      return site.y<=y ? Math.max(site.y,h) : h;
     for (const bridge of bridges) {
       const surface = bridge.floor(x, z);
       if (surface <= y && surface > h) h = surface;
@@ -155,6 +167,11 @@ export function createTerrain(config) {
       p.z = z + (r + 0.28) * nz;
       p.vx -= rush * nx;
       p.vz -= rush * nz;
+    }
+    if(config.cities)for(const [[x,z],[u,v]] of barriers(site,p.y-site.y)){
+      const a=u-x,b=v-z;
+      const f=Math.max(0,Math.min(1,((p.x-site.x-x)*a+(p.z-site.z-z)*b)/(a*a+b*b)));
+      keepOut(site.x+x+a*f,site.z+z+b*f,.08);
     }
     const { trunks, houses } = terrain(site, day);
     // Resolve against the six closed facets so the open porch is usable.

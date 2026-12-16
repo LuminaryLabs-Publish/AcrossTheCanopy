@@ -200,7 +200,7 @@ function shelter(m, p, complete) {
 // Reuse story rig poses. At most four styles with five local keyframes each.
 // The site, shift and pose are always supplied by the trade simulation.
 const poses = new Map();
-function citizen(m, person, style, t) {
+export function citizen(m, person, style, t) {
   const working = person.onDuty && !person.walking;
   const kind = person.walking ? 'step' : working ? 'work' : 'rest';
   const key = kind + style;
@@ -215,7 +215,10 @@ function citizen(m, person, style, t) {
   }
   const [a, b] = pair,
     f = 0.5 + 0.5 * sin(t * (person.walking ? 5 : 2.3) + style);
-  const yaw = person.yaw,
+  const scale=person.scale??1;
+  const beat=person.walking?Math.abs(2*f-1)*.048:.011*sin(t*2.1+style);
+  const rise=(person.y??0)+(person.scale?beat:0);
+  const yaw = person.yaw+(person.scale&&!person.walking?.082*sin(t*1.3):0),
     c = cos(yaw),
     s = sin(yaw);
   m.reserve(a.length);
@@ -224,9 +227,9 @@ function citizen(m, person, style, t) {
   for (let i = 0; i < a.length; i += 10) {
     const x = a[i] + (b[i] - a[i]) * f,
       z = a[i + 2] + (b[i + 2] - a[i + 2]) * f;
-    out[n++] = person.x + c * x + s * z;
-    out[n++] = a[i + 1] + (b[i + 1] - a[i + 1]) * f;
-    out[n++] = person.z - s * x + c * z;
+    out[n++] = person.x + scale*(c*x+s*z);
+    out[n++] = rise+scale*(a[i+1]+(b[i+1]-a[i+1])*f);
+    out[n++] = person.z + scale*(-s*x+c*z);
     const nx = a[i + 3] + (b[i + 3] - a[i + 3]) * f,
       ny = a[i + 4] + (b[i + 4] - a[i + 4]) * f,
       nz = a[i + 5] + (b[i + 5] - a[i + 5]) * f;
@@ -243,7 +246,7 @@ function citizen(m, person, style, t) {
   if (working) {
     const X = person.x - 0.47 * s,
       Z = person.z - 0.47 * c,
-      H = 1.09 + 0.235 * f;
+      H = rise+scale*(1.09 + 0.235 * f);
     m.rod([X - 0.37 * c, H, Z + 0.37 * s], [X + 0.37 * c, H, Z - 0.37 * s], 0.038, cedar, 6, 0.038, true);
     m.rod(
       [X - 0.14 * c, H, Z + 0.14 * s],

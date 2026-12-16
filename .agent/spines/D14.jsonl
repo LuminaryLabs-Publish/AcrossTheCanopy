@@ -1,3 +1,4 @@
 {"id":"D14","title":"Civilization generation","master":".agent/spine.jsonl","role":"Domain record. Preserve R08 facts and append evidence with the tested revision.","sources":["source/src/regions/trade-community.js","source/src/regions/trade.js","source/src/regions/village-motion.js"]}
 {"release":"9f34a9ec485e04c8d4d3411fcf0e594f73063054","baseline":"Five technology levels coexist with separate wealth and social variables."}
 {"state":"proposed","milestones":["R14","R15","R17"],"check":"Verify resident schedules, slot ownership, alternate choices and persistent upgrades after unloading."}
+{"date": "2026-12-16", "state": "sandbox validated", "base": "744ecc9", "evidence": ".agent/evidence/civilizations/playback.json", "change": "Eight settlement classes, 500 composite recipes and a 1,200 plot Braidwood census."}

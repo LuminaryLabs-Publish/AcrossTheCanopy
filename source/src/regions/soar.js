@@ -55,7 +55,7 @@ function sail(p, cmd, h, air, load, support) {
   const authority = (0.45 + 0.55 * p.wings) * (brake ? 2.8 : 1.56) * (1 - 0.16 * load);
   const pitch = path + clamp((target - path) * (1 - Math.exp(-4 * h)), -authority * h, authority * h);
   const drag =
-    (0.003 + 0.0011 * p.wings + 0.0006 * load + 0.0014 * p.bank * p.bank) * speed * speed +
+    ((p.sail ? .00245 : .003) + 0.0011 * p.wings + 0.0006 * load + 0.0014 * p.bank * p.bank) * speed * speed +
     (brake ? (0.84 + 0.036 * speed) * speed : 0);
   const next = Math.max(0.01, speed - h * (G * Math.sin(pitch) + drag));
   const along = next * Math.cos(pitch);
@@ -72,7 +72,7 @@ function walk(p, cmd, h, load) {
     z = -s * cmd.right - c * cmd.forward;
   const length = Math.hypot(x, z);
   if (length > 0.05) p.facing = wrap(p.facing + smooth(0, wrap(yawOf(x, z) - p.facing), 16, h));
-  const speed = ((cmd.run ? 10.6 : 5.4) * (1 - 0.16 * load)) / Math.max(1, length);
+  const speed = ((cmd.run ? (p.runner ? 12.4 : 10.6) : 5.4) * (1 - 0.16 * load)) / Math.max(1, length);
   // Let a jump carry run momentum and a folded dive retain its horizontal speed.
   const response = p.grounded ? 15 : length ? 1.4 : 0.18;
   p.vx = smooth(p.vx, x * speed, response, h);

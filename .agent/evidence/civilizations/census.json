@@ -1,0 +1,97 @@
+{
+  "seed": 41731,
+  "layout": 0,
+  "wilderness": {
+    "samples": 30000,
+    "occupied": 1083,
+    "fraction": 0.9639
+  },
+  "catalogue": {
+    "buildingUses": 500,
+    "cultures": 500
+  },
+  "braidwood": {
+    "metresBetweenExtremeLandings": {
+      "eastWest": 1567.0411903215572,
+      "height": 800.2451029354706,
+      "northSouth": 347.15549660660326
+    },
+    "landings": 75,
+    "districts": 14,
+    "plots": 1200,
+    "uses": 180,
+    "doors": 580,
+    "shops": 120,
+    "workshops": 100,
+    "census": 8000,
+    "namedGivers": 75,
+    "regional": 15,
+    "personal": 100
+  },
+  "destinations": [
+    {
+      "kind": "Homestead",
+      "name": "Alderbank",
+      "buildings": 7,
+      "residents": 9,
+      "types": 6,
+      "metresFromMarket": 1012
+    },
+    {
+      "kind": "Outpost",
+      "name": "Raincourt",
+      "buildings": 23,
+      "residents": 22,
+      "types": 8,
+      "metresFromMarket": 1213
+    },
+    {
+      "kind": "Hamlet",
+      "name": "Highvale",
+      "buildings": 73,
+      "residents": 145,
+      "types": 26,
+      "metresFromMarket": 2071
+    },
+    {
+      "kind": "Village",
+      "name": "Reedmere",
+      "buildings": 130,
+      "residents": 331,
+      "types": 74,
+      "metresFromMarket": 3464
+    },
+    {
+      "kind": "Town",
+      "name": "Alderwick",
+      "buildings": 685,
+      "residents": 3060,
+      "types": 104,
+      "metresFromMarket": 3513
+    },
+    {
+      "kind": "City",
+      "name": "Brackenhaven",
+      "buildings": 1847,
+      "residents": 20224,
+      "types": 171,
+      "metresFromMarket": 20946
+    },
+    {
+      "kind": "Metropolis",
+      "name": "Violetvale",
+      "buildings": 9302,
+      "residents": 61162,
+      "types": 365,
+      "metresFromMarket": 21896
+    },
+    {
+      "kind": "Capital",
+      "name": "Silverwick",
+      "buildings": 18345,
+      "residents": 177069,
+      "types": 441,
+      "metresFromMarket": 33193
+    }
+  ]
+}

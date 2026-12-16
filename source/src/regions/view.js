@@ -1,3 +1,5 @@
+import { inhabited, wardAt } from './civilization.js';
+import { streetscape, residents, skylineTowns } from './quarters.js';
 import { fungi } from './fungi.js';
 import { distantForest, solar, sunlight, visibility } from './skyline.js';
 import { createLivingForest } from '../providers/living-forest.js';
@@ -115,6 +117,7 @@ export { chase };
 
 export function openView(canvas, s) {
   const depths = s.config.version === 2;
+  const towns=skylineTowns(s.config);
   const shadow = sunlight(s.config),
     horizon = distantForest(s.config);
   const reduced = new URLSearchParams(location.search).get('quality') === 'low';
@@ -141,6 +144,15 @@ export function openView(canvas, s) {
     const begin = performance.now(),
       { p, book, site, terrain } = s;
     const camera = chase(s, canvas.clientWidth / Math.max(1, canvas.clientHeight), first, still, boom);
+    if(s.intro!==undefined){
+      // Descend over the empty south approach, looking into the north walk.
+      const t=Math.min(1,Math.max(0,(s.elapsed-s.intro)/12));
+      const lift=1-t*t*(3-2*t);
+      camera.position=[p.x+3.6*Math.sin(t*Math.PI),p.y+1.6+12*lift,p.z+4.14+12*lift];
+      camera.pitch=-.07-.39*lift;
+      camera.yaw=.17*Math.sin(t*Math.PI);
+      camera.fov=70+9*lift;
+    }
     const positions = [p.x, p.y, p.z];
     if (positions.some((v, i) => Math.abs(v - origin[i]) > 768)) {
       const next = positions.map((v) => Math.round(v / 1024) * 1024);
@@ -166,8 +178,8 @@ export function openView(canvas, s) {
       const data = assemble(
         [
           timber(a, record.stand, lod),
-          settlement(a, lod),
-          crossings(s.config, a, lod),
+          ...(inhabited(a)?[settlement(a,lod),crossings(s.config,a,lod)]:[]),
+          ...(s.config.cities?[streetscape(a,lod)]:[]),
           ...(depths ? [fungi(a, lod, record.stand, record.caps)] : []),
         ],
         a.x - origin[0],
@@ -184,11 +196,17 @@ export function openView(canvas, s) {
     const actors = [];
     const casters = [];
     for (const { site: a, distance } of near) {
-      if (visible.get(a.id)?.lod !== 0) continue;
+      if (visible.get(a.id)?.lod !== 0) {
+        if(s.config.cities&&distance<200&&visible.has(a.id)&&inhabited(a)){
+          actors.push(assemble([residents(a,book.clock,book,p,camera.position,true)],a.x-origin[0],a.y-origin[1],a.z-origin[2]));
+        }
+        continue;
+      }
       if (distance < 64) casters.push(a.id);
+      if (!inhabited(a)) continue;
       const localAir = airAt(a, a.x + 7, a.y + 9, a.z - 7, book.clock);
       const life = villageLife(a, visitor(book, a), localAir, book.clock);
-      actors.push(assemble([life], a.x - origin[0], a.y - origin[1], a.z - origin[2]));
+      actors.push(assemble([life,...(s.config.cities?[residents(a,book.clock,book,p,camera.position)]:[])], a.x - origin[0], a.y - origin[1], a.z - origin[2]));
     }
     if (!first) {
       const flying = book.rig === 'glider' && !s.ride && !p.grounded;
@@ -237,8 +255,8 @@ export function openView(canvas, s) {
       light = {
         tile,
         bulbs,
-        deck: [dx, dy, dz, 0.6 + site.r8.beaconPower],
-        center: [tile.x - u, tile.z - v, 1 + (s.config.seed % 127)],
+        deck: [dx, dy, dz, inhabited(site)?0.6 + site.r8.beaconPower:0],
+        center: [tile.x - u, tile.z - v, 1 + (s.config.seed % 127) + (book.civic?.bag.lantern?128:0)],
         atmosphere: [Math.max(0, 96 - elevation), ...ambient.slice(0, 3)],
         weather: [...ambient.slice(3), s.elapsed],
       };
@@ -254,8 +272,10 @@ export function openView(canvas, s) {
           horizonCount++;
         }
       }
-      regions = new Map([...visible, ...far]);
-      camera.far = reduced ? 1000 : 1480;
+      const skyline=s.config.cities?towns(site,p,origin):new Map();
+      drawIds.push(...skyline.keys());
+      regions = new Map([...visible, ...far,...skyline]);
+      camera.far = s.config.cities?10500:reduced ? 1000 : 1480;
     }
     const queued = performance.now();
     renderer.executePass({
@@ -277,7 +297,7 @@ export function openView(canvas, s) {
     const end = performance.now();
     if (builds) stream.observeLoad(end - begin);
     report = {
-      biome: habitat.name, cutaway: camera.cutaway,
+      port: wardAt(site)?.town.name, biome: habitat.name, cutaway: camera.cutaway,
       cameraBack: camera.back, cameraRoll: camera.roll,
       ready: visible.size,
       horizonCount,

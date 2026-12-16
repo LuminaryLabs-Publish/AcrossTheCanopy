@@ -38,6 +38,11 @@ void main(){
     float flutter=matId==1.?uv.y*uv.y:.28;
     p.xz+=breeze.xz*flutter*(.044+.023*sin(time*2.3+p.x*.35+p.z*.51));
   }
+  if(matId==23.||matId==24.){
+    // Local blade offsets are packed in normal.xy for both representations.
+    float angle=time*.61;
+    p.xy+=(mat2(cos(angle),sin(angle),-sin(angle),cos(angle))*normal.xy-normal.xy);
+  }
   p.x+=sway;
   float c=cos(yawTint.x),s=sin(yawTint.x);
   vec3 local=vec3(c*p.x+s*p.z,p.y,-s*p.x+c*p.z);
@@ -169,7 +174,12 @@ void illuminate(){
     return;
   }
   if(id>10.5){
-    outColor=vec4(mix(vec3(vUv,vShade),vec3(.2,.41,.46),fogAmount(vWorld)),1.);
+    vec3 lightColor=vec3(vUv,vShade);
+    vec2 window=vec2(vWorld.x+vWorld.z,vWorld.y);
+    vec4 pane=texture(fibres,window*vec2(.17,.055));
+    float pulse=.016*sin(time*2.4+pane.a*5.);
+    lightColor*=vec3(.82,.68,.54)+vec3(.18,.29,.39)*pane.g+pulse;
+    outColor=vec4(mix(lightColor,vec3(.2,.41,.46),fogAmount(vWorld)),1.);
     return;
   }
   if(id==5.){
@@ -227,24 +237,65 @@ void illuminate(){
     vec3 n=normalize(vNormal),l=normalize(vec3(-.68,1.,.38)),view=normalize(eye-vWorld);
     if(dot(n,view)<0.)n=-n;
     vec2 coord=abs(n.y)>.72?vWorld.xz:vec2(abs(n.x)>abs(n.z)?vWorld.z:vWorld.x,vWorld.y);
-    if(id<7.5&&abs(n.y)<.72)coord=coord.yx;
-    vec4 tooth=texture(fibres,coord*vec2(.43,1.45));
-    float steel=step(8.5,id);
-    if(id<7.5){
-      float line=sin(coord.y*103.+tooth.b*7.);
-      displayColor*=.42+.50*tooth.r+.67*tooth.b+.14*line;
-      n=normalize(n+vec3(.08*line,.07*tooth.g,0.));
-    }else{
-      vec2 weave=sin(coord*195.);
-      float patina=smoothstep(.53,.79,tooth.b)*steel;
-      displayColor=mix(displayColor,vec3(.033,.14,.12),patina*.63);
-      displayColor*=.68+.29*tooth.r+.32*tooth.g+.085*weave.x*weave.y;
+    vec3 tangent=abs(n.y)>.72||abs(n.z)>abs(n.x)?vec3(1,0,0):vec3(0,0,1);
+    vec3 bitangent=abs(n.y)>.72?vec3(0,0,1):vec3(0,1,0);
+    if(id<7.5&&abs(n.y)<.72){
+      coord=coord.yx;
+      tangent=vec3(0,1,0);
+      bitangent=abs(n.x)>abs(n.z)?vec3(0,0,1):vec3(1,0,0);
     }
-    float rim=pow(1.-max(0.,dot(n,view)),3.);
-    float shine=pow(max(0.,dot(n,normalize(l+view))),mix(25.,50.,steel));
-    vec3 radiance=displayColor*(lambert(n,sun)+vec3(.13,.088,.048))
-      +shine*mix(vec3(.055),displayColor*1.25,steel)*sun
-      +vec3(.94,.74,.44)*rim*(.042+.12*sun+.13*steel);
+    // The four mipmapped channels span pores to broad oxidation. Filter
+    // subpixel fibres before computing the material's microfacet response.
+    vec4 tooth=texture(fibres,coord*vec2(.29,.72));
+    vec4 age=texture(fibres,coord*.055);
+    float nearby=1.-smoothstep(9.,48.,distance(vWorld,eye));
+    float relief=.055, metallic=0., rough=.77, fuzz=0.;
+    float cavity=.86+.14*tooth.b;
+    vec2 slopes=tooth.rg-.5;
+    if(id<7.5){
+      float warp=tooth.b*2.+age.b*6.;
+      float latewood=sin(coord.y*49.+warp)*nearby;
+      float pores=smoothstep(.64,.92,tooth.g)*nearby;
+      displayColor*=.70+.29*tooth.r+.32*tooth.b+.092*latewood;
+      displayColor=mix(displayColor,vec3(.28,.219,.149),.24*smoothstep(.42,.85,age.g));
+      slopes.y+=latewood*.55;
+      cavity*=1.-pores*.29;
+      relief=.14;
+      rough=.51+.29*age.a+.10*pores;
+    }else if(id<8.5){
+      vec2 weave=sin(coord*127.+1.8*age.r)*nearby;
+      slopes+=weave*.54;
+      fuzz=.084+.15*tooth.a;
+      displayColor*=.84+.24*tooth.r+.084*weave.x*weave.y;
+      rough=.75+.18*age.b;
+    }else{
+      float oxide=smoothstep(.52,.81,age.b*.65+tooth.b*.35);
+      float wear=smoothstep(.63,.92,tooth.r)*nearby;
+      displayColor=mix(displayColor,vec3(.025,.13,.102),oxide*.77);
+      displayColor*=.86+.28*tooth.g+.11*wear;
+      metallic=.93-.73*oxide;
+      rough=.29+.25*tooth.a+.27*oxide-.10*wear;
+      relief=.09+.13*oxide;
+    }
+    n=normalize(n+relief*(slopes.x*tangent+slopes.y*bitangent)*nearby);
+    vec3 halfDir=normalize(l+view);
+    float ndv=max(.001,dot(n,view)),ndl=max(0.,dot(n,l));
+    float ndh=max(0.,dot(n,halfDir)),vdh=max(0.,dot(view,halfDir));
+    float a2=rough*rough*rough*rough;
+    float den=ndh*ndh*(a2-1.)+1.;
+    float D=a2/max(.0001,3.14159*den*den);
+    float k=(rough+1.)*(rough+1.)*.125;
+    float G=.25/(mix(ndv,1.,k)*mix(ndl,1.,k));
+    vec3 f0=mix(vec3(.04),displayColor,metallic);
+    vec3 F=f0+(1.-f0)*pow(max(0.,1.-vdh),5.);
+    vec3 bounce=mix(vec3(.31,.18,.10),vec3(.31,.46,.58),n.y*.5+.5);
+    vec3 reflection=mix(vec3(.33,.19,.082),vec3(.76,.88,1.),smoothstep(-.35,.45,reflect(-view,n).y));
+    vec3 diffuse=displayColor*(1.-metallic)*(1.-F);
+    vec3 radiance=(diffuse*(bounce+.11)+reflection*f0*(1.-.45*rough))*cavity;
+    radiance+=(diffuse+min(vec3(2.),D*G*F*3.14159))*vec3(1.25,1.02,.72)*ndl*sun;
+    radiance+=pow(max(0.,1.-ndv),3.)*(displayColor+.19)*fuzz;
+    vec3 foot=vWorld-rider;
+    radiance*=1.-.54*smoothstep(.64,.91,n.y)*exp(-3.*dot(foot.xz,foot.xz)-6.*abs(foot.y));
     outColor=vec4(linearToSrgb(mix(radiance,vec3(.34,.51,.49),fogAmount(vWorld))),1.);
     return;
   }
@@ -531,7 +582,7 @@ export function setupSurface(gl, program, { textureSize = 1024 } = {}) {
     upload(gl, bark.normal, size),
     upload(gl, leaf.data, size, true),
     upload(gl, leaf.normal, size),
-    upload(gl, fibreData(512),512),
+    upload(gl, fibreData(size),size),
   ];
   const samplers = ['barkMap', 'barkNormal', 'leafMap', 'leafNormal','fibres'].map((n) => uniform(gl, program, n));
   const locations = {
