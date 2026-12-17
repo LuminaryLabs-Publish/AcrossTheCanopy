@@ -2,6 +2,18 @@
 // the local orthographic caster pass. Never use a rebased Y for sky depth.
 export const sunlightGLSL = `
 uniform vec3 skyEye;
+uniform vec4 pit;
+float abyssWeight(vec3 ray,float distanceM){
+ if(pit.z<=0. || ray.y>=-.015 || skyEye.y<pit.w)return 0.;
+ vec2 start=skyEye.xz-pit.xy;
+ float reach=min(distanceM,min(1600.,(skyEye.y-pit.w)/(-ray.y)));
+ vec2 at=start+ray.xz*reach;
+ float clear=1.-smoothstep(.76,1.13,length(at)/pit.z);
+ // Weight the path through open air as well as its far endpoint.
+ vec2 mid=start+ray.xz*reach*.52;
+ float interior=1.-smoothstep(.58,1.,length(mid)/pit.z);
+ return max(clear,.84*interior)*smoothstep(56.,min(580.,pit.z*.71+190.),-ray.y*reach);
+}
 uniform float chamber;
 uniform vec3 forestOrigin;
 vec3 vaultMist(vec3 ray,float dist){
@@ -28,6 +40,7 @@ uniform vec4 weather; // clouds, nocturnal hue, air glow, elapsed
 uniform vec3 solarCenter;
 uniform highp sampler2D transmission;
 
+uniform float cardFade;
 uniform vec4 deckLight;
 uniform vec4 leafPalette;
 uniform vec4 capLight[4];
@@ -44,13 +57,15 @@ vec3 mistColor(float d){
    mix(vec3(.126,.313,.36),depthColor(d),smoothstep(230.,670.,d)),smoothstep(0.,370.,d));
 }
 float shafts(vec3 ray,float distanceM){
- float farT=min(47.,distanceM);
+ float farT=min(86.,distanceM);
  float total=0.;
- for(int i=0;i<5;i++){
-   vec3 v=skyEye+ray*(float(i)+.5)*farT*.2;
-   total+=exposed(v);
+ for(int i=0;i<9;i++){
+   vec3 v=skyEye+ray*(float(i)+.5)*farT/9.;
+   float sway=sin(weather.w*.54+v.x*.16+v.z*.13);
+   float vis=exposed(v+vec3(sway,0.,.53*sway));
+   total+=vis*vis*(.86+.14*sway);
  }
- return total*.2*(1.-exp(-farT*.05))*atmosphere.w*(.18+.82*pow(max(0.,dot(normalize(star),ray)),4.));
+ return total*.11111*(1.-abyssWeight(ray,distanceM))*(1.-exp(-farT*.05))*atmosphere.w*(.18+.82*pow(max(0.,dot(normalize(star),ray)),4.));
 }
 `;
 
@@ -86,7 +101,8 @@ vec3 heavens(vec3 ray){
  float disc=smoothstep(.99972,.99979,angle);
  result+=vec3(1.,.80,.44)*(1.-vapor*.79)*beam*(disc*2.+.57*pow(angle,270.)+.24*pow(angle,18.));
  result+=vec3(.38,.28,.148)*shafts(ray,70.);
- return chamber>0.?mix(result,vaultMist(ray,4700.),chamber):result;
+ vec3 sky=chamber>0.?mix(result,vaultMist(ray,4700.),chamber):result;
+ return mix(sky,vec3(.002,.006,.012),abyssWeight(ray,4700.));
 }
 `;
 export const deepSurface = `
@@ -97,6 +113,7 @@ float radiant(vec3 q,float falloff){
  return k*k/(1.+.12*dot(q,q));
 }
 void livingLight(){
+ if(cardFade>0. && fract(52.982*fract(dot(gl_FragCoord.xy,vec2(.06711,.00584))))<cardFade)discard;
  vec3 delta=vWorld-eye;
  float dist=max(.01,length(delta));
  vec3 ray=delta/dist;
@@ -106,6 +123,7 @@ void livingLight(){
  float glow=1.-smoothstep(100.,355.,dist);
  vec3 mist=mistColor(atmosphere.x);
  if(chamber>0.)mist=mix(mist,vaultMist(ray,dist),chamber);
+ mist=mix(mist,vec3(.003,.008,.016),abyssWeight(ray,dist));
  if(vMaterial==24.){
    outColor=vec4(mix(vec3(vUv,vShade)*mix(1.,.54,night),mist,1.-exp(-dist*.0023)),1.);
    return;
@@ -182,12 +200,20 @@ layout(location=1) in vec3 normal;
 layout(location=2) in vec2 uv;
 layout(location=3) in vec2 materialShade;
 uniform mat4 vp;
+uniform vec4 weather;
+uniform vec3 forestOrigin;
 out vec3 vNormal; out vec3 vWorld; out vec2 vUv; out float vShade;
 flat out float vMaterial;
 void main(){
   vWorld=position; vNormal=normal; vMaterial=materialShade.x;
   vUv=uv; vShade=materialShade.y;
-  gl_Position=vp*vec4(position,1.);
+  if(vMaterial==30. || vMaterial==27.){
+    vec3 p=position+forestOrigin;
+    float gust=sin(dot(p,vec3(.049,.084,.036))+weather.w*1.37);
+    float flutter=sin(dot(p,vec3(.35,.23,.12))+weather.w*2.7);
+    vWorld.xz+=vec2(.31,.14)*(gust+.24*flutter);
+  }
+  gl_Position=vp*vec4(vWorld,1.);
 }`;
 export const woodFragment = `#version 300 es
 precision highp float;
@@ -198,6 +224,29 @@ uniform sampler2D barkMap;
 uniform sampler2D fibres;
 out vec4 outColor;
 ${sunlightGLSL}
+// Use three world-space projections. Fibre direction cannot smear a
+// steep lobe into a stripe. Blend out fine veins before subpixel size.
+float sprays(vec2 q){
+  vec2 cell=floor(q),p=fract(q)-.5;
+  float id=fract(52.982*fract(dot(cell,vec2(.06711,.00584))));
+  float a=6.283185*id;
+  vec2 v=mat2(cos(a),-sin(a),sin(a),cos(a))*p;
+  float edge=abs(v.y)+v.x*v.x*1.18;
+  float blade=1.-smoothstep(.17,.23,edge);
+  return blade*(.47+.39*id+.14*(1.-smoothstep(.01,.04,abs(v.y))))-.24;
+}
+float leafSurface(vec3 p,vec3 n,float dist){
+  vec3 w=n*n; w*=w; w/=max(.001,w.x+w.y+w.z);
+  vec3 q=p*.077;
+  vec3 grain=texture(fibres,q.yz).rgb*w.x+texture(fibres,q.zx).rgb*w.y
+            +texture(fibres,q.xy).rgb*w.z;
+  float fine=0.;
+  if(dist<110.){
+    vec3 u=p*1.64+grain*1.2;
+    fine=dot(w,vec3(sprays(u.yz),sprays(u.zx),sprays(u.xy)));
+  }
+  return dot(grain-.5,vec3(.39,.41,.2))+.46*fine*(1.-smoothstep(25.,110.,dist));
+}
 void main(){
  vec3 delta=vWorld-eye;
  float dist=max(.01,length(delta));
@@ -205,12 +254,12 @@ void main(){
  vec3 mist=mix(mistColor(atmosphere.x),vaultMist(ray,dist),chamber);
  if(vMaterial==38.){
    float range=length(delta.xz);
-   if(range<1300. || dist>22700.)discard;
+   if(range<740. || dist>25000.)discard;
    // Reveal the next layer through the transition instead of writing
    // an opaque, mist-coloured polygon in front of it.
-   float coverage=smoothstep(1300.,1940.,range);
+   float coverage=smoothstep(740.,1160.,range);
    if(coverage<1. && fract(52.982*fract(dot(gl_FragCoord.xy,vec2(.06711,.00584))))>coverage)discard;
-   float t=1.-smoothstep(17000.,22700.,dist);
+   float t=1.-smoothstep(18000.,25000.,dist);
    float haze=exp(-dist*.000126);
    float valley=smoothstep(.036,.49,-ray.y);
    float drop=max(0.,-ray.y);
@@ -252,16 +301,19 @@ void main(){
      facing=clamp(facing+mossWeight*(pile.g-.5)*.34,0.,1.);
    }
    if(vMaterial==30.){
-     float leaves=texture(fibres,st*.036).r;
-     float cluster=sin(st.y*.35+grain.g*4.)*sin(st.x*.15+grain.b*5.);
-     float rough=.5*cluster+.93*(leaves-.5);
-     base*=.84+.24*smoothstep(.0,.25,dot(n,-ray)-rough*.48);
-     base*=.93+rough*.53;
-     facing=clamp(facing+rough*.65,0.,1.);
+     float rough=leafSurface(p,n,dist);
+     float upper=smoothstep(-.7,.78,n.y);
+     base*=mix(vec3(.54,.71,.68),vec3(1.19,1.09,.84),upper);
+     base*=clamp(.96+.81*rough,.52,1.45);
+     facing=clamp(.84*max(0.,dot(n,sun))+.4*rough+.12*upper,0.,1.);
    }
    vec3 c=base*(vec3(.25,.43,.52)+vec3(1.26,1.16,.83)*facing*(.46+.69*dapples));
    c+=vec3(.16,.31,.24)*edge*(.23+.77*facing);
    c+=vec3(.011,.056,.064)*max(0.,-n.y);
+   if(vMaterial==30.){
+     float scatter=pow(max(0.,dot(ray,sun)),3.)*(.22+.78*edge);
+     c+=base*vec3(1.13,.92,.36)*scatter*(.58+.42*dapples);
+   }
    if(vMaterial==28.)c=base*1.36;
    if(vMaterial==29.)c+=base*.42;
    float fog=1.-exp(-dist*(vMaterial==28.?.00053:.00086));
@@ -270,7 +322,12 @@ void main(){
      mist=mix(mist,depthColor(atmosphere.x+drop*660.),smoothstep(0.,.84,drop));
      c*=1.-.67*smoothstep(240.,1580.,-delta.y);
    }
-   outColor=vec4(mix(c,mist,fog),1.);
+   float aerial=smoothstep(170.,1750.,dist)*(1.-chamber);
+   fog=mix(fog,1.,.32*aerial);
+   mist=mix(mist,vec3(.31,.46,.49),.34*aerial*(1.-smoothstep(50.,530.,atmosphere.x)));
+   float dark=abyssWeight(ray,dist);
+   vec3 light=mix(c,mist,fog)+vec3(.34,.31,.19)*shafts(ray,dist);
+   outColor=vec4(mix(light,vec3(.003,.008,.016),dark*.98),1.);
    return;
  }
 

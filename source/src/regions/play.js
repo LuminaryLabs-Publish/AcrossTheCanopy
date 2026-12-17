@@ -1,4 +1,4 @@
-import { siteAt, nearestSite } from './atlas.js';
+import { siteAt, nearestSite, cavernStart } from './atlas.js';
 import { shaft } from './ecology.js';
 import { ledge } from './caverns.js';
 import { inspector } from './cavern-section.js';
@@ -47,7 +47,7 @@ export function play(params) {
     store=undefined;
   }
   if(params.get('wilds')==='1'){
-    config=makeConfig(params.has('seed')?config.seed:41731,{version:2,cities:true,wilds:true,layout:params.has('layout')?config.layout:0});
+    config=makeConfig(params.has('seed')?config.seed:41731,{version:2,cities:true,wilds:true,volumetric:true,layout:params.has('layout')?config.layout:0});
     store=undefined;
   }
   const flightPreview=params.get('wilds')==='1';
@@ -55,7 +55,12 @@ export function play(params) {
   if(config.cities&&!config.caverns&&!flightPreview&&!params.has('world')){
     let existing=false;
     try{existing=!!store?.getItem(worldKey(config));}catch{existing=true;}
-    if(!existing||params.get('canopy')==='1')config=makeConfig(config.seed,{...config,wilds:true});
+    if(!existing||params.get('canopy')==='1'){
+      const prior=makeConfig(config.seed,{...config,wilds:true});
+      let preserve=true;
+      try{preserve=!!store?.getItem(worldKey(prior));}catch{}
+      config=preserve?prior:makeConfig(config.seed,{...prior,volumetric:true});
+    }
   }
   const game = journey(config, store, {persistentCanopy:!flightPreview}),
     { s } = game;
@@ -70,9 +75,11 @@ export function play(params) {
       game.command('recall');
       return;
     }
-    if(key===4)Object.assign(s.p,ledge);
+    const cave=key===6&&cavernStart(config);
+    if(cave)Object.assign(s.p,cave,{grounded:false,gliding:true,wings:1,vz:-21,airspeed:21});
+    else if(key===4)Object.assign(s.p,ledge);
     else{
-      const w=shaft(config.seed,[0,0,1,-1,0,0][key],0);
+      const w=shaft(config.seed,[0,0,1,-1,0,0,0][key],0);
       Object.assign(s.p,{x:w.x,y:key===5?446:key===3?124:196,z:w.z+(key===5?0:w.radius-9),grounded:false,
         gliding:true,wings:1,vz:-21,airspeed:21});
     }
@@ -453,7 +460,7 @@ export function play(params) {
       return;
     }
     if (e.target.tagName === 'BUTTON' && ['Space', 'Enter'].includes(e.code)) return;
-    if(flightPreview&&/^Digit[0-5]$/.test(e.code)){
+    if(flightPreview&&/^Digit[0-6]$/.test(e.code)){
       if(!e.repeat){clear();vista(Number(e.code.slice(-1)));}
       return;
     }
@@ -612,7 +619,7 @@ export function play(params) {
             : desk?'WASD   Move     Space   Glide     M   Atlas     J   Journal':'WASD   Move     Drag   Aim     Hold Space   Glide     G   Toggle',
     );
     if(flightPreview){
-      write('.hotkeys','0 Market   1–3 Skywells   4 Underbough   5 Horizon   V Camera');
+      write('.hotkeys','0 Market   1–3 Skywells   4 Underbough   5 Horizon   6 Cavern   V Camera');
     }
     if(config.caverns){
       write('#locale strong',site.empty?(p.z < -2900?'North Vault':'The Underbough'):site.name);

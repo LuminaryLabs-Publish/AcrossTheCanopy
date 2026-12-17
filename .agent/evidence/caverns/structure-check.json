@@ -1,0 +1,62 @@
+{
+  "date": "2026-12-16",
+  "base": "981e593",
+  "state": "source validated",
+  "change": "S05\u2013S20 structural continuity, address-based horizon, support geometry and grouped depth captures. See docs/LOD-REVIEW.md.",
+  "evidence": ".agent/evidence/caverns/structure-check.json",
+  "engine": "0.0.5 0c393ff8",
+  "tests": {
+    "e4ed83c": 217,
+    "981e593": 235,
+    "Crowns": 246,
+    "current": 250,
+    "volumeRerun": 9
+  },
+  "maskAndGeometry": [
+    "mask -6 1 0 0.9656777196044212",
+    "mask -6 1 2 0.9635237439779766",
+    "mask -6 2 0 0.9598136284216657",
+    "mask -6 2 2 0.9676975945017182",
+    "mask 0 1 0 0.9726315789473684",
+    "mask 0 1 2 0.9676150121065376",
+    "mask 0 2 0 0.9712078651685393",
+    "mask 0 2 2 0.9687310261080753",
+    "mask 6 1 0 0.9795597484276729",
+    "mask 6 1 2 0.9786324786324786",
+    "mask 6 2 0 0.9789374410562716",
+    "mask 6 2 2 0.9762122598353157",
+    "groves 361 attachments 722 leader links 722 max axis error (m) 0.000001905854389860906",
+    "wards 75 spans 67"
+  ],
+  "baselineMaskRange": [
+    0.72218,
+    0.77529
+  ],
+  "browser": "SwiftShader controlled frames, default entry and isolated flight shortcuts",
+  "frames": [
+    "new ['0:0:0', True, 4, {'captures': 2, 'resident': 2}, 2, 0] []",
+    "?wilds=1&quality=low ['0:0:-14', True, 4, {'captures': 1, 'resident': 1}, 1, 0] []",
+    "1 ['0:0:-14', True, 4, {'captures': 2, 'resident': 2}, 2, 0] []",
+    "1 ['0:0:-14', True, 4, {'captures': 3, 'resident': 3}, 3, 0] []",
+    "2 ['36:0:-16', True, 4, {'captures': 4, 'resident': 4}, 2, 0] []",
+    "2 ['36:0:-16', True, 4, {'captures': 5, 'resident': 5}, 3, 0] []",
+    "3 ['-36:0:-18', True, 4, {'captures': 6, 'resident': 6}, 1, 0] []",
+    "3 ['-36:0:-18', True, 4, {'captures': 7, 'resident': 7}, 2, 0] []",
+    "4 ['0:-36:18', True, 4, {'captures': 7, 'resident': 7}, 0, 0] []",
+    "4 ['0:-36:18', True, 4, {'captures': 7, 'resident': 7}, 0, 0] []",
+    "5 ['0:0:-18', True, 4, {'captures': 7, 'resident': 7}, 0, 0] []",
+    "5 ['0:0:-18', True, 4, {'captures': 8, 'resident': 8}, 1, 0] []",
+    "6 ['55:-21:20', True, 4, {'captures': 9, 'resident': 9}, 1, 0] []",
+    "6 ['55:-21:20', True, 4, {'captures': 10, 'resident': 10}, 2, 0] []",
+    "0 ['0:0:0', True, 4, {'captures': 11, 'resident': 11}, 1, 0] []",
+    "0 ['0:0:0', True, 4, {'captures': 12, 'resident': 12}, 2, 0] []",
+    "PASS",
+    "[]"
+  ],
+  "replay": "300 seconds answer_signal",
+  "distantBufferBytes": [
+    10493760,
+    36363608
+  ],
+  "review": "Hardware and visual review pending"
+}

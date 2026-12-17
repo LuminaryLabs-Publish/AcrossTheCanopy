@@ -207,6 +207,23 @@ function skin(mesh, start, cap) {
 }
 function body(mesh, cap, lod, light) {
   const { path, x, y, z, r, depth } = cap;
+  if(lod===2){
+    // Keep all shelf hosts and all four parent segments. A closed double
+    // fan replaces the pleats within the original 240-triangle budget.
+    const count=cap.shelf?4:6;
+    const edge=i=>circle(radius(cap,i*tau/count),y-depth,i*tau/count,x,z);
+    const start=mesh.used;
+    for(let i=0;i<count;i++){
+      mesh.tri([x,y,z],edge(i),edge(i+1),tint(0,13));
+      mesh.tri(path.at(-1),edge(i+1),edge(i),light);
+    }
+    skin(mesh,start,cap);
+    for(let i=cap.shelf?4:1;i<=4;i++){
+      const p=path[cap.shelf?0:i-1],q=path[i];
+      mesh.rod(p,q,p[3],tint(0x65432e,14),3,q[3]);
+    }
+    return;
+  }
   const n = sides(cap, lod),
     pitch = tau / n;
   const edge = y - depth;
@@ -388,7 +405,6 @@ export function fungi(site, lod, stand, caps = colonies(site, stand)) {
   const mesh = new Joinery([2400, 720, 170][lod]);
   const light = palette(site.r8);
   for (const cap of caps) {
-    if (lod === 2 && cap.shelf) continue;
     body(mesh, cap, lod, light);
     if (lod === 2 || cap.shelf) continue;
     filaments(mesh, cap, site.r8, lod, light);

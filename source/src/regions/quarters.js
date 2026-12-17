@@ -3,7 +3,10 @@ import { Joinery, oak, ink, iron, brass, bronze, paper, hemp, cedar, jade, tint,
 import { hash, wardAt, discovery, ports, planTown, siteFor, metric } from './civilization.js';
 import { lots } from './plots.js';
 import { citizen } from './village-motion.js';
-import { giantAnchor } from './growth.js';
+import {span} from './routes.js';
+import {neighbors} from './atlas.js';
+import {joined} from './civilization.js';
+import { giantAnchor, skyline } from './growth.js';
 
 const colors=[0x247976,0x984333,0x387783,0x485778,0x6a874c,0xb76130,0x38686b,0x913e45,
   0x2f5967,0xb05241,0x397475,0x577b89,0x68528b,0x456151].map(c=>tint(c));
@@ -388,19 +391,36 @@ export function skylineTowns(cfg) {
       if(prior?.grid===grid){map.set(id,prior);continue;}
       const m=new Joinery();
       // A silhouette for each occupied ward. Suppress near proxies per pixel.
+      const support=tint(0x554431,21),rope=tint(0x92744e,21);
       for(const w of planTown(cfg,town).list){
         const a=siteFor(cfg,w);
+        if(a.empty)continue;
         const range=metric(a,p);
-        // Single combined silhouettes cover groups of distant streets in
-        // large cities. Near proxies stay resident and clip in the shader.
-        if(town.blocks>260 && range>1700){
-          if(w.index%4)continue;
-          const x=a.x-origin[0],y=a.y-origin[1],z=a.z-origin[2];
-          m.box(x,y,z,70,32,66,tint(0x4b5149,21));
-          m.box(x,y+5,z,72,3,68,tint(0xffbf69,22));
-          continue;
-        }
         const x=a.x-origin[0],y=a.y-origin[1],z=a.z-origin[2];
+        const pos=q=>[x+q[0],y+q[1],z+q[2]];
+        const axis=skyline(a).path;
+        for(let n=1;n<axis.length;n++)
+          m.rod(pos(axis[n-1]),pos(axis[n]),axis[n-1][3],support,3,axis[n][3]);
+        // Footings meet the tree, actual quay ends and the rear tower.
+        const socket=pos(giantAnchor(a,-16));
+        m.box(x,y-1.4,z-9,34,3,54,support);
+        m.rod(socket,[x,y,z],2,support,3);
+        for(const dx of [-14,14])m.rod(socket,[x+dx,y-2,z-29],1.45,support,3);
+        const adjacent=neighbors(cfg,a);
+        for(const b of adjacent.slice(0,4)){
+          if(!joined(a,b))continue;
+          const q=span(a,b).point;
+          m.rod(socket,pos(q(0)),1.4,support,3);
+          m.rod([x,y-.8,z],pos(q(0)),1.9,support,3);
+          if(b!==adjacent[0]&&b!==adjacent[1])continue;
+          for(let n=0;n<4;n++){
+            m.rod(pos(q(n/4)),pos(q((n+1)/4)),1.8,support,4);
+            for(const side of [-2,2])m.rod(pos(q(n/4,side,2)),pos(q((n+1)/4,side,2)),.31,rope,3);
+          }
+        }
+        const below=adjacent[4];
+        if(below&&joined(a,below))for(const d of [-1.45,1.45])
+          m.rod([x+7+d,y+1,z+14],[below.x-origin[0]+7+d,below.y-origin[1]+1,below.z-origin[2]+14],.65,rope,3);
         const h=10+a.seed%16;
         if(w.index%5===0&&town.rank>=3)tower(m,x-10,y,z+10,true);
         m.box(x,y+3,z,29,8,26,tint(0x315253,21));

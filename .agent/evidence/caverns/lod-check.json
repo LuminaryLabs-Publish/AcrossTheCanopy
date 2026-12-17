@@ -1,0 +1,24 @@
+{
+  "date": "2026-12-16",
+  "base": "981e593",
+  "state": "sandbox technical checks",
+  "evidence": ".agent/evidence/caverns/lod-check.json",
+  "tests": 238,
+  "build": "Vite production Pages base",
+  "runtime": [
+    "market 0 ['0:0:0', {'captures': 2, 'resident': 2}, 2, 0]",
+    "market 1 ['0:0:0', {'captures': 3, 'resident': 3}, 3, 0]",
+    "market 2 ['0:0:0', {'captures': 4, 'resident': 4}, 3, 0]",
+    "market 3 ['0:0:0', {'captures': 5, 'resident': 5}, 4, 0]",
+    "market 4 ['0:0:0', {'captures': 6, 'resident': 6}, 5, 0]",
+    "market 5 ['0:0:0', {'captures': 7, 'resident': 7}, 6, 0]",
+    "tour 0 ['0:0:-14', {'captures': 0, 'resident': 0}, 0, 0]",
+    "tour 1 ['0:0:-14', {'captures': 0, 'resident': 0}, 0, 0]",
+    "tour 2 ['0:-36:18', {'captures': 0, 'resident': 0}, 0, 0]",
+    "tour 3 ['0:-36:18', {'captures': 0, 'resident': 0}, 0, 0]",
+    "tour 4 ['0:0:-18', {'captures': 0, 'resident': 0}, 0, 0]",
+    "tour 5 ['0:0:-18', {'captures': 0, 'resident': 0}, 0, 0]"
+  ],
+  "hardware": "Chromium SwiftShader, controlled clock",
+  "visualReview": "pending user"
+}

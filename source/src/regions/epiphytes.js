@@ -1,3 +1,4 @@
+import {groundCover} from './environment.js';
 // Secondary growth samples the finished surface in world coordinates. It never
 // advances the parent seed stream or enters the navigation/collision mesh.
 import { Joinery, sin, cos, tau } from './village-mesh.js';
@@ -143,7 +144,7 @@ function overlookGrowth(m, rand) {
   }
 }
 
-export function canopyGarden(data, seed, row, lod) {
+export function canopyGarden(data, seed, row, lod, volume=false, well=null) {
   const m = new Joinery(2048);
   if (lod >= 2) return m.finish();
   const { rand: hash } = forestField(seed);
@@ -182,7 +183,7 @@ export function canopyGarden(data, seed, row, lod) {
         if (Math.abs(x) < 3.17 || y < ledge.y - 10) continue;
         const angle = rand() * tau;
         if (up > 0.12) {
-          const size = 0.48 + rand() * 0.92;
+          const size = (0.48 + rand() * 0.92)*(volume?.64+.72*groundCover(seed,x,y,z):1);
           sprig(m, moss, x, y, z, size * 0.38, size * 1.48, angle, 0.24, 0.81);
           if (rand() < 0.55) sprig(m, fern, x, y, z, size, 1.48 * size, angle + 0.94, 0.22, 0.88);
           if (rand() < 0.27) sprig(m, willow, x, y, z, size * 1.59, 1.7 * size, angle, 0.24, 0.88);
@@ -196,9 +197,10 @@ export function canopyGarden(data, seed, row, lod) {
         continue;
       }
       const height = y - flightLevel(z) - 16;
-      const wet = 0.5 + 0.26 * sin(x * 0.034 + sin(z * 0.073)) + 0.24 * cos(y * 0.051 + z * 0.016);
-      const h = (lod ? 24 : 12) * (1 + rand() * 1.18) * (0.7 + wet * 0.7);
+      const wet = volume?groundCover(seed,x,y,z):0.5 + 0.26 * sin(x * 0.034 + sin(z * 0.073)) + 0.24 * cos(y * 0.051 + z * 0.016);
+      const h = (well ? (material===30 ? 3.8 : 7) : lod ? 24 : 12) * (1 + rand() * 1.18) * (0.7 + wet * 0.7);
       if (Math.hypot(x, height) < h * 2.7 + 51) continue;
+      if (well && Math.hypot(x-well.x,z-well.z)<well.radius+2*h+3) continue;
       const tone = 0.67 + 0.4 * rand() + 0.16 * wet;
       if (stem || up < 0.17) {
         if (wet < 0.38 || up < -0.75 || rand() > 0.4) continue;

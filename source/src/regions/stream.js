@@ -1,3 +1,4 @@
+import {detailAt} from './structure.js';
 // A region site owns its features at every level of detail. Octree nodes
 // partition the search only. They never create a second drawable owner.
 import { prepareBoxFrustum } from 'nexusengine/domains/render/visibility';
@@ -153,9 +154,10 @@ function select(p, view, flight, previous) {
     const facing = depth / Math.max(1, Math.hypot(cx, cy, cz));
     const projected = range / view.zoom;
     // Hysteresis on both projected size and admission at a full budget.
-    const hero = current || range < (prior === 0 ? 78 : 64);
-    const middle = projected < (prior <= 1 ? 192 : 168);
-    const score = range * (1 - 0.32 * facing) + (visible ? 0 : 100) - (path ? 85 : 0) - (below ? 28 : 0);
+    const tier=detailAt(projected);
+    const hero = current || tier<2 || range < (prior === 0 ? 78 : 64);
+    const middle = tier<=3 || (prior<=1 && projected<192);
+    const score = Math.min(tier,5)*2 + range * (1 - 0.32 * facing) + (visible ? 0 : 100) - (path ? 85 : 0) - (below ? 28 : 0);
     candidates.push({ id, i, j, k, prior, current, hero, middle, score, range, path, below });
   }
 

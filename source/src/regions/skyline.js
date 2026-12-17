@@ -1,5 +1,6 @@
+import {structure} from './structure.js';
 import { siteAt, STEP, HEIGHT, TOP } from './atlas.js';
-import { skyline, skylinePair } from './growth.js';
+import { skyline } from './growth.js';
 import { ramp } from './depth.js';
 
 const size = 96,
@@ -81,39 +82,37 @@ export function sunlight(config) {
 
 // Far geometry is drawn in sparse 4x4x4 blocks. Every proxy inherits its
 // primary stem from the same site as the playable stand. Parallax is real.
-function proxy(out, a, origin) {
-  if(a.empty)return;
-  const path = skyline(a).path;
-  const coords = ([x, y, z]) => [a.x + x - origin[0], a.y + y - origin[1], a.z + z - origin[2]];
-  const add = (point, value) => out.push(...point, 0, 1, 0, value, a.r8.fungi, 20, a.r8.dark);
-  const tri = (a, b, c, v) => {
-    add(a, v);
-    add(b, v);
-    add(c, v);
+// Three vertices per trunk station, shared by both incident segments.
+// One index stream per block. The same array also survives rebasing.
+export function proxy(out,indices,a,origin){
+  const vertex=(p,angle,r,h,value)=>{
+    const index=out.length/10;
+    out.push(p[0]+Math.cos(angle)*r+a.x-origin[0],p[1]+h+a.y-origin[1],
+      p[2]+Math.sin(angle)*r+a.z-origin[2],0,1,0,value,a.r8.fungi,20,a.r8.dark);
+    return index;
   };
-  const shift = (p, d, r) => p.map((v, i) => (i === d ? v + r : v));
-  function ribbons(axis, step) {
-    for (let n = 0; n + step < axis.length; n += step) {
-      const b = coords(axis[n]), c = coords(axis[n + step]);
-      const r = axis[n][3], s = axis[n + step][3];
-      for (const d of [0, 2]) {
-        tri(shift(b, d, -r), shift(c, d, -s), shift(c, d, s), 0.04);
-        tri(shift(c, d, s), shift(b, d, r), shift(b, d, -r), 0.04);
+  for(const {path,buds,branches} of structure(a)){
+    for(const axis of [path,...branches.map(b=>b.path)]){
+      const first=out.length/10;
+      for(const p of axis){
+        const row=out.length/10;
+        for(let k=0;k<3;k++)vertex(p,k*2*Math.PI/3,p[3],0,.04);
+        if(row===first)continue;
+        for(let k=0;k<3;k++){
+          const u=row+k,v=row+(k+1)%3;
+          indices.push(u-3,u,v-3,u,v,v-3);
+        }
       }
     }
-  }
-  ribbons(path, 6);
-  for (const axis of skylinePair(a)) ribbons(axis, 1);
-  for (const n of [13, 17]) {
-    const center = coords(path[n]),
-      r = (a.config?.wilds && a.j===0 ? 2.45 : 1) * (13 + a.density * 15) * (n === 17 ? 0.74 : 1);
-    const peak = shift(center, 1, 6 + a.r8.fungi * 5);
-    const ring = Array.from({ length: 6 }, (_, k) => [
-      center[0] + r * Math.cos(k * 1.0472),
-      center[1] + Math.sin(k * 2 + a.seed) * 3,
-      center[2] + r * Math.sin(k * 1.0472),
-    ]);
-    for (let k = 0; k < 6; k++) tri(peak, ring[k], ring[(k + 1) % 6], 0.42 + 0.05 * k);
+    for(const {point:p,parent} of buds){
+      const r=(a.config?.wilds&&a.j===0&&!a.well?2.45:1)*(8+7*a.density)*(parent.includes('/limb')?.76:1);
+      const top=vertex(p,0,0,r*.53,.56),base=vertex(p,0,0,-r*.36,.56);
+      for(let k=0;k<5;k++)vertex(p,k*2*Math.PI/5,r,0,.49);
+      for(let k=0;k<5;k++){
+        const u=base+1+k,v=base+1+(k+1)%5;
+        indices.push(top,u,v,base,v,u);
+      }
+    }
   }
 }
 export function distantForest(cfg) {
@@ -132,7 +131,7 @@ export function distantForest(cfg) {
             const data = mesh.data.slice();
             for (let n = 0; n < data.length; n += 10)
               for (let a = 0; a < 3; a++) data[n + a] += base[a] - origin[a];
-            blocks.set(key, { data });
+            blocks.set(key, { data,indices:mesh.indices });
           }
         base = origin;
       }
@@ -143,7 +142,7 @@ export function distantForest(cfg) {
         for (let j = q[1] - r; j <= Math.min(0, q[1] + r); j++)
           for (let k = q[2] - r; k <= q[2] + r; k++) {
             const d = Math.hypot((i - q[0]) * 448, (j - q[1]) * 288, (k - q[2]) * 448);
-            if (d > (low ? 940 : 1350)) continue;
+            if (d > (low ? 940 : 1050)) continue;
             const key = (low ? 'l/' : 'h/') + [i, j, k].join('/');
             wanted.add(key);
             if (!blocks.has(key)) todo.push({ key, i, j, k, d });
@@ -151,17 +150,25 @@ export function distantForest(cfg) {
       for (const key of blocks.keys()) if (!wanted.has(key)) blocks.delete(key);
       todo.sort((a, b) => b.d - a.d);
     }
-    const until = performance.now() + 1.6;
-    for (let b = 0; b < 6 && todo.length && performance.now() < until; b++) {
-      const { key, i, j, k } = todo.pop(),
-        out = [];
-      for (let y = 4 * j; y <= Math.min(0, j * 4 + 3); y++)
-        for (let x = 4 * i; x < 4 * i + 4; x++) {
-          const z = 4 * k + ((Math.imul(x, 17) ^ Math.imul(y, 37) ^ cfg.seed ^ k) & 3);
-          if (low && (x ^ y ^ k) & 1) continue;
-          proxy(out, siteAt(cfg, x, y, z), origin);
-        }
-      if (out.length) blocks.set(key, { data: new Float32Array(out) });
+    const until = performance.now()+1.6;
+    // Continue a signed block across frames. Publish only complete batches.
+    // Tests and offline callers can drain whole blocks without a camera.
+    let work=cfg.wilds?16:384;
+    while(todo.length && work>0){
+      const task=todo.at(-1),{key,i,j,k}=task;
+      const out=task.out??=[],indices=task.indices??=[];
+      let n=task.cursor??0;
+      const end=j===0?16:64;
+      do{
+        proxy(out,indices,siteAt(cfg,4*i+((n>>2)&3),4*j+(n>>4),4*k+(n&3)),origin);
+        n++;work--;
+      }while(n<end && work>0 && (!cfg.wilds||performance.now()<until));
+      task.cursor=n;
+      if(n===end){
+        if(out.length)blocks.set(key,{data:new Float32Array(out),indices:new Uint32Array(indices)});
+        todo.pop();
+      }
+      if(performance.now()>=until)break;
     }
     const show = new Map();
     for (const [id, mesh] of blocks) {

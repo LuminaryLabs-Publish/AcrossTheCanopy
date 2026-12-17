@@ -1,3 +1,4 @@
+import {environmentAt,habitats} from './environment.js';
 // The ecological palette is separate from the 16 serialized ancestry weights.
 // A descendant inherits a growth habit and its six editable depth bands.
 import { noise3, hash32 as hash } from './spatial-noise.js';
@@ -41,19 +42,23 @@ const mid=[1,2,3,5,6,7,8,9,10,11,12,13,20,23,24,25,26,27,28,29,30,31];
 const deep=[3,4,5,6,8,9,11,26,27,28,29,30,31,32,33,34,35];
 // Warp before interpolation. A point on either side of an ownership seam
 // samples the same eight ecological sources with continuous derivatives.
-export function ecology(seed,x,y,z,profiles){
+export function ecology(seed,x,y,z,profiles,volume=true){
   const list=palette(profiles);
+  const environment=volume?environmentAt(seed,x,y,z,localShaft(seed,x,z)):null;
+  const weights=volume?habitats(seed,environment,list):Array(list.length).fill(0);
+  if(!volume){
   const a=x/680,b=(y-96)/390,c=z/680;
   const warp=(n)=>.54*noise3(seed+n,a*.89,b*.7,c*.89)+.11*noise3(seed+n+57,a*3,b*2,c*3);
   const X=a+warp(1),Y=b+warp(2),Z=c+warp(3);
   const i=Math.floor(X),j=Math.floor(Y),k=Math.floor(Z);
   const u=ramp(0,1,X-i),v=ramp(0,1,Y-j),w=ramp(0,1,Z-k);
-  const weights=Array(list.length).fill(0);
+
   for(let n=0;n<8;n++){
     const layer=j+((n>>1)&1);
     const pool=layer>=0?top:layer>=-2?mid:deep;
     const t=hash(seed,i+(n&1),layer,k+(n>>2));
     weights[pool[t%pool.length]]+=(n&1?u:1-u)*(n&2?v:1-v)*(n&4?w:1-w);
+  }
   }
   const winner=weights.indexOf(Math.max(...weights));
   const climate=Array(6).fill(0),ancestry=Array(profiles.length).fill(0),color=[0,0,0];
@@ -64,11 +69,20 @@ export function ecology(seed,x,y,z,profiles){
     for(let s=0;s<6;s++)climate[s]+=q*row[s+2];
     for(let s=0;s<3;s++)color[s]+=q*((row[8]>>(16-s*8))&255)/255;
   }
-  return {name:list[winner][0],index:winner,weights,climate,ancestry,color};
+  if(environment){
+    const e=environment;
+    const conditions=[e.airflow,e.moisture,e.sunlight,e.age,e.density,ramp(-.42,.19,e.chamber)];
+    for(let j=0;j<6;j++)climate[j]=.56*climate[j]+.44*conditions[j];
+    color[0]*=.82+.32*e.temperature;
+    color[1]*=.76+.42*e.nutrients;
+    color[2]*=.85+.36*e.water;
+  }
+  return {environment,name:list[winner][0],index:winner,weights,climate,ancestry,color};
 }
 
 export function blendStand(site,profiles,seed){
-  const e=ecology(seed,site.x,site.y,site.z,profiles);
+  const e=ecology(seed,site.x,site.y,site.z,profiles,!!site.config.volumetric);
+  if(e.environment)site.environment=Object.freeze(e.environment);
   const t=.87*ramp(550,1350,Math.hypot(site.x,site.z,site.y-96));
   if(!t)return;
   site.distribution=Object.freeze(site.distribution.map((a,i)=>a+(e.ancestry[i]-a)*t));

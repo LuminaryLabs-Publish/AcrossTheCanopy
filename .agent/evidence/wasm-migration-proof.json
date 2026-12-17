@@ -1,9 +1,9 @@
 {
   "schema": "atc.wasm-migration-proof/1",
-  "observedAt": "2026-12-13T08:59:16.775Z",
+  "observedAt": "2026-12-17T03:44:12.686Z",
   "node": "v24.24.0",
   "simulatedSeconds": 300,
-  "wallSeconds": 39.100869225,
+  "wallSeconds": 53.765127411,
   "story": {
     "schema": "atc.greybox.v1",
     "revision": 86,
@@ -191,8 +191,10 @@
   "finalProvider": {
     "forest": {
       "totalTrees": 2300,
-      "visibleTrees": 2104,
-      "visibleCells": 32,
+      "visibleTrees": 1107,
+      "visibleCells": 19,
+      "forestVertices": 6012,
+      "drawCount": 67,
       "totalCells": 38
     },
     "version": "0.1.0",
@@ -200,6 +202,10 @@
     "initialized": true,
     "packetRevision": 300,
     "completed": {
+      "sceneMs": 0.2688350000025821,
+      "graphicsMs": 34.17554999999993,
+      "compositeMs": 9.054293999994115,
+      "presentedAt": 44756.826849,
       "frame": 300,
       "packetRevision": 300,
       "presented": true,
@@ -208,20 +214,22 @@
       "renderWidth": 320,
       "renderHeight": 180,
       "quality": "native",
-      "renderDurationMs": 39.49423999999999,
-      "presentationIntervalMs": 45.92492200000197,
-      "measuredFps": 19
+      "renderDurationMs": 43.229843999994046,
+      "presentationIntervalMs": 51.8064979999981,
+      "measuredFps": 17
     },
     "lastError": null,
     "resourceCount": 160,
-    "lastRenderDurationMs": 39.49423999999999,
-    "measuredFps": 19
+    "lastRenderDurationMs": 43.229843999994046,
+    "measuredFps": 17
   },
   "disposed": {
     "forest": {
       "totalTrees": 2300,
-      "visibleTrees": 2104,
-      "visibleCells": 32,
+      "visibleTrees": 1107,
+      "visibleCells": 19,
+      "forestVertices": 6012,
+      "drawCount": 67,
       "totalCells": 38
     },
     "version": "0.1.0",
@@ -231,8 +239,8 @@
     "completed": null,
     "lastError": null,
     "resourceCount": 0,
-    "lastRenderDurationMs": 39.49423999999999,
-    "measuredFps": 19
+    "lastRenderDurationMs": 43.229843999994046,
+    "measuredFps": 17
   },
   "budgetRecovery": {
     "rejected": true,
@@ -248,19 +256,19 @@
     "height": 360,
     "worldWidth": 320,
     "worldHeight": 180,
-    "sha256": "93f193ecdb07a9dfad896f188256e3e97eb798501349120529b3dfd578fc152b",
+    "sha256": "72920d4829c2389edec79ca7e1d2cd8d7fdb801339e4b85c54c0ea9fa6b254ad",
     "independentlyOwned": true
   },
   "measurements": {
     "warmupFrames": 20,
     "sampleCount": 280,
     "renderMs": {
-      "p50": 36.424395999998524,
-      "p95": 53.03486899999916,
-      "max": 232.42667900000015
+      "p50": 43.956146999997145,
+      "p95": 69.87088600000061,
+      "max": 128.00928600000043
     },
-    "sampledPeakRssBytes": 497487872,
-    "processHighWaterRssBytes": 512643072
+    "sampledPeakRssBytes": 481824768,
+    "processHighWaterRssBytes": 481824768
   },
   "boundary": "Real NexusGL WASM and game/session/capture path; scripted semantic actions, not browser input. FPS HUD and frame hash depend on measured timing. RSS includes the whole Node process, not just the renderer."
 }

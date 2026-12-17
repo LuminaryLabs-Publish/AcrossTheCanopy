@@ -9,7 +9,7 @@ import { task } from '../src/regions/dispatch.js';
 import { journey, unpack } from '../src/regions/journey.js';
 const seed=41731;
 const old=makeConfig(seed,{version:2,cities:true});
-const cfg=makeConfig(seed,{...old,wilds:true});
+const cfg=makeConfig(seed,{...old,wilds:true,volumetric:process.env.CANOPY_VOLUME==="1"});
 test('All 36 biomes occur and blend continuously in three dimensions',()=>{
   const seen=new Set();
   for(let i=-10;i<=10;i++)for(let k=-10;k<=10;k++)for(let j=-6;j<=0;j++){
@@ -108,9 +108,15 @@ import { ridgeAt, skylinePatch } from '../src/regions/long-view.js';
 test('Retained horizon landmarks have identical geometry at all three pitches',()=>{
   for(const i of [-1,0,1])for(const k of [-1,0,1]){
     const meshes=[240,960,3840].map(p=>skylinePatch(seed,p,i*3840/p,k*3840/p,[0,0,0]));
-    // The first rank-2 anchor has 24 stem faces and five limbs each
-    // comprising six support faces, sixteen mantle faces and one crown.
-    const floats=(24+5*(6+16+32))*30;
+    const anchor=ridgeAt(seed,i*15360,k*15360);
+    if(!anchor){
+      assert.ok(siteAt(makeConfig(seed,{...cfg,volumetric:true}),Math.round(i*15360/112),0,Math.round(k*15360/112)).empty);
+      continue;
+    }
+    // Compare the complete landmark, including every surviving leader.
+    const axes=[anchor.tree.path,...anchor.tree.branches.map(b=>b.path)];
+    const floats=(axes.reduce((n,path)=>n+(path.length-1)*6,0)+anchor.tree.buds.length*10)*30;
+    assert.ok(meshes.every(m=>m.length>=floats));
     for(const m of meshes.slice(1))assert.deepEqual(m.subarray(0,floats),meshes[0].subarray(0,floats));
   }
 });
@@ -119,8 +125,9 @@ test('Signed ridges remain stable across render origin changes',()=>{
   const a=skylinePatch(seed,240,-2,3,[0,0,0]),b=skylinePatch(seed,240,-2,3,offset);
   assert.equal(a.length,b.length);
   for(let i=0;i<a.length;i++)assert.ok(Math.abs(a[i]-b[i]-(offset[i%10]??0))<.001);
-  const heights=Array.from({length:101},(_,i)=>ridgeAt(seed,(i-50)*240,0).height);
-  assert.ok(Math.max(...heights)-Math.min(...heights)>330);
+  const samples=Array.from({length:101},(_,i)=>ridgeAt(seed,(i-50)*240,0)).filter(Boolean);
+  assert.ok(samples.length>40);
+  for(const h of samples)assert.equal(h.height,h.site.y+h.tree.path.at(-1)[1]);
 });
 
 test('Canopy adventure saves separately from the old city and flight preview',()=>{

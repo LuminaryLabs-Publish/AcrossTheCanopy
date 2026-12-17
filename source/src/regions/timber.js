@@ -1,3 +1,5 @@
+import {groundCover} from './environment.js';
+import {crownLimits} from './silhouette.js';
 import { joinedWood, simpleWood, unit, between, offset, distance } from './timber-wood.js';
 
 const tau = 2 * Math.PI;
@@ -160,7 +162,9 @@ function crown(out, tree, branch, site, lod, rand, detail) {
   const spread = growth ? (0.65 + 0.76 * (growth.crownSpread ?? 0.5)) * (0.52 + 0.58 * sun) : 1;
   const width = size * (0.84 + rand() * 0.36) * (0.87 + 0.32 * (tree.habitat?.density ?? site.density));
   const broad=site.config?.wilds && site.j===0 && !site.well && !small;
-  const r = Math.min(room(p) * (broad ? .93 : growth ? 0.44 : 0.65), width * spread * (broad ? 2.45 : 1));
+  const spacing=out.limits?.get(p)??Infinity;
+  const target=width*spread*(broad?2.45:1);
+  const r=Math.min(room(p)*(broad?.93:growth?.44:.65),broad&&Number.isFinite(spacing)?Math.min(target*1.65,spacing):target);
   const h =
     r *
     (broad ? .48 : 1) * (flag ? 0.31 : species === 'spire' ? 0.76 : skirt ? 0.62 : 0.44) *
@@ -169,7 +173,8 @@ function crown(out, tree, branch, site, lod, rand, detail) {
   const fine = !lod && (!small || detail);
   rosette(out, p, r, h, phase, fine ? 10 : lod === 2 ? 4 : 5, fine ? fanRings : lowRings, false, drift);
   if (!fine) return;
-  const scale = growth ? 0.66 + 0.93 * (growth.leafSize ?? 0.5) : 1;
+  const patch=site.environment?groundCover(growth.seed,site.x+p[0],site.y+p[1],site.z+p[2]):.5;
+  const scale = growth ? (0.66 + 0.93 * (growth.leafSize ?? 0.5))*(.8+.4*patch) : 1;
   const curl = growth ? 0.42 + 1.07 * (growth.leafCurl ?? 0.5) : 1;
   // Offset lobes break up the silhouette. The petioles start inside an
   // existing leaf mass and carry increasingly narrow, sunlit outer leaves.
@@ -230,7 +235,8 @@ function brackets(out, tree, site, lod, rand, budget) {
     const a =
       tree.path[Math.floor((fallen ? 0.19 + rand() * 0.59 : 0.43 + rand() * 0.32) * (tree.path.length - 1))];
     const phase = Math.atan2(-a[2], -a[0]) + i * 2.4 - 0.34;
-    const size = (site.profile === 5 ? 5.3 : 1.3 + 2 * colony) * (1 - (0.62 * i) / groups);
+    const patch=site.environment?groundCover(site.r8.seed,site.x+a[0],site.y+a[1],site.z+a[2]):.5;
+    const size = (.7+.6*patch)*(site.profile === 5 ? 5.3 : 1.3 + 2 * colony) * (1 - (0.62 * i) / groups);
     for (let j = 0; j < 3; j++) {
       if ((lod && j) || out.cursor / 30 + 100 > budget) break;
       const angle = phase + Math.sin(5 * j) * 0.62,
@@ -290,7 +296,9 @@ export function timber(site, stand, lod = 0) {
   }
   const old = trees.filter((t) => t.role === 'ancient').length;
   const out = new Mesh(lod ? (lod === 2 ? 200 : 3000) : 12000 + old * 6300);
-  if (lod === 2) {
+  const preserve=site.config?.wilds;
+  if(preserve && site.j===0)out.limits=crownLimits(trees);
+  if (lod === 2 && !preserve) {
     distant(out, trees, site);
     return out.buffer.slice(0, out.cursor);
   }
@@ -298,17 +306,19 @@ export function timber(site, stand, lod = 0) {
   else {
     for (const t of trees) {
       const small = t.role === 'sapling';
-      const path = sample(t.path, small ? (site.r8 ? 3 : 4) : t.joint === 'intertwined' ? 17 : 11);
-      simpleWood(path, small ? 3 : t.role === 'fallen' ? 4 : old >= 4 ? 6 : 7, out);
+      const path = preserve?t.path:sample(t.path, small ? (site.r8 ? 3 : 4) : t.joint === 'intertwined' ? 17 : 11);
+      simpleWood(path, preserve ? (small ? 4 : lod===2 ? 9 : 11) : small ? 3 : t.role === 'fallen' ? 4 : old >= 4 ? 6 : 7, out);
       for (const b of t.branches) {
-        if (b.role === 'twig' || (small && old >= 3)) continue;
+        if (!preserve && (b.role === 'twig' || (small && old >= 3))) continue;
         const coarse = old >= 4 || b.role === 'root';
         const samples = b.role === 'runner' ? 13 : small ? 2 : site.r8 && old >= 4 && b.role === 'root' ? 3 : old >= 3 ? 4 : 5;
-        simpleWood(sample(b.path, samples), small || coarse ? 3 : 4, out);
+        simpleWood(preserve?b.path:sample(b.path, samples), preserve ? (small || coarse ? 4 : lod===2 ? 5 : 6) : small || coarse ? 3 : 4, out);
       }
     }
   }
-  const budget = lod ? 3000 : out.cursor / 30 + 11800;
+  // Retain lateral lobes, bud positions and the high-detail leaf outline.
+  const foliage=preserve?0:lod;
+  const budget = foliage ? 3000 : out.cursor / 30 + 11800;
   // Preserve a low-cost cloud at every terminal even in a mature stand.
   const tipCount = trees.reduce((total, t) => total + t.branches.length + 1, 0);
   let fineBudget = budget - out.cursor / 30 - 10 * tipCount - 1200;
@@ -318,21 +328,21 @@ export function timber(site, stand, lod = 0) {
     if (t.role === 'fallen') continue;
     const rand = dice(t.seed);
     const detailed = old < 2 && t.role === 'ancient';
-    crown(out, t, t, site, lod, rand, detailed);
+    crown(out, t, t, site, foliage, rand, detailed);
     fineBudget -= detailed ? 170 : 108;
     for (const b of t.branches) {
       if (
         b.joint === 'graft' ||
         b.role === 'root' ||
-        (lod && (b.role === 'twig' || (t.role === 'sapling' && old >= 3)))
+        (foliage && (b.role === 'twig' || (t.role === 'sapling' && old >= 3)))
       )
         continue;
       const coarse = t.role === 'sapling' || (old >= 4 && b.role === 'twig') || fineBudget < 180;
-      crown(out, t, b, site, lod || (coarse ? 1 : 0), rand, detailed);
+      crown(out, t, b, site, foliage || (coarse ? 1 : 0), rand, detailed);
       if (!coarse) fineBudget -= detailed ? 170 : 108;
     }
   }
-  for (const t of trees) if (t.role !== 'sapling') brackets(out, t, site, lod, dice(t.seed + 484), budget);
+  for (const t of trees) if (t.role !== 'sapling') brackets(out, t, site, foliage, dice(t.seed + 484), budget);
   // Distribute remaining detail across hosts before adding secondary growth.
   const boughs = trees
     .filter((t) => t.role === 'ancient')

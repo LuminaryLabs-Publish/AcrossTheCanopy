@@ -22,6 +22,11 @@ const forms = [
 export function growthPattern(site) {
   const [coil,bow,lean,fall] = forms[site.profile-1].map((v,k) =>
     .78*v + .22*site.distribution.reduce((n,w,i) => n+w*forms[i][k],0));
+  const e=site.environment;
+  if(e&&Math.hypot(site.x,site.z,site.y-96)>850){
+    return Object.freeze({coil:coil*(.87+.26*e.age),bow:bow*(.86+.28*e.airflow),
+      lean:lean*(.84+.32*e.airflow),fall:Math.min(1,fall*(.82+.42*e.disturbance+.27*(1-e.stability)))});
+  }
   return Object.freeze({coil,bow,lean,fall});
 }
 

@@ -1,3 +1,5 @@
+import {detailAt} from './structure.js';
+import { growStand } from './growth.js';
 import { longView } from './long-view.js';
 import { canopyGarden } from './epiphytes.js';
 import { archMesh } from './cavern-mesh.js';
@@ -129,7 +131,7 @@ export function openView(canvas, s) {
   const visible = new Map(),
     stream = createStream(s.config, siteAt);
   const renderer = createLivingForest(canvas, null, {
-    regional: true,
+    regional: true, groveCards:!!s.config.wilds,
     caverns:s.config.caverns||s.config.wilds,
     review:(s.config.caverns||s.config.wilds) && new URLSearchParams(location.search).get('quality')==='review',
     depths,
@@ -185,9 +187,10 @@ export function openView(canvas, s) {
       if (old?.lod === lod && old.day === book.day) continue;
       if (builds && performance.now() - begin > 5) break;
       const record = terrain.terrain(a, book.day);
+      const wood=timber(a,record.stand,lod);
       const data = assemble(
         [
-          timber(a, record.stand, lod),
+          wood,
           ...(inhabited(a)?[settlement(a,lod),crossings(s.config,a,lod)]:[]),
           ...(s.config.cities?[streetscape(a,lod)]:[]),
           ...(depths ? [fungi(a, lod, record.stand, record.caps)] : []),
@@ -196,7 +199,8 @@ export function openView(canvas, s) {
         a.y - origin[1],
         a.z - origin[2],
       );
-      visible.set(a.id, { data, lod, day: book.day });
+      visible.set(a.id, { data, lod, day: book.day,woodCount:wood.length/10,
+        source:s.config.wilds && lod===2 ? ()=>timber(a,record.stand,0) : null });
       bytes += data.byteLength;
       builds++;
     }
@@ -236,6 +240,7 @@ export function openView(canvas, s) {
     const elevation = camera.position[1];
     // Test in world coordinates before rebasing. Keep the block uploaded for
     // turns, but avoid drawing the forest behind the camera.
+    const groves=[];
     const drawIds = [...visible.keys()],woodIds=[],plantIds=[];
     const frustum = depths && viewOf(camera, p);
     camera.position = camera.position.map((v, i) => v - origin[i]);
@@ -264,12 +269,13 @@ export function openView(canvas, s) {
       }).flat();
       const chamber=(s.config.caverns||s.config.wilds)?Math.min(1,Math.max(0,(forestField(s.config.seed).sample(...positions).open+360)/360)):0;
       light = {
-        chamber, origin, foliage:habitat.foliage,
+        chamber, origin, pit:s.config.wilds && site.well ?
+          [site.well.x-origin[0],site.well.z-origin[2],site.well.radius,site.well.bottom-origin[1]]:null, foliage:habitat.foliage,
         tile,
         bulbs,
         deck: [dx, dy, dz, inhabited(site)?0.6 + site.r8.beaconPower:0],
         center: [tile.x - u, tile.z - v, 1 + (s.config.seed % 127) + (book.civic?.bag.lantern?128:0)],
-        atmosphere: [Math.max(0, 96 - elevation), ...ambient.slice(0, 3)],
+        atmosphere: [Math.max(0, 96 - elevation)*(1-.94*(habitat.environment?.shaft??0)), ...ambient.slice(0, 3)],
         weather: [...ambient.slice(3), s.elapsed],
       };
       const far = (s.config.caverns||s.config.wilds)&&site.spatial.open>80?new Map():horizon(p, origin, reduced || renderer.software);
@@ -284,7 +290,7 @@ export function openView(canvas, s) {
           horizonCount++;
         }
       }
-      const skyline=s.config.cities&&!site.empty?towns(site,p,origin):new Map();
+      const skyline=s.config.cities&&(!site.empty||site.naturalCavern)?towns(site,p,origin):new Map();
       drawIds.push(...skyline.keys());
       regions = new Map([...visible, ...far,...skyline]);
       if(groups.length && (!s.config.wilds || p.y < -690)){
@@ -296,11 +302,12 @@ export function openView(canvas, s) {
           const range=group.x===undefined?Math.abs(dz):Math.hypot(group.x-frustum.x,dz);
           if(group.x!==undefined&&range>2440)return;
           if(range>3380 || Math.abs(p.x)>4800 || Math.abs(p.y+2660)>3700)return;
-          const lod=range<745?0:range<1780?1:2;
+          const tier=detailAt(range/(frustum.zoom||1));
+          const lod=tier<=5?0:tier<=6?1:2;
           if(arches.get(id)?.lod!==lod){
             const source=archMesh(s.config,i,lod), offset=origin.map(x=>-x);
             const data=assemble([source],...offset);
-            const plants=canopyGarden(source,s.config.seed,i,lod);
+            const plants=canopyGarden(source,s.config.seed,i,lod,s.config.volumetric);
             const garden=plants.length ? {data:assemble([plants],...offset)} : null;
             arches.set(id,{data,lod,garden});
             bytes+=data.byteLength+plants.byteLength;
@@ -313,13 +320,50 @@ export function openView(canvas, s) {
         woodIds.push(...draws.sort((a,b)=>a[0]-b[0]).map(entry=>entry[1]));
         for(const id of woodIds)if(arches.get(id).garden)plantIds.push('plants/'+id);
       }
-      if(expansive)bytes+=expansive(p,origin,frustum,regions,woodIds,plantIds);
-      camera.far = s.config.wilds?24500:s.config.cities?10500:reduced ? 1000 : 1480;
+      if(expansive)bytes+=expansive(p,origin,frustum,regions,woodIds,plantIds,groves);
+      camera.far = s.config.wilds?25400:s.config.cities?10500:reduced ? 1000 : 1480;
     }
     const queued = performance.now();
+
+    if(expansive)for(const {site:a} of near){
+      const entry=visible.get(a.id);
+      if(!entry?.source||!entry.woodCount||Math.hypot(a.x-p.x,a.y-p.y,a.z-p.z)<140)continue;
+      const offset=[a.x-origin[0],a.y-origin[1],a.z-origin[2]];
+      // Spend the next capture on a stand the pilot is approaching.
+      const range=Math.hypot(a.x-p.x-2*p.vx,a.y-p.y-2*p.vy,a.z-p.z-2*p.vz);
+      groves.push({id:a.id,key:a.id+'/'+entry.day,offset,source:entry.source,range});
+    }
+    // Prewarm missing horizon addresses ahead of the flight reserve.
+    // Keep resident keys unique while the structural fallback streams.
+    if(expansive && (!site.empty||site.naturalCavern) && p.y<TOP+280){
+      const reserved=new Set(near.map(x=>x.site.id));
+      const speed=Math.hypot(p.vx,p.vz);
+      const dx=speed>8?p.vx/speed:frustum.fx,dz=speed>8?p.vz/speed:frustum.fz;
+      for(const reach of [360,490,640,780,965,1190,1410])for(const side of [0,115,-115]){
+        const i=Math.round((p.x+reach*dx-side*dz)/STEP);
+        const k=Math.round((p.z+reach*dz+side*dx)/STEP);
+        const j=Math.min(0,Math.round((p.y+Math.max(-180,Math.min(180,p.vy*3))-TOP)/HEIGHT));
+
+
+        const a=siteAt(s.config,i,j,k);
+        if(a.empty||reserved.has(a.id))continue;
+        reserved.add(a.id);
+        const offset=[a.x-origin[0],a.y-origin[1],a.z-origin[2]];
+        groves.push({id:a.id,key:'section/'+a.id+'/'+book.day,offset,range:reach*.35+Math.abs(side),
+          source:()=>{
+            const stand=growStand(a,book.day);
+            return assemble([timber(a,stand,0),fungi(a,1,stand),
+              ...(inhabited(a)?[settlement(a,1),crossings(s.config,a,1),streetscape(a,1)]:[])]);
+          }});
+      }
+    }
+    groves.sort((a,b)=>a.range-b.range);
+    // Never request more captures than the atlas can retain.
+    if(groves.length>64)groves.length=64;
+    for(const item of groves)item.zoom=frustum.zoom||1;
     renderer.executePass({
       packet: {
-        regions,
+        regions,groves,
         sunlight: light,
         visible: drawIds,
         boughs: woodIds,

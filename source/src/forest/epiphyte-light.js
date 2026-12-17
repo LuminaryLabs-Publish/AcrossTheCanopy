@@ -61,5 +61,6 @@ void main(){
   vec3 color=base*tone*ao*(vec3(.28,.38,.47)+vec3(.89,.88,.62)*scatter);
   color+=vec3(.063,.077,.024)*smoothstep(.76,1.,vUv.y);
   vec3 mist=mix(mistColor(atmosphere.x),vaultMist(ray,dist),chamber);
-  outColor=vec4(mix(color,mist,1.-exp(-dist*.00086)),1.);
+  vec3 lit=mix(color,mist,1.-exp(-dist*.00086));
+  outColor=vec4(mix(lit,vec3(.003,.008,.016),abyssWeight(ray,dist)),1.);
 }`;

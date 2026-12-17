@@ -140,7 +140,7 @@ export function archMesh(config, row, lod = 0) {
       continue;
     }
     if (kind === 'root') {
-      if (lod < 2) sweep(m, path, rand() * tau, lod ? 5 : 7);
+      sweep(m, path, rand() * tau, [7,5,3][lod]);
       if (!lod)
         for (let k = 6; k < 28; k += 3) {
           const [x, y, z, r] = path[k];
@@ -158,7 +158,7 @@ export function archMesh(config, row, lod = 0) {
       continue;
     }
     const sparse = lod === 2 && kind !== 'launch';
-    sweep(m, sparse ? path.filter((_, i) => i % 2 === 0) : path, rand() * tau, [12, 9, 7][lod]);
+    sweep(m, path, rand() * tau, [12, 9, 7][lod]);
     if (sparse) continue;
     for (let i = 1; i < path.length; i++) {
       const [x, y, z, r] = path[i];

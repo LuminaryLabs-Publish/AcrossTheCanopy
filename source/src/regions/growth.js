@@ -114,7 +114,7 @@ function shoot(tree, site, parent, origin, key, role, angle, length, rise, r) {
   return axis;
 }
 
-function crown(tree, site) {
+function crown(tree, site, leadersOnly=false) {
   const { path, seed, species, generation } = tree;
   const habit = habits[species];
   const phase = random(seed, 'phase') * tau;
@@ -124,6 +124,7 @@ function crown(tree, site) {
   const high = path.at(-1)[1],
     low = generation ? mix(path[0][1], high, 0.25) : -41;
   for (let i = 0; i < n; i++) {
+    if(leadersOnly && i!==n-1 && i!==n-3)continue;
     const t = (i + 0.38) / n;
     const key = 'limb' + i;
     const a = phase + ((site.orientation ?? 0) * Math.PI) / 180 + habit.turn * i + random(seed, key) * 0.49;
@@ -148,7 +149,7 @@ function crown(tree, site) {
       slope,
       origin[3] * (fork ? 0.397 : 0.32),
     );
-    if (generation || !branch || branch.path.length < 5 || random(seed, 'twig' + i) > 0.73) continue;
+    if (leadersOnly || generation || !branch || branch.path.length < 5 || random(seed, 'twig' + i) > 0.73) continue;
     const start = branch.path[3 + (i % 2)];
     shoot(
       tree,
@@ -252,9 +253,17 @@ export function ancientPaths(site) {
   return Array.from({ length: ancientCount(site) }, (_, i) => trunk(site, i).path);
 }
 
-export function skylinePair(site) {
+export function skylinePair(site,stride=2) {
   if(site.empty)return [];
-  return entwined(site) ? [trunk(site, 2, 2).path, trunk(site, 3, 2).path] : [];
+  return entwined(site) ? [trunk(site, 2,stride).path, trunk(site, 3,stride).path] : [];
+}
+
+// Evaluate the same deterministic leader recipes without constructing
+// saplings, occupants or transient growth at regional distances.
+export function landmark(site){
+  const tree={...trunk(site,0),id:site.id+'/giant0',generation:0,branches:[]};
+  crown(tree,tree.habitat?{...site,...tree.habitat}:site,true);
+  return tree;
 }
 
 export function skyline(site) {

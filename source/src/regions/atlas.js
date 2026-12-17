@@ -1,3 +1,4 @@
+import {wardAt} from './civilization.js';
 import { blendStand, ecology, localShaft } from './ecology.js';
 import { forestField } from './caverns.js';
 import { gyroid } from './gyroid.js';
@@ -87,6 +88,7 @@ export function makeConfig(seed = 41731, changes = {}) {
     // Civic planning must see exactly the old recipe, including depth edits.
     Object.defineProperty(out,'foundation',{value:Object.freeze({...out})});
     out.wilds=true;
+    if(changes.volumetric===true)out.volumetric=true;
   }
   return Object.freeze(out);
 }
@@ -208,6 +210,11 @@ export function siteAt(config, i, j, k) {
       site.well=w&&site.y>w.bottom-190?w:null;
       site.empty=spatial.open > -145 || !!(site.well &&
         Math.hypot(site.x-w.x,site.z-w.z)<w.radius+103);
+      if(cfg.volumetric&&!site.empty&&site.environment.chamber>.035&&
+          Math.hypot(site.x,site.y-TOP,site.z)>850&&!wardAt(siteAt(cfg.foundation,i,j,k))){
+        site.empty=true;
+        site.naturalCavern=true;
+      }
     }else site.well = site.empty ? null : wellColumn(j === 0 ? site : siteAt(cfg,i,0,k), j, STEP, HEIGHT);
   }
   if (cache.size >= 1024) cache.delete(cache.keys().next().value);
@@ -260,13 +267,30 @@ export function biomeAt(config, x, y, z) {
   }
   const best=distribution.indexOf(Math.max(...distribution));
   if(config.wilds){
-    const env=ecology(config.seed,x,y,z,profiles);
+    const env=ecology(config.seed,x,y,z,profiles,!!config.volumetric);
     const t=ramp(550,1350,Math.hypot(x,z,y-TOP));
     const well=localShaft(config.seed,x,z);
     const inside=well && y>well.bottom && Math.hypot(x-well.x,z-well.z)<well.radius;
     const open=forestField(config.seed).sample(x,y,z).open;
     const name=inside?'Skywells':open>0?'The Underbough':t>.5?env.name:profiles[best][0];
-    return {...climate,r8,distribution,profile:best+1,name:!inside&&name==='Skywells'?'Skywell Fringe':name,ecology:env.weights,foliage:[...env.color,t*.72]};
+    const environment=env.environment;
+    if(environment){
+      climate.light+=(environment.sunlight-climate.light)*t*.58;
+      r8.mist+=(environment.water-r8.mist)*t*.42;
+      r8.warmth+=(environment.temperature-r8.warmth)*t*.45;
+      r8.airglow+=(environment.fungi-r8.airglow)*t*.48;
+    }
+    return {environment,...climate,r8,distribution,profile:best+1,name:!inside&&name==='Skywells'?'Skywell Fringe':name,ecology:env.weights,foliage:[...env.color,t*.72]};
   }
   return {...climate,r8,distribution,profile:best+1,name:profiles[best][0]};
+}
+
+// Preview only. Find open air in the generated world without carving a route.
+export function cavernStart(config){
+  for(let i=54;i<74;i++)for(let k=9;k<35;k++){
+    const x=i*STEP,y=TOP-1500,z=k*STEP;
+    if([0,1,2,3].every(n=>nearestSite(config,x,y,z-n*STEP).naturalCavern))
+      return {x,y,z};
+  }
+  return null;
 }

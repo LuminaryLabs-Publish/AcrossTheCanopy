@@ -1,5 +1,6 @@
 import { frondMap } from '../forest/fronds.js';
 import { frondVertex, frondFragment } from '../forest/epiphyte-light.js';
+import {groveAtlas} from '../forest/grove-atlas.js';
 import {woodVertex,woodFragment} from '../forest/solar.js';
 import {sunPass} from './sun.js';
 import {clusterMesh,selectClusters} from './forest-clusters.js';
@@ -69,6 +70,7 @@ export function createLivingForest(canvas, graphics, expedition = null) {
   const world = document.createElement('canvas');
   const gl = world.getContext('webgl2', { alpha: false, antialias: false, preserveDrawingBuffer: true });
   if (!gl) return null;
+  const captures=expedition?.groveCards?groveAtlas(gl,program):null;
   const wood=expedition?.caverns?program(gl,woodVertex,woodFragment):null;
   const leaves=wood?program(gl,frondVertex,frondFragment):null;
   const botanicalMap=wood?frondMap(gl):null;
@@ -116,12 +118,20 @@ export function createLivingForest(canvas, graphics, expedition = null) {
       gl.deleteVertexArray(record.vao);
       gl.deleteBuffer(record.vb);
       gl.deleteBuffer(record.ib);
+      if(record.indexed)gl.deleteBuffer(record.indexBuffer);
       meshes.delete(key);
       residents.delete(key);
     }
     for (const [key, region] of regions) {
       if (residents.has(key)) continue;
-      upload(key, region.data);
+      const record=upload(key, region.data);
+      if(region.indices){
+        record.indexed=true;
+        record.indexBuffer=gl.createBuffer();
+        gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,record.indexBuffer);
+        gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,region.indices,gl.STATIC_DRAW);
+        record.count=region.indices.length;
+      }
       residents.set(key, region);
     }
   }
@@ -229,6 +239,7 @@ export function createLivingForest(canvas, graphics, expedition = null) {
     gl.uniform3fv(loc(program,'forestOrigin'),sky.origin??[0,0,0]);
     gl.uniform3fv(loc(program,'solarCenter'),sky.center);
     gl.uniform3fv(loc(program,'skyEye'),next.camera.position);
+    gl.uniform4fv(loc(program,'pit'),sky.pit??[0,0,0,0]);
     if(program===surface){
       gl.uniform4fv(loc(program,'deckLight'),sky.deck);
       gl.uniform4fv(loc(program,'leafPalette'),sky.foliage??[0,0,0,0]);
@@ -273,7 +284,8 @@ export function createLivingForest(canvas, graphics, expedition = null) {
       gl.bindBuffer(gl.ARRAY_BUFFER, record.ib);
       gl.bufferData(gl.ARRAY_BUFFER, instances, gl.DYNAMIC_DRAW);
     }
-    gl.drawArraysInstanced(gl.TRIANGLES, 0, record.count, instances ? instances.length / 6 : 1);
+    if(record.indexed)gl.drawElementsInstanced(gl.TRIANGLES,record.count,gl.UNSIGNED_INT,0,1);
+    else gl.drawArraysInstanced(gl.TRIANGLES, 0, record.count, instances ? instances.length / 6 : 1);
     draws++;
     triangles += (record.count / 3) * (instances ? instances.length / 6 : 1);
     if (instances) submitted += instances.length / 6;
@@ -380,6 +392,10 @@ export function createLivingForest(canvas, graphics, expedition = null) {
         draws++;
       });
     }
+    if(captures){
+      const cost=captures.prepare(next.groves);
+      if(cost){draws+=10;triangles+=cost;}
+    }
     gl.viewport(0, 0, world.width, world.height);
     gl.clear(gl.DEPTH_BUFFER_BIT);
     gl.disable(gl.DEPTH_TEST);
@@ -401,12 +417,15 @@ export function createLivingForest(canvas, graphics, expedition = null) {
       gl.uniform3fv(loc(p, 'eye'), c.position);
       gl.uniform1f(loc(p, 'time'), next.elapsed);
     }
+    const fades=captures?.render(next.groves,vp,c.position,
+      next.sunlight.atmosphere[0]>380?[.05,.12,.16]:[.69,.8,.76]);
+    if(fades){draws+=fades.size;triangles+=fades.size;}
     if(wood){
       use(wood);
       solarData(wood,next);
       gl.uniform1i(loc(wood,'barkMap'),0);
       gl.uniform1i(loc(wood,'fibres'),8);
-      for(const id of next.boughs)draw(meshes.get(id));
+      for(const id of next.boughs)if(fades?.get(id)!==1)draw(meshes.get(id));
       use(leaves);
       solarData(leaves,next);
       gl.activeTexture(gl.TEXTURE10);
@@ -424,6 +443,22 @@ export function createLivingForest(canvas, graphics, expedition = null) {
       gl.uniform1i(loc(surface,'chaseCutaway'),c.cutaway ? 1 : 0);
       for (const id of next.visible) {
         const record=meshes.get(id),group=record.clusters;
+        const fade=fades?.get(id);
+        if(fade){
+          const count=next.regions.get(id).woodCount;
+          gl.bindVertexArray(record.vao);
+          if(fade<1){
+            gl.uniform1f(loc(surface,'cardFade'),fade);
+            gl.drawArraysInstanced(gl.TRIANGLES,0,count,1);
+            gl.uniform1f(loc(surface,'cardFade'),0);
+            draws++;triangles+=count/3;
+          }
+          if(record.count>count){
+            gl.drawArraysInstanced(gl.TRIANGLES,count,record.count-count,1);
+            draws++;triangles+=(record.count-count)/3;
+          }
+          continue;
+        }
         if(!group){draw(record);continue;}
         const dirty=selectClusters(group,vp);
         if(!group.count)continue;
@@ -476,7 +511,7 @@ export function createLivingForest(canvas, graphics, expedition = null) {
       submittedTriangles: triangles,
       bakedPopulation,
       software,
-      cardCount: cards.length / 6,
+      cardCount: cards.length / 6+(fades?.size??0),groveAtlas:captures?.stats(),
       drawCount: draws + 1,
       ...(expedition?.regional ? {gpuMs} : {}),
       heroTriangles: (meshes.get('hero')?.count ?? meshes.get('trunk')?.count ?? 0) / 3,
@@ -582,6 +617,7 @@ export function createLivingForest(canvas, graphics, expedition = null) {
       if(wood){
         gl.deleteTexture(botanicalMap);
         gl.deleteProgram(leaves);
+        captures?.dispose();
         gl.deleteProgram(wood);
       }
       for (const p of [surface, far, air]) gl.deleteProgram(p);
