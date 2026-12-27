@@ -348,7 +348,7 @@ export function avatarParts(avatar) {
   });
 }
 
-export function uiTexture(packet, width=640, height=360, fps=0) {
+export function uiTexture(packet, width=640, height=360, fps=0, context=null) {
   const mapped=(packet.ui??[]).map((sourceNode)=>{
     const node=sourceNode.id==='hud-stats'&&sourceNode.kind==='text'
       ? {...sourceNode,text:`${(packet.treeCount??packet.trees?.length??0).toLocaleString()} TREES  /  ${fps||'--'} FPS`}
@@ -367,10 +367,13 @@ export function uiTexture(packet, width=640, height=360, fps=0) {
       scale:Math.max(1,Math.round(finite(node.scale,1)*width/640))
     };
   });
-  return renderBitmapUi({width,height,background:'#00000000',border:false,layers:mapped},{width,height});
+  return renderBitmapUi({width,height,background:'#00000000',border:false,layers:mapped},{width,height,context});
 }
 
 // Routes already contain world coordinates; all other geometry is object-local.
+export function isAnimatedProp(id) {
+  return id === 'atc:story/echo-spindle' || id === 'atc:choice/answer-beacon' || id === 'atc:choice/recover-cell';
+}
 export function objectTransform(object, elapsed = 0) {
   if (object.metadata?.visual?.shape === 'route') return identity();
   const deck=decks.find(([id])=>object.id==='atc:structure/'+id||object.id==='atc:zone/'+id);
@@ -379,7 +382,7 @@ export function objectTransform(object, elapsed = 0) {
   let rotation = object.transform?.rotation ?? [0, 0, 0, 1];
   let scale = object.transform?.scale ?? [1, 1, 1];
   if (object.id === 'atc:story/echo-spindle') rotation = [0, Math.sin(elapsed * .35), 0, Math.cos(elapsed * .35)];
-  if (['atc:choice/answer-beacon', 'atc:choice/recover-cell'].includes(object.id)) {
+  if (object.id !== 'atc:story/echo-spindle' && isAnimatedProp(object.id)) {
     const pulse = 1 + .08 * (.5 + .5 * Math.sin(elapsed * 3.2));
     scale = scale.map(value => value * pulse);
   }

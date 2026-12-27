@@ -62,6 +62,22 @@ export function storyStatic(){
   }
   return out;
 }
+// Retain transformed vertices until a placement, material or visibility
+// changes. A new array also invalidates both shadow cascades by identity.
+export function storyBatchCache(){
+  let signature, vertices;
+  return (entries, build)=>{
+    const current=JSON.stringify(entries.map(({object:o,color,material})=>
+      [o.id,o.transform,o.metadata?.visual,color,material]));
+    if(current!==signature){
+      const out=[];
+      for(const entry of entries)build(out,entry);
+      vertices=new Float32Array(out);
+      signature=current;
+    }
+    return vertices;
+  };
+}
 export function storyActor(o){
   const [x,y,z]=o.transform.position;
   const deck=decks.find(([,p,w,d])=>Math.abs(p[0]-x)<=w/2&&Math.abs(p[2]-z)<=d/2&&Math.abs(y-p[1])<3);

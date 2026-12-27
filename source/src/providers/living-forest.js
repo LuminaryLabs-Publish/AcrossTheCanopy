@@ -1,4 +1,4 @@
-import {storyActor,storyPilot,storyStatic} from '../forest/story-art.js';
+import {storyActor,storyPilot,storyStatic,storyBatchCache} from '../forest/story-art.js';
 import {barkStream} from './texture-stream.js';
 import {skyProbe} from './probe.js';
 import {qualityMode,nativePipeline} from './native.js';
@@ -16,7 +16,7 @@ import {
   viewProjection,
   canopyGeometry,
   geometryForObject,
-  objectTransform,
+  objectTransform, isAnimatedProp,
   uiTexture,
 } from './nexusgl-provider.js';
 import { createHabitat } from '../forest/habitat.js';
@@ -80,7 +80,13 @@ export function createLivingForest(canvas, graphics, expedition = null) {
   const surface = program(gl, vertex, fragment),
     air = program(gl, screen, sky),
     far = program(gl, farVertex, farFragment);
-  const loc = (p, k) => gl.getUniformLocation(p, k);
+  const uniformCache=new WeakMap();
+  const loc=(p,k)=>{
+    if(!uniformCache.has(p))uniformCache.set(p,new Map());
+    const uniforms=uniformCache.get(p);
+    if(!uniforms.has(k))uniforms.set(k,gl.getUniformLocation(p,k));
+    return uniforms.get(k);
+  };
   const meshes = new Map(),
     habitat = createHabitat(expedition?.seed ?? 73, expedition?.exclude),
     select = createVisibility();
@@ -311,8 +317,9 @@ export function createLivingForest(canvas, graphics, expedition = null) {
     if (instances) submitted += instances.length / 6;
   }
   const storyMeshes=expedition?null:storyStatic();
+  const staticBatch=storyBatchCache();
   function props(next) {
-    const fixed=[];
+    const fixed=[], entries=[];
     const out = [];
     for (const o of next.objects) {
       if (
@@ -321,17 +328,42 @@ export function createLivingForest(canvas, graphics, expedition = null) {
         (o.id === 'atc:blocker/descent-shutter' && next.story.flags.descent_lock_open)
       )
         continue;
-      if(o.metadata?.visual?.shape==='character'&&!storyMeshes.has(o.id))
-        storyMeshes.set(o.id,storyActor(o));
       if(storyMeshes.has(o.id)){
         fixed.push(meshes.get(o.id)??upload(o.id,storyMeshes.get(o.id)));
         continue;
       }
-      if (!geometry.has(o.id)) geometry.set(o.id, geometryForObject(o).positions);
       const role = o.metadata?.colorRole ?? 'structure';
       const color = role === 'structure' ? '#b78959' : (next.primitiveColors[role] ?? '#a7ad99');
-      addProp(out, geometry.get(o.id), color, objectTransform(o, next.elapsed), role === 'structure' ? 7 : 8);
+      const material=role==='structure'?7:8;
+      if(!isAnimatedProp(o.id)){
+        entries.push({object:o,color,material});
+        continue;
+      }
+      if(!geometry.has(o.id))geometry.set(o.id,geometryForObject(o).positions);
+      addProp(out,geometry.get(o.id),color,objectTransform(o,next.elapsed),material);
     }
+    const vertices=staticBatch(entries,(buffer,{object:o,color,material})=>{
+      if(o.metadata?.visual?.shape==='character'){
+        for(const v of storyActor(o))buffer.push(v);
+      }else{
+        addProp(buffer,geometryForObject(o).positions,color,objectTransform(o,0),material);
+      }
+    });
+    const key='story-stationary';
+    let batch=meshes.get(key);
+    if(batch?.source!==vertices){
+      if(batch){
+        gl.deleteVertexArray(batch.vao);
+        gl.deleteBuffer(batch.vb);
+        gl.deleteBuffer(batch.ib);
+        meshes.delete(key);
+      }
+      if(vertices.length){
+        batch=upload(key,vertices);
+        batch.source=vertices;
+      }
+    }
+    if(vertices.length)fixed.push(batch);
     const pilot=next.avatar?.visible ? storyPilot(next.avatar) : null;
     const data = new Float32Array(out.length+(pilot?.length??0));
     data.set(out);
@@ -585,12 +617,7 @@ export function createLivingForest(canvas, graphics, expedition = null) {
                 ? { ...n, scale: 1 }
                 : n,
         );
-        const ui = uiTexture({ ...next, ui: layers, treeCount: metrics.totalTrees }, canvas.width, canvas.height, fps);
-        hud.putImageData(
-          new ImageData(new Uint8ClampedArray(ui.data.buffer), canvas.width, canvas.height),
-          0,
-          0,
-        );
+        uiTexture({ ...next, ui: layers, treeCount: metrics.totalTrees }, canvas.width, canvas.height, fps, hud);
       }
     }
     packet = next;

@@ -92,12 +92,21 @@ export function groveAtlas(gl,program){
     gl.enableVertexAttribArray(id);gl.vertexAttribPointer(id,count,gl.FLOAT,false,40,start*4);
   }
   gl.bindVertexArray(null);
-  const uniform=(p,k)=>gl.getUniformLocation(p,k);
+  const uniforms=new Map([[bake,new Map()],[card,new Map()]]);
+  const uniform=(p,k)=>{
+    const bindings=uniforms.get(p);
+    if(!bindings.has(k))bindings.set(k,gl.getUniformLocation(p,k));
+    return bindings.get(k);
+  };
+  const capacity=gl.getExtension('WEBGL_compressed_texture_s3tc_srgb')?160:88;
+  let verified=false;
   let captures=0;
   function capture(item){
-    const data=item.source();
-    if(!data.length)return;
-    const {center,radius}=bounds(data);
+    const source=item.source();
+    if(!source)return 0;
+    const data=source.vertices??source;
+    if(!data.length)return 0;
+    const {center,radius}=source.bounds??bounds(data);
     const texture=gl.createTexture();
     gl.activeTexture(gl.TEXTURE11);gl.bindTexture(gl.TEXTURE_2D,texture);
     gl.texStorage2D(gl.TEXTURE_2D,1,gl.RGBA8,W,H);
@@ -105,7 +114,11 @@ export function groveAtlas(gl,program){
     gl.bindFramebuffer(gl.FRAMEBUFFER,fbo);
     gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,texture,0);
     gl.framebufferRenderbuffer(gl.FRAMEBUFFER,gl.DEPTH_ATTACHMENT,gl.RENDERBUFFER,depth);
-    if(gl.checkFramebufferStatus(gl.FRAMEBUFFER)!==gl.FRAMEBUFFER_COMPLETE)throw Error('Grove depth atlas incomplete');
+    // Identical immutable format, size and attachment layout on every tile.
+    if(!verified){
+      if(gl.checkFramebufferStatus(gl.FRAMEBUFFER)!==gl.FRAMEBUFFER_COMPLETE)throw Error('Grove depth atlas incomplete');
+      verified=true;
+    }
     gl.clearBufferfv(gl.COLOR,0,[0,0,0,0]);gl.clearBufferfv(gl.DEPTH,0,[1]);
     gl.enable(gl.DEPTH_TEST);gl.useProgram(bake);gl.bindVertexArray(vao);
     gl.bindBuffer(gl.ARRAY_BUFFER,vb);gl.bufferData(gl.ARRAY_BUFFER,data,gl.STREAM_DRAW);
@@ -117,7 +130,7 @@ export function groveAtlas(gl,program){
     });
     gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.bindVertexArray(null);
     cache.set(item.key,{texture,center,radius});captures++;
-    if(cache.size>64){
+    if(cache.size>capacity){
       const key=cache.keys().next().value;
       gl.deleteTexture(cache.get(key).texture);cache.delete(key);
     }

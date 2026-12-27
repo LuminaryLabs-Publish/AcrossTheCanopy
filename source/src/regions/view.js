@@ -299,7 +299,7 @@ export function openView(canvas, s) {
       const offset=[a.x-origin[0],a.y-origin[1],a.z-origin[2]];
       // Spend the next capture on a stand the pilot is approaching.
       const range=Math.hypot(a.x-p.x-2*p.vx,a.y-p.y-2*p.vy,a.z-p.z-2*p.vz);
-      groves.push({id:a.id,key:a.id+'/'+entry.day,offset,source:entry.source,range});
+      groves.push({id:a.id,key:a.id+'/'+entry.day,offset,source:()=>cells.card(a,entry.day,'grove',entry.source),range});
     }
     // Prewarm missing horizon addresses ahead of the flight reserve.
     // Keep resident keys unique while the structural fallback streams.
@@ -318,11 +318,11 @@ export function openView(canvas, s) {
         reserved.add(a.id);
         const offset=[a.x-origin[0],a.y-origin[1],a.z-origin[2]];
         groves.push({id:a.id,key:'section/'+a.id+'/'+book.day,offset,range:reach*.35+Math.abs(side),
-          source:()=>{
+          source:()=>cells.card(a,book.day,'section',()=>{
             const stand=growStand(a,book.day);
             return assemble([timber(a,stand,0),fungi(a,1,stand),
               ...(inhabited(a)?[settlement(a,1),crossings(s.config,a,1),streetscape(a,1)]:[])]);
-          }});
+          })});
       }
     }
     groves.sort((a,b)=>a.range-b.range);

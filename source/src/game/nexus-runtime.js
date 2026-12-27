@@ -713,8 +713,9 @@ export function createAcrossTheCanopyRuntime(options = {}) {
     return clone(activation);
   }
 
-  function tick(delta = 1 / 60) {
+  function tick(delta = 1 / 60, { snapshot = true } = {}) {
     engine.tick(delta);
+    if (!snapshot) return;
     return {
       clock: clone(engine.clock),
       commit: engine.getLastTickCommit(),
@@ -865,6 +866,7 @@ export function createAcrossTheCanopyRuntime(options = {}) {
     getPlayer,
     integrateMovement,
     setPlayer,
+    getPlacement: (objectId) => engine.n.objectPlacement.get(placementIdFor(objectId)),
     getPlacements: () => engine.n.objectPlacement.list(),
     setPresentation,
     getPresentation,

@@ -233,10 +233,24 @@ export function createBitmapSurface(width, height, color = [0, 0, 0, 0]) {
 
 export function fillBitmapRect(surface, x, y, width, height, color) {
   const rgba = parseBitmapColor(color, [0, 0, 0, 0]);
+  // A freshly allocated surface is already transparent. Skip the full
+  // eight-million-pixel blend and other invisible rectangles.
+  if (!rgba[3]) return surface;
   const left = Math.max(0, finiteInteger(x, 0, -16384, 16384));
   const top = Math.max(0, finiteInteger(y, 0, -16384, 16384));
   const right = Math.min(surface.width, left + finiteInteger(width, 0, 0, 16384));
   const bottom = Math.min(surface.height, top + finiteInteger(height, 0, 0, 16384));
+  if(surface.context){
+    if(left>=right||top>=bottom)return surface;
+    const [r,g,b,a]=rgba;
+    const packed=r+(g<<8)+(b<<16)+(a<<24);
+    if(surface.fill!==packed){
+      surface.fill=packed;
+      surface.context.fillStyle='rgba('+r+','+g+','+b+','+a/255+')';
+    }
+    surface.context.fillRect(left,top,right-left,bottom-top);
+    return surface;
+  }
   for (let py = top; py < bottom; py += 1) {
     for (let px = left; px < right; px += 1) {
       const offset = (py * surface.width + px) * 4;
@@ -400,7 +414,14 @@ export function renderBitmapUi(descriptor = {}, options = {}) {
   const width = finiteInteger(options.width ?? descriptor.width, 512, 1, 4096);
   const height = finiteInteger(options.height ?? descriptor.height, 256, 1, 4096);
   const palette = Object.freeze({ ...DEFAULT_PALETTE, ...(options.palette ?? descriptor.palette ?? {}) });
-  const surface = createBitmapSurface(width, height, descriptor.background ?? palette.background);
+  // The live overlay can paint the same bitmap glyphs directly. Keep the
+  // original byte-producing surface for WASM and offline captures.
+  const surface = options.context ? {width,height,context:options.context} :
+    createBitmapSurface(width, height, descriptor.background ?? palette.background);
+  if(surface.context){
+    surface.context.clearRect(0,0,width,height);
+    fillBitmapRect(surface,0,0,width,height,descriptor.background??palette.background);
+  }
 
   if (descriptor.border !== false) {
     strokeBitmapRect(surface, 0, 0, width, height, descriptor.border ?? palette.border, descriptor.borderWidth ?? 2);

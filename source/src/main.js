@@ -59,7 +59,10 @@ async function bootstrap() {
   });
 
   let previous = performance.now();
-  let accumulator = 0;
+  // Round the display clock to the nearest simulation tick. Fractional
+  // 16.6/16.7 ms display timestamps otherwise skip a tick and then spend
+  // the next refresh catching up. Fixed step size and save time stay intact.
+  let accumulator = FIXED_DELTA * .5;
   let running = true;
   function frame(now) {
     if (!running) return;

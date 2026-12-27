@@ -5,13 +5,14 @@ import {cellMeshes,placeCell} from './cell.js';
 // At most two outstanding cells. Re-evaluate priority from the latest
 // frustum and flight path instead of appending to an unbounded FIFO.
 export function cellStream(config,terrain,renderer,makeWorker=()=>new Worker(new URL('./cell-worker.js',import.meta.url),{type:'module'})){
-  const pending=new Map(), ready=new Map();
+  const pending=new Map(), ready=new Map(), cards=new Map();
+  let cardInFlight;
   let worker,failed=false;
   const key=(a,day,lod)=>a.id+'@'+day+'/'+lod;
   const cancel=()=>{
     worker?.terminate();
     worker=null;
-    ready.clear();pending.clear();
+    ready.clear();pending.clear();cards.clear();cardInFlight=null;
   };
   const fallback=()=>{failed=true;cancel();};
   if(makeWorker && (!renderer.software || renderer.mode)){
@@ -20,6 +21,14 @@ export function cellStream(config,terrain,renderer,makeWorker=()=>new Worker(new
       worker.onerror=fallback;
       worker.onmessageerror=fallback;
       worker.onmessage=({data})=>{
+        if(data.card){
+          if(!worker||data.key!==cardInFlight)return;
+          cardInFlight=null;
+          // Keep no more than two unconsumed transfers during rapid turns.
+          if(cards.size>=2)cards.delete(cards.keys().next().value);
+          cards.set(data.key,data);
+          return;
+        }
         const start=pending.get(data.key);
         pending.delete(data.key);
         if(start===undefined || !worker)return;
@@ -30,6 +39,19 @@ export function cellStream(config,terrain,renderer,makeWorker=()=>new Worker(new
   }
   return {
     dispose:cancel,
+    // Keep the coarse representation live until a full ten-view bake can
+    // use its local-space payload. The key includes the day and recipe kind.
+    card(a,day,kind,fallback){
+      if(!worker)return fallback();
+      const id=kind+'/'+a.id+'/'+day;
+      const hit=cards.get(id);
+      if(hit){cards.delete(id);return hit;}
+      if(!cardInFlight && pending.size<2){
+        cardInFlight=id;
+        worker.postMessage({address:[a.i,a.j,a.k],key:id,day,card:kind});
+      }
+      return null;
+    },
     stats:()=>({worker:!!worker,failed,pending:pending.size,ready:ready.size}),
     pump(requests,visible,day,origin,observe){
       const start=performance.now();

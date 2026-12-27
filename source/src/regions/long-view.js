@@ -77,10 +77,15 @@ export function skylinePatch(seed,pitch,i,k,origin,volume=true,cfg=recipe(seed,v
 
 export function longView(config){
   let cache=new Map(),anchor;
+  // A camera turn can evict a horizon tile for only a few frames. Keep
+  // recently hidden CPU data, without retaining GPU drawables or simulation.
+  const dormant=new Map();
+  let dormantBytes=0;
   return function draw(p,origin,frustum,regions,wood,plants,cards){
     const next=new Map();
     let bytes=0;
     if(anchor && anchor!==origin){
+      dormant.clear();dormantBytes=0;
       // Preserve the completed shells through an origin change. Replacing
       // the record signals the renderer to upload the translated buffer.
       for(const [key,record] of cache){
@@ -92,6 +97,9 @@ export function longView(config){
     anchor=origin;
     function submit(id,make,queue=wood){
       let record=cache.get(id);
+      if(!record&&dormant.has(id)){
+        record=dormant.get(id);dormant.delete(id);dormantBytes-=record.data.byteLength;
+      }
       if(!record){record={data:make()};bytes+=record.data.byteLength;}
       next.set(id,record);regions.set(id,record);queue.push(id);
     }
@@ -167,6 +175,14 @@ export function longView(config){
             }});
         }
       }
+    }
+    for(const [id,record] of cache)if(id.startsWith('horizon/')&&!next.has(id)){
+      dormant.set(id,record);dormantBytes+=record.data.byteLength;
+    }
+    while(dormant.size>256||dormantBytes>64*1024*1024){
+      const key=dormant.keys().next().value;
+      dormantBytes-=dormant.get(key).data.byteLength;
+      dormant.delete(key);
     }
     cache=next;
     return bytes;

@@ -401,7 +401,9 @@ export function createGameSession({ runtime, provider, storage = createStorageAd
 
   function synchronizeAuthoredWorldState() {
     const story = runtime.getStory();
-    const placement = runtime.getPlacements().find((entry) => entry.objectId === 'atc:npc/sela-oren');
+    const placement = runtime.getPlacement
+      ? runtime.getPlacement('atc:npc/sela-oren')
+      : runtime.getPlacements().find((entry) => entry.objectId === 'atc:npc/sela-oren');
     const position = story.world.returned_to_rows ? [rows[0],rows[1]+1.1,rows[2]+2] : OBJECT_BY_ID['atc:npc/sela-oren'].position;
     if (placement && distance(placement.transform.position, position) > 0.01) {
       runtime.engine.n.objectPlacement.revise(placement.id, {
@@ -483,7 +485,7 @@ export function createGameSession({ runtime, provider, storage = createStorageAd
       fpsFrames = 0;
     }
     capture?.update?.(elapsed, safeDelta);
-    runtime.tick(safeDelta);
+    runtime.tick(safeDelta, { snapshot: false });
     if (!capture && !runtime.getStory().paused) {
       let story = runtime.getStory();
       if (!updateTraversal(story, safeDelta)) {
