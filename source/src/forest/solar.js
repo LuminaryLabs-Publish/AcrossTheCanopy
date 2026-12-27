@@ -63,6 +63,9 @@ float shafts(vec3 ray,float distanceM){
    vec3 v=skyEye+ray*(float(i)+.5)*farT/9.;
    float sway=sin(weather.w*.54+v.x*.16+v.z*.13);
    float vis=exposed(v+vec3(sway,0.,.53*sway));
+   // Integrate extinction through humid air along each lit segment.
+   float sigma=.0018+.0055*atmosphere.y;
+   vis*=exp(-.5*sigma*farT*(float(i)+.5)/9.);
    total+=vis*vis*(.86+.14*sway);
  }
  return total*.11111*(1.-abyssWeight(ray,distanceM))*(1.-exp(-farT*.05))*atmosphere.w*(.18+.82*pow(max(0.,dot(normalize(star),ray)),4.));
@@ -276,7 +279,7 @@ void main(){
    vec3 p=vWorld+forestOrigin;
    vec3 n=normalize(vNormal);
    if(dot(n,ray)>0.)n=-n;
-   vec3 sun=normalize(vec3(.48,.75,.37));
+   vec3 sun=normalize(vec3(-.68,1.,.38));
    vec2 st=vec2(p.x+.51*p.z,p.y-.31*p.z);
    vec4 grain=texture(fibres,st*.019);
    vec3 grain2=texture(barkMap,st*vec2(.021,.006)+.058*grain.rg).rgb;
@@ -307,7 +310,11 @@ void main(){
      base*=clamp(.96+.81*rough,.52,1.45);
      facing=clamp(.84*max(0.,dot(n,sun))+.4*rough+.12*upper,0.,1.);
    }
+   vec3 halfVec=normalize(sun-ray);
+   float wetness=clamp(atmosphere.y*.7+.3*grain.r,0.,1.);
+   float glint=pow(max(0.,dot(halfVec,n)),mix(16.,76.,wetness));
    vec3 c=base*(vec3(.25,.43,.52)+vec3(1.26,1.16,.83)*facing*(.46+.69*dapples));
+   c+=vec3(1.,.89,.65)*glint*wetness*facing*.14;
    c+=vec3(.16,.31,.24)*edge*(.23+.77*facing);
    c+=vec3(.011,.056,.064)*max(0.,-n.y);
    if(vMaterial==30.){

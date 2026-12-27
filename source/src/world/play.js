@@ -158,7 +158,7 @@ export function play() {
         ],
         yaw,
         pitch,
-        aspect:innerWidth/Math.max(1,innerHeight),
+        aspect:scene.renderer.mode ? scene.renderer.mode.width/scene.renderer.mode.height : innerWidth/Math.max(1,innerHeight),
         fov: (innerWidth<innerHeight?85:65) + flightLens*(first?6:13),
         far: 720,
       };

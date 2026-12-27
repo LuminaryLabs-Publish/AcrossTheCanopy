@@ -62,7 +62,8 @@ function rosette(out, p, r, h, phase, segments, rings, cap, drift = 0) {
       Math.sin(a * 5 + phase) + 0.7 * Math.cos(3 * a + 2 * phase) + 0.55 * Math.sin(9 * a - 3 * phase);
     const fold = cap ? 0 : Math.sin(2 * a - phase * 0.6);
     const width = w * (1 + ripple * (cap ? 0.033 : 0.16) + fold * 0.16);
-    const lift = y + w * (cap ? 0.055 : 0.27) * Math.sin(phase + 7 * a) + fold * w * 0.19;
+    const serration=cap?0:.034*w*Math.sin(11*a+phase)*Math.sin(3*a-phase);
+    const lift = y + w * (cap ? 0.055 : 0.27) * Math.sin(phase + 7 * a) + fold * w * 0.19 + serration;
     const q = [p[0] + r * (x * width + drift * (lift + 0.4)), p[1] + h * lift, p[2] + r * z * width];
     const normal = unit([x * w, slope, z * w]);
     const k = cap ? shade : Math.min(1, shade + 0.05 * ripple);

@@ -1,3 +1,6 @@
+import {moths} from './pollinators.js';
+import {cellStream} from './cell-stream.js';
+import {placeCell} from './cell.js';
 import {detailAt} from './structure.js';
 import { growStand } from './growth.js';
 import { longView } from './long-view.js';
@@ -19,20 +22,7 @@ import { airAt } from './soar.js';
 import { visitor } from './trade.js';
 import { Joinery, brass, ink, cedar, hemp, glow, jade, paper, tint } from './village-mesh.js';
 
-function assemble(chunks, x = 0, y = 0, z = 0) {
-  const data = new Float32Array(chunks.reduce((sum, chunk) => sum + chunk.length, 0));
-  let head = 0;
-  for (const c of chunks) {
-    data.set(c, head);
-    head += c.length;
-  }
-  for (let i = 0; i < data.length; i += 10) {
-    data[i] += x;
-    data[i + 1] += y;
-    data[i + 2] += z;
-  }
-  return data;
-}
+const assemble=placeCell;
 
 function gear(p, book) {
   const m = new Joinery(),
@@ -141,6 +131,7 @@ export function openView(canvas, s) {
     exclude: () => false,
   });
   if (!renderer) throw Error('WebGL2 is required for the forest.');
+  const cells=cellStream(s.config,s.terrain,renderer);
   let origin = [0, 0, 0],
     frame = 0,
     climate = null,
@@ -155,7 +146,7 @@ export function openView(canvas, s) {
   function draw(first, still) {
     const begin = performance.now(),
       { p, book, site, terrain } = s;
-    const camera = chase(s, canvas.clientWidth / Math.max(1, canvas.clientHeight), first, still, boom);
+    const camera = chase(s, renderer.mode ? renderer.mode.width/renderer.mode.height : canvas.clientWidth / Math.max(1, canvas.clientHeight), first, still, boom);
     if(s.intro!==undefined){
       // Descend over the empty south approach, looking into the north walk.
       const t=Math.min(1,Math.max(0,(s.elapsed-s.intro)/12));
@@ -175,35 +166,10 @@ export function openView(canvas, s) {
     const near = stream.update(p, camera).filter(r=>!r.site.empty);
     const chosen = new Set(near.map((r) => r.site.id));
     for (const id of visible.keys()) if (!chosen.has(id)) visible.delete(id);
-    let builds = 0,
-      bytes = 0;
-    for (const { site: a, lod: requested, distance } of near) {
-      const old = visible.get(a.id);
-      // Keep the same simulation and landing geometry on low. Reserve detailed
-      // village meshes for the approach, with hysteresis at the transition.
-      const lod = reduced && depths && requested === 1 && distance > (old?.lod === 1 ? 145 : 124)
-        ? 2
-        : requested;
-      if (old?.lod === lod && old.day === book.day) continue;
-      if (builds && performance.now() - begin > 5) break;
-      const record = terrain.terrain(a, book.day);
-      const wood=timber(a,record.stand,lod);
-      const data = assemble(
-        [
-          wood,
-          ...(inhabited(a)?[settlement(a,lod),crossings(s.config,a,lod)]:[]),
-          ...(s.config.cities?[streetscape(a,lod)]:[]),
-          ...(depths ? [fungi(a, lod, record.stand, record.caps)] : []),
-        ],
-        a.x - origin[0],
-        a.y - origin[1],
-        a.z - origin[2],
-      );
-      visible.set(a.id, { data, lod, day: book.day,woodCount:wood.length/10,
-        source:s.config.wilds && lod===2 ? ()=>timber(a,record.stand,0) : null });
-      bytes += data.byteLength;
-      builds++;
-    }
+    const requests=near.map(({site,lod,distance})=>({
+      site,lod:reduced && depths && lod===1 && distance>(visible.get(site.id)?.lod===1?145:124)?2:lod
+    }));
+    let {builds,bytes}=cells.pump(requests,visible,book.day,origin,stream.observeLoad);
     const built = performance.now();
     const player = positions.map((v, i) => v - origin[i]);
     const local = { ...p, x: player[0], y: player[1], z: player[2] };
@@ -216,7 +182,7 @@ export function openView(canvas, s) {
         }
         continue;
       }
-      if (distance < 64) casters.push(a.id);
+      if(distance<(renderer.mode?104:64))casters.push(a.id);
       if (!inhabited(a)) continue;
       const localAir = airAt(a, a.x + 7, a.y + 9, a.z - 7, book.clock);
       const life = villageLife(a, visitor(book, a), localAir, book.clock);
@@ -228,6 +194,8 @@ export function openView(canvas, s) {
       if (!flying) actors.push(gear(local, book));
     }
     if (s.ride) actors.push(cabin(local));
+    if(!reduced && !site.empty && site.moisture>.28 && Math.abs(site.y-p.y)<14)
+      actors.push(assemble([moths(site,book.clock)],site.x-origin[0],site.y-origin[1],site.z-origin[2]));
     const dynamic = [
       ['crew', assemble(actors)],
       ['thermal', weather(s, origin)],
@@ -380,11 +348,11 @@ export function openView(canvas, s) {
       },
     });
     const end = performance.now();
-    if (builds) stream.observeLoad(end - begin);
+
     report = {
       port: wardAt(site)?.town.name, biome: habitat.name, cutaway: camera.cutaway,
       cameraBack: camera.back, cameraRoll: camera.roll,
-      ready: visible.size,
+      ready: visible.size, generation:cells.stats(),
       plantTriangles: plantIds.reduce((n,id)=>n+regions.get(id).data.length/30,0),
       horizonCount,
       daylight,
@@ -397,5 +365,5 @@ export function openView(canvas, s) {
       frameMs: end - begin,
     };
   }
-  return { draw, stats, biome: () => report.biome, dispose: renderer.dispose };
+  return { draw, stats, biome: () => report.biome, dispose(){cells.dispose();renderer.dispose();} };
 }

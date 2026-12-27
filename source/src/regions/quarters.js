@@ -11,7 +11,7 @@ import { giantAnchor, skyline } from './growth.js';
 const colors=[0x247976,0x984333,0x387783,0x485778,0x6a874c,0xb76130,0x38686b,0x913e45,
   0x2f5967,0xb05241,0x397475,0x577b89,0x68528b,0x456151].map(c=>tint(c));
 const walls=[0xd7ab75,0xd7c598,0x946043,0xb26644,0xe7d7ac].map(c=>tint(c,7));
-const lamp=tint(0xfbb658,11), slate=tint(0x2a484d,9);
+const lamp=tint(0xfbb658,11), slate=tint(0x2a484d,17);
 function house(m,l,lod) {
   const {u,v,side,h,x,z,storeys,family,seed,enter}=l;
   const color=colors[(l.district+l.heritage)%colors.length], wood=walls[(family+l.era+l.heritage)%walls.length];
@@ -46,6 +46,19 @@ function house(m,l,lod) {
       face(a,y+1.85,1.38,1.95,-3.04,ink);
       face(a,y+1.85,1.06,1.59,-3.055,(hash(seed,j,a*100)%3)?lamp:slate);
       if(!lod){
+        // Deep reveals and a projecting drip cap catch grazing sun.
+        for(const sign of [-1,1])
+          box(a+.596*sign,y+1.85,-3.10,.094,1.85,.18,cedar);
+        box(a,y+2.79,-3.16,1.54,.105,.34,ink);
+        if(j===0 && seed%3===0){
+          box(a,y+1.03,-3.28,1.03,.26,.26,oak);
+          for(const d of [-1,0,1]){
+            const stem=at(a+.27*d,y+1.13,-3.28);
+            const tip=at(a+.35*d,y+1.37+.09*d,-3.32);
+            m.rod(stem,tip,.02,jade,3,.012);
+            m.tri(tip,at(a+.37*d-.18,y+1.35,-3.42),stem,tint(0x729a48));
+          }
+        }
         face(a,y+1.85,.075,1.65,-3.07,ink);
         face(a,y+2.18,1.08,.08,-3.08,ink);
         box(a,y+.89,-3.14,1.49,.13,.31,cedar);
@@ -196,6 +209,11 @@ function walkway(m,ward,plots,lod,site) {
         m.quad(pt(a,.014,-3.9),pt(a+.49,.014,-3.9),pt(a+.49,.014,3.9),pt(a,.014,3.9),i%5?cedar:oak);
       }
       for(const d of [-1,1]){
+        // End-grain joins and brass-reinforced tread at the suspension points.
+        for(let station=14;station<end-1;station+=5.1){
+          m.rod(pt(station,-.64,d*4),pt(station,-.65,d*10),.19,ink,6);
+          m.rod(pt(station,-.65,d*10),pt(station,-2.4,d*6),.12,bronze,5);
+        }
         m.rod(pt(13,.026,d*3.14),pt(end,.026,d*3.14),.061,bronze,4);
         for(let a=14;a<end;a+=2.55)m.rod(pt(a,.04,d*3.14),pt(a,.097,d*3.14),.11,brass,5,.09,true);
       }

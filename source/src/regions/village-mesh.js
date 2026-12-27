@@ -11,7 +11,7 @@ export const tint = (hex, surface = 8) => [
 export const oak = tint(0x905639, 7),
   cedar = tint(0xb87847, 7),
   ink = tint(0x482d28, 7),
-  hemp = tint(0xe5b575),
+  hemp = tint(0xe5b575,16),
   brass = tint(0xf4b452, 9),
   bronze = tint(0x83502e, 9),
   iron = tint(0x33414a, 9),

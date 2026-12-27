@@ -55,6 +55,10 @@ export function crossings(config, site, lod) {
           const tall = n % (lod === 0 ? 16 : 4) === 0;
           mesh.rod(q(a, w, -0.36), q(a, w, tall ? 1.72 : 1.15), 0.085, ink, 4);
           mesh.line(q(a, w, 1.1), q(a + 0.05, w, 1.1), 0.14, 0.041, hemp, lod === 0 ? 4 : 1);
+          if(lod===0) {
+            for(const y of [.14,1.04])mesh.rod(q(a,w,y),q(a,w,y+.075),.102,brass,6);
+            mesh.rod(q(a,w,-.32),q(a+.04,w,-.05),.049,iron,4);
+          }
           if (tall) mesh.rod(q(a, w, 1.46), q(a, w, 1.8), 0.13, ember, 5, 0.104, true);
         }
     }

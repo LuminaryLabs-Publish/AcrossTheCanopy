@@ -74,6 +74,14 @@ function rigging(m, side, map, span) {
   m.rod(axle(-.08),axle(.08),r,iron,6,r,true);
   m.rod(axle(.08),axle(.11),r*.65,brass,6,r*.65,true);
   m.rod(anchor,elbow,.009,hemp,4);
+  if(span>.14){
+    // Paired ferrules and a tension cable follow the same bent panel.
+    for(const offset of [-.055,.055])
+      m.rod(axle(offset-.012),axle(offset+.012),r*1.17,brass,9,r*1.17,true);
+    const eye=map([],0,1.57,1.854,.304);
+    m.rod(pin,eye,.005,hemp,4);
+    m.rod(anchor,map([],0,.79,1.695,.118),.013,iron,5,.007);
+  }
   m.rod(elbow,map([],0,1.8,1.85,.38),.012,brass,4);
 }
 

@@ -197,6 +197,13 @@ function geometry(look, phase, gliding, task, equipment) {
   ellipsoid([0, y(1.663), -0.143], [0.018, 0.031, 0.026], p.skin, 8, 7, 4);
   ellipsoid([0, y(1.835), 0.012], [0.143 * sx, 0.074, 0.137], p.hair, 8, 12, 5);
   if (id % 3 !== 2) ellipsoid([-0.075 * sx, y(1.795), -0.075], [0.075, 0.086, 0.082], p.hair, 8, 8, 5);
+  // Jaw, lower lip and clavicle-to-neck transition follow the head pose.
+  ellipsoid([0,y(1.586),-.046],[.096*sx,.082,.082],p.skin,8,8,5);
+  tube([-.034*sx,y(1.615),-.135],[.034*sx,y(1.615),-.135],.006,.006,p.hair,8,5);
+  for(const s of [-1,1]){
+    tube([.06*s,y(1.43),0],[.20*s*sx,y(1.369),0],.055,.071,p.cloth,8,6);
+    tube([.065*s,y(1.37),-.129],[.138*s*sx,y(1.30),-.102],.009,.009,p.trim,8,4);
+  }
   // Forearms swing opposite the legs. Open elbows, wrists and palms keep the pose articulated.
   for (const side of [-1, 1]) {
     const swing = walking ? -gait * side * 0.23 : 0;

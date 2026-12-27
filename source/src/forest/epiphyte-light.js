@@ -54,7 +54,7 @@ void main(){
     base+=vec3(.36,.29,.086)*(1.-smoothstep(.005,.023,t))+.066*veins;
   }
   vec3 n=normalize(vNormal);
-  vec3 sun=normalize(vec3(.48,.75,.37));
+  vec3 sun=normalize(vec3(-.68,1.,.38));
   float scatter=.49+.55*abs(dot(n,sun))+.12*pow(max(0.,-dot(ray,sun)),4.);
   float ao=mix(.54,1.18,smoothstep(.0,.74,vUv.y));
   if(kind==32.)ao=.88+.33*vUv.y;

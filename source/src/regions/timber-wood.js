@@ -198,7 +198,10 @@ function sweep(path, n, phase, material, fluting, rim, relief) {
         scar = mask * mask * (d * 2.9 - 0.75);
         warp = Math.sin(arc) * mask * 0.44;
       }
-      const r = p[3] * (1 + fluting * (ridge * (1.35 - t * 0.75) + scar));
+      // Root flares taper to the existing socket. Keep the end rings fixed.
+      const buttress=knots && material===0 && !rim
+        ? .046*Math.sin(Math.PI*Math.min(1,t*4))*Math.max(0,Math.cos(4*angle+.37*v))**3 : 0;
+      const r=p[3]*(1+buttress+fluting*(ridge*(1.35-t*.75)+scar));
       const point = offset(offset(p, u, r * Math.cos(a)), b, r * Math.sin(a));
       const texU = (j * turns) / n + (grain * turns) / tau + warp;
       const shade = 0.83 + ridge * 0.14 + scar * 0.21;

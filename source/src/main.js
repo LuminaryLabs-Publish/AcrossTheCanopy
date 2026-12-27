@@ -11,11 +11,13 @@ import { createBrowserInputAdapter } from './adapters/browser-input.js';
 async function bootstrap() {
   const canvas = document.querySelector('#world');
   if (!canvas) throw new Error('Across the Canopy requires the #world canvas.');
+  const quality=new URLSearchParams(location.search).get('quality');
+  const uhd=quality==='4k' || (!quality && innerWidth*devicePixelRatio>=3840 && innerHeight*devicePixelRatio>=2160);
   const captureEnabled = new URLSearchParams(location.search).get('capture') === '1';
   const surface = {
     surfaceId: 'atc:surface/main',
-    width: 2560,
-    height: 1440,
+    width: uhd ? 3840 : 2560,
+    height: uhd ? 2160 : 1440,
     pixelRatio: 1
   };
   const renderLimits = { backend: 'wasm', memoryBudgetBytes: 192 * 1024 ** 2, maxResourceBytes: 64 * 1024 ** 2, maxFragments: 262144 };
@@ -28,7 +30,10 @@ async function bootstrap() {
   let provider;
   if (new URLSearchParams(location.search).get('renderer') !== 'wasm') {
     try { provider = createLivingForest(canvas,runtime.graphicsLanguage); }
-    catch (error) { console.warn('Forest initialization failed',error); }
+    catch (error) {
+      if (['4k','cinema'].includes(new URLSearchParams(location.search).get('quality'))) throw error;
+      console.warn('Forest initialization failed',error);
+    }
   }
   provider ??= createNexusGLProvider({ graphics: runtime.graphicsLanguage, canvas, ...surface, onError: (error) => console.error('NexusGL frame failed.', error) });
   let session = null;
@@ -70,8 +75,8 @@ async function bootstrap() {
 
   function resize() {
     session.resize(
-      2560,
-      1440,
+      surface.width,
+      surface.height,
       1
     );
   }

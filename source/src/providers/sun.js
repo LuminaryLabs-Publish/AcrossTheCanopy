@@ -1,20 +1,35 @@
 import {selectClusters} from './forest-clusters.js';
 // A sheared orthographic light volume. Ground texels stay square, and slide
 // only in whole texel increments to avoid crawl on long bridge crossings.
-export function sunPass(gl, program, surface, software) {
+export function sunPass(gl,program,surface,software,dual) {
+  const inner=cascade(gl,program,surface,software,1);
+  const outer=dual ? cascade(gl,program,surface,software,4) : null;
+  gl.uniform1i(gl.getUniformLocation(surface,'wideMap'),outer?12:4);
+  gl.uniform1i(gl.getUniformLocation(surface,'twoSplits'),Number(!!outer));
+  return {
+    cast(player,objects,moving,draw){
+      outer?.cast(player,objects,[],draw);
+      inner.cast(player,objects,moving,draw);
+    },
+    dispose(){outer?.dispose();inner.dispose();}
+  };
+}
+
+function cascade(gl,program,surface,software,scale) {
+  const reach=19.2*scale, height=26*scale, unit=scale===1?4:12;
   const size=software?768:1536;
   const vs=`#version 300 es
   layout(location=0) in vec3 position;
   uniform vec3 anchor;
   void main(){
     vec3 p=position-anchor;
-    gl_Position=vec4((p.xz+vec2(.68,-.38)*p.y)/19.2,-p.y/26.,1.);
+    gl_Position=vec4((p.xz+vec2(.68,-.38)*p.y)/${reach.toFixed(1)},-p.y/${height.toFixed(1)},1.);
   }`;
   const pass=program(gl,vs,`#version 300 es
     precision mediump float;
     void main(){}`);
   const texture=gl.createTexture(),buffer=gl.createFramebuffer();
-  gl.activeTexture(gl.TEXTURE4);
+  gl.activeTexture(gl.TEXTURE0+unit);
   gl.bindTexture(gl.TEXTURE_2D,texture);
   gl.texStorage2D(gl.TEXTURE_2D,1,gl.DEPTH_COMPONENT24,size,size);
   for(const param of [gl.TEXTURE_MIN_FILTER,gl.TEXTURE_MAG_FILTER])
@@ -27,9 +42,9 @@ export function sunPass(gl, program, surface, software) {
   if(gl.checkFramebufferStatus(gl.FRAMEBUFFER)!==gl.FRAMEBUFFER_COMPLETE)
     throw Error('Sun depth attachment unavailable');
   gl.bindFramebuffer(gl.FRAMEBUFFER,null);
-  const origin=gl.getUniformLocation(pass,'anchor'),centre=gl.getUniformLocation(surface,'sunOrigin');
-  gl.uniform1i(gl.getUniformLocation(surface,'sunMap'),4);
-  gl.uniform3f(gl.getUniformLocation(surface,'sunOrigin'),0,10000,0);
+  const origin=gl.getUniformLocation(pass,'anchor'),centre=gl.getUniformLocation(surface,scale===1?'sunOrigin':'wideOrigin');
+  gl.uniform1i(gl.getUniformLocation(surface,scale===1?'sunMap':'wideMap'),unit);
+  gl.uniform3f(centre,0,10000,0);
   // Immutable meshes share a depth cache. Never bake moving actors into it.
   // The optional renderbuffer uses the same sized format as the sample texture.
   let cache,depth,previous=null,previousAnchor=null;
@@ -49,15 +64,16 @@ export function sunPass(gl, program, surface, software) {
   }
   return {
     cast(player,objects,moving,draw){
-      if(cache===undefined)allocate();
+      if(scale===1&&cache===undefined)allocate();
       // Horizontal quantisation is a whole number of texels at both resolutions.
       // The vertical step keeps the projected .68/.38 offset on the same grid.
       const anchor=player.map((v,i)=>{
-        const step=i===1?2.5:4.8;
+        const step=(i===1?2.5:4.8)*scale;
         return Math.round(v/step)*step;
       });
-      const reuse=cache&&previous&&previous.length===objects.length&&
+      const reuse=previous&&previous.length===objects.length&&
         previous.every((r,i)=>r===objects[i])&&previousAnchor.every((v,i)=>v===anchor[i]);
+      if(scale!==1 && reuse)return;
       gl.bindFramebuffer(gl.FRAMEBUFFER,buffer);
       gl.viewport(0,0,size,size);
       gl.enable(gl.DEPTH_TEST);
@@ -71,9 +87,9 @@ export function sunPass(gl, program, surface, software) {
       gl.uniform3fv(origin,anchor);
       // Cull with the same sheared clip volume used by the depth vertex
       // shader. Each static VAO retains a separate shadow index selection.
-      const [x,y,z]=anchor, r=1/19.2;
-      const volume=[r,0,0,0,.68*r,-.38*r,-1/26,0,0,r,0,0,
-        -(x+.68*y)*r,(-z+.38*y)*r,y/26,1];
+      const [x,y,z]=anchor, r=1/reach;
+      const volume=[r,0,0,0,.68*r,-.38*r,-1/height,0,0,r,0,0,
+        -(x+.68*y)*r,(-z+.38*y)*r,y/height,1];
       if(!reuse)for(const record of objects){
         if(!record.clusters){draw(record);continue;}
         if(!record.lightGroup){
@@ -92,11 +108,12 @@ export function sunPass(gl, program, surface, software) {
         gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,record.indexBuffer);
       }
       if(cache){
-        if(!reuse){previous=objects.slice();previousAnchor=anchor;}
+
         gl.bindFramebuffer(gl.READ_FRAMEBUFFER,cache);
         gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER,buffer);
         gl.blitFramebuffer(0,0,size,size,0,0,size,size,gl.DEPTH_BUFFER_BIT,gl.NEAREST);
       }
+      if(!reuse && (cache||scale!==1)){previous=objects.slice();previousAnchor=anchor;}
       for(const record of moving)draw(record);
       gl.disable(gl.POLYGON_OFFSET_FILL);
       gl.bindFramebuffer(gl.FRAMEBUFFER,null);

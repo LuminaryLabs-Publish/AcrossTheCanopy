@@ -14,7 +14,7 @@ test('Bark and leaves have repeatable, distinct surface detail and variable occl
     for (const c of [0, 1, 3]) assert.ok(new Set(normal.filter((v, i) => i % 4 === c)).size > 1);
   }
 });
-test('4K material authoring stays offline', () => {
+test('4K runtime baking stays off the synchronous startup path', () => {
   assert.throws(() => setupSurface(null, null, { textureSize: 4096 }), RangeError);
   assert.throws(() => makeTextureData(0, 4097), RangeError);
 });

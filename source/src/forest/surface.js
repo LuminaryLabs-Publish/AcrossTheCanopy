@@ -1,3 +1,4 @@
+import {finishes} from './finishes.js';
 import {sunlightGLSL, deepSurface} from './solar.js';
 // Forest surface pipeline. Geometry is supplied in metres; tree vertices use
 // a unit-height template and are scaled/turned by the per-instance attributes.
@@ -69,19 +70,41 @@ vec3 srgbToLinear(vec3 c){return mix(c/12.92,pow((c+.055)/1.055,vec3(2.4)),step(
 vec3 linearToSrgb(vec3 c){c=max(c,vec3(0.0));return mix(c*12.92,1.055*pow(c,vec3(1.0/2.4))-.055,step(vec3(.0031308),c));}
 ${sunlightGLSL}
 float fogAmount(vec3 p){if(solarCenter.z>0.)return 0.;float distanceFog=.78*smoothstep(20.0,245.0,length(p-eye))+.22*smoothstep(225.0,660.0,length(p-eye));float depthFog=(1.0-smoothstep(-116.,40.,p.y))*smoothstep(6.,88.,length(p-eye));return clamp(max(distanceFog,depthFog*.68),0.0,.92);}
+uniform highp samplerCube canopyProbe;
+vec3 indirect(vec3 view,vec3 normal,float roughness,vec3 f0){
+  vec3 reflected=reflect(-view,normal);
+  vec3 environment=textureLod(canopyProbe,reflected,roughness*5.5).rgb;
+  float grazing=pow(1.-clamp(dot(view,normal),0.,1.),5.);
+  vec3 fresnel=mix(f0,max(vec3(1.-roughness),f0),grazing);
+  float shelter=climate.w>0.?mix(.35,1.,climate.x):.85;
+  return environment*fresnel*(1.-.40*roughness)*shelter;
+}
 uniform highp sampler2DShadow sunMap;
-uniform vec3 sunOrigin;
+uniform vec3 sunOrigin,wideOrigin;
+uniform highp sampler2DShadow wideMap;
+uniform bool twoSplits;
+float outerField(vec3 p){
+  if(!twoSplits)return 1.;
+  vec3 r=p-wideOrigin;
+  vec2 uv=(r.xz+vec2(.68,-.38)*r.y)/153.6;
+  float edge=max(max(abs(uv.x),abs(uv.y)),abs(r.y)/208.);
+  if(edge>.49)return 1.;
+  vec3 v=vec3(uv+.5,.5-r.y/208.-.00072);
+  vec2 d=vec2(.00068,.00032);
+  float q=.5*(texture(wideMap,v+vec3(d,0.))+texture(wideMap,v-vec3(d,0.)));
+  return mix(q,1.,smoothstep(.412,.49,edge));
+}
 uniform sampler2D fibres;
 float lightField(vec3 p){
   vec3 rel=p-sunOrigin;
   vec2 uv=(rel.xz+vec2(.68,-.38)*rel.y)/38.4+.5;
   float fade=max(max(abs(uv.x-.5),abs(uv.y-.5)),abs(rel.y)/52.);
-  if(fade>.49)return 1.;
+  if(fade>.49)return outerField(p);
   vec3 v=vec3(uv,.5-rel.y/52.-.00078);
   vec2 d=vec2(.0011,.00049);
   float a=texture(sunMap,v+vec3(d,0.))+texture(sunMap,v-vec3(d,0.))
          +texture(sunMap,v+vec3(-d.y,d.x,0.))+texture(sunMap,v+vec3(d.y,-d.x,0.));
-  return mix(a*.25,1.,smoothstep(.405,.49,fade));
+  return mix(a*.25,outerField(p),smoothstep(.405,.49,fade));
 }
 float canopy(vec3 p){
   vec2 q=p.xz+vec2(.68,-.38)*p.y+vec2(.13,.08)*sin(time*.63);
@@ -97,7 +120,7 @@ void illuminate(){
   float id=vMaterial;
   float sun=lightField(vWorld)*(.14+.86*canopy(vWorld));
   if(solarCenter.z>0.)sun*=exposed(vWorld);
-  if(id>=13.){
+  if(id>=13. && id!=16. && id!=17.){
     vec3 n=normalize(vNormal),view=normalize(eye-vWorld);
     vec4 patina=texture(fibres,vWorld.xz*.23+vWorld.y*vec2(.014,.031));
     float wet=solarCenter.z>0.?smoothstep(40.,470.,atmosphere.x-vWorld.y+eye.y):1.-smoothstep(-112.,12.,vWorld.y);
@@ -131,6 +154,7 @@ void illuminate(){
       skin=mix(skin,milk,veil*.58);
       skin*=sqrt(lambert(n,sun))+.13;
     }
+    skin+=indirect(view,n,${finishes.fungi.roughness},vec3(.038))*mix(.52,1.1,wet);
     outColor=vec4(mix(skin,vec3(.31,.46,.51),fogAmount(vWorld)),1.);
     return;
   }
@@ -188,7 +212,7 @@ void illuminate(){
     vec3 lit=a.rgb*(.56+.38*vTint+.18*smoothstep(20.,105.,vWorld.y));
     outColor=vec4(mix(lit,vec3(.61,.74,.73),fogAmount(vWorld)*.85),1.);return;
   }
-  if(id>9.5){
+  if(id>9.5 && id!=16. && id!=17.){
     vec2 centre=64.*round((vWorld.xz+vec2(0.,8.))/64.)-vec2(0.,8.);
     vec2 p=vWorld.xz-centre;
     float r=length(p);
@@ -252,7 +276,18 @@ void illuminate(){
     float relief=.055, metallic=0., rough=.77, fuzz=0.;
     float cavity=.86+.14*tooth.b;
     vec2 slopes=tooth.rg-.5;
-    if(id<7.5){
+    if(id==16.){
+      // Helical hemp strands, fading continuously into the distant rope.
+      float twist=sin((coord.x+coord.y)*139.+tooth.g*2.)*nearby;
+      slopes+=vec2(.68,-.41)*twist;
+      displayColor*=.71+.32*age.g+.15*twist;
+      rough=${finishes.hemp.roughness}; fuzz=.17; relief=.21;
+    }else if(id==17.){
+      float chip=smoothstep(.58,.83,tooth.r)*nearby;
+      displayColor*=.69+.37*age.a+.26*tooth.b;
+      cavity*=1.-.23*chip; rough=${finishes.stone.roughness}; relief=.18;
+      slopes+=.25*chip;
+    }else if(id<7.5){
       float warp=tooth.b*2.+age.b*6.;
       float latewood=sin(coord.y*49.+warp)*nearby;
       float pores=smoothstep(.64,.92,tooth.g)*nearby;
@@ -261,22 +296,25 @@ void illuminate(){
       slopes.y+=latewood*.55;
       cavity*=1.-pores*.29;
       relief=.14;
-      rough=.51+.29*age.a+.10*pores;
+      rough=${finishes.timber.roughness}+.2*(age.a-.5)+.1*pores;
     }else if(id<8.5){
       vec2 weave=sin(coord*127.+1.8*age.r)*nearby;
       slopes+=weave*.54;
       fuzz=.084+.15*tooth.a;
       displayColor*=.84+.24*tooth.r+.084*weave.x*weave.y;
-      rough=.75+.18*age.b;
+      rough=${finishes.fabric.roughness}+.18*(age.b-.5);
     }else{
       float oxide=smoothstep(.52,.81,age.b*.65+tooth.b*.35);
       float wear=smoothstep(.63,.92,tooth.r)*nearby;
       displayColor=mix(displayColor,vec3(.025,.13,.102),oxide*.77);
       displayColor*=.86+.28*tooth.g+.11*wear;
-      metallic=.93-.73*oxide;
-      rough=.29+.25*tooth.a+.27*oxide-.10*wear;
+      metallic=mix(${finishes.bronze.metallic},${finishes.verdigris.metallic},oxide);
+      rough=mix(${finishes.bronze.roughness},${finishes.verdigris.roughness},oxide)+.16*tooth.a-.08*wear;
       relief=.09+.13*oxide;
     }
+    float wet=climate.y*smoothstep(.46,.88,n.y)*smoothstep(.27,.71,age.a);
+    rough=clamp(rough-.21*wet,.19,.97);
+    displayColor*=1.-wet*.21;
     n=normalize(n+relief*(slopes.x*tangent+slopes.y*bitangent)*nearby);
     vec3 halfDir=normalize(l+view);
     float ndv=max(.001,dot(n,view)),ndl=max(0.,dot(n,l));
@@ -289,9 +327,9 @@ void illuminate(){
     vec3 f0=mix(vec3(.04),displayColor,metallic);
     vec3 F=f0+(1.-f0)*pow(max(0.,1.-vdh),5.);
     vec3 bounce=mix(vec3(.31,.18,.10),vec3(.31,.46,.58),n.y*.5+.5);
-    vec3 reflection=mix(vec3(.33,.19,.082),vec3(.76,.88,1.),smoothstep(-.35,.45,reflect(-view,n).y));
+    vec3 reflection=indirect(view,n,rough,f0);
     vec3 diffuse=displayColor*(1.-metallic)*(1.-F);
-    vec3 radiance=(diffuse*(bounce+.11)+reflection*f0*(1.-.45*rough))*cavity;
+    vec3 radiance=(diffuse*(bounce+.11)+reflection)*cavity;
     radiance+=(diffuse+min(vec3(2.),D*G*F*3.14159))*vec3(1.25,1.02,.72)*ndl*sun;
     radiance+=pow(max(0.,1.-ndv),3.)*(displayColor+.19)*fuzz;
     vec3 foot=vWorld-rider;
@@ -314,7 +352,18 @@ void illuminate(){
   // requiring tangent attributes in the compact tree vertex format.
   vec3 detailN=geometric;
   float textureAO=1.0;
-  if(id<5.5){vec4 normalTex=leafy?texture(leafNormal,texUv):texture(barkNormal,texUv);vec3 mapN=normalTex.xyz*2.0-1.0;detailN=normalize(geometric+vec3(mapN.x*.32,mapN.y*.18,mapN.z*.12));textureAO=normalTex.a;}
+  if(id<5.5){
+    vec4 normalTex=leafy?texture(leafNormal,texUv):texture(barkNormal,texUv);
+    vec3 mapN=normalTex.xyz*2.-1.;
+    // Derivative cotangent frame supports mirrored UVs and origin rebasing.
+    vec3 dx=dFdx(vWorld),dy=dFdy(vWorld);
+    vec2 du=dFdx(texUv),dv=dFdy(texUv);
+    vec3 px=cross(dy,geometric),py=cross(geometric,dx);
+    vec3 T=px*du.x+py*dv.x,B=px*du.y+py*dv.y;
+    float scale=inversesqrt(max(1e-16,max(dot(T,T),dot(B,B))));
+    detailN=normalize(geometric+scale*(leafy?.36:.78)*(T*mapN.x+B*mapN.y));
+    textureAO=normalTex.a;
+  }
   float moss=step(1.5,id)*step(id,2.5);
   float vine=step(2.5,id)*step(id,3.5);
   // SRGB8_ALPHA8 sampling already decodes albedo to linear space.
@@ -349,7 +398,9 @@ void illuminate(){
   float ndl=max(dot(detailN,L),0.0);
   float backlight=leafy?pow(max(dot(-geometric,L),0.0),2.0)*.25:0.0;
   vec3 V=normalize(eye-vWorld),H=normalize(L+V);
-  float roughness=leafy?mix(.76,.39,damp):mix(.9,.69,damp),alpha=roughness*roughness,alpha2=alpha*alpha;
+  float roughness=leafy?mix(${finishes.leaf.roughness},.36,damp):mix(${finishes.bark.roughness},.64,damp);
+  roughness=mix(roughness,${finishes.moss.roughness},moss);
+  float alpha=roughness*roughness,alpha2=alpha*alpha;
   float nh=max(dot(detailN,H),0.0),nv=max(dot(detailN,V),.001);
   float denom=nh*nh*(alpha2-1.0)+1.0;
   float D=alpha2/(3.14159265*denom*denom+.0001);
@@ -361,6 +412,11 @@ void illuminate(){
   vec3 ambient=vec3(.12,.25,.21)*textureAO*clamp(vShade,.25,1.0);
   vec3 direct=vec3(1.0,.68,.35)*(.30+sun*(.22+1.08*ndl));
   vec3 color=base*(ambient+direct+vec3(.13,.22,.20)*backlight)+spec*vec3(1.0,.72,.48)*ndl*.35;
+  color+=indirect(V,detailN,roughness,F0)*textureAO;
+  if(leafy){
+    float transmission=pow(max(0.,dot(-V,L)),4.)*max(0.,dot(-geometric,L));
+    color+=base*vec3(1.13,1.,.44)*${finishes.leaf.transmission}*transmission*sun;
+  }
   // Painterly edge glints retain a luminous canopy without metallic sheen.
   float rim=pow(1.0-max(dot(normalize(eye-vWorld),geometric),0.0),3.0);
   color+=vec3(1.0,.57,.24)*rim*(leafy?.16:.055);
@@ -446,9 +502,9 @@ export function makeTextureData(kind, size = 1024) {
         0.32;
       let h, r, g, b;
       if (!kind) {
-        const groove = Math.sin((u * 38 + Math.sin(v * 12) * 0.16) * Math.PI * 2);
-        const fine = Math.sin((u * 149 + Math.sin(v * 31) * 0.07) * Math.PI * 2);
-        const fissure = Math.pow(Math.max(0, Math.sin((u * 9 + v * 2.3) * Math.PI * 2)), 18);
+        const groove = Math.sin((u * 38 + Math.sin(v * 4 * Math.PI) * 0.16) * Math.PI * 2);
+        const fine = Math.sin((u * 149 + Math.sin(v * 10 * Math.PI) * 0.07) * Math.PI * 2);
+        const fissure = Math.pow(Math.max(0, Math.sin((u * 9 + v * 2) * Math.PI * 2)), 18);
         h = 0.48 + groove * 0.13 + fine * 0.035 - fissure * 0.23 + n0 * 0.12 + n1 * 0.08;
         const warm = 0.5 + 0.5 * Math.sin(u * 6.2831853 * 5 + Math.sin(v * 6.2831853 * 3));
         r = 94 + groove * 25 + fine * 9 + fissure * 34 + n0 * 35 + n1 * 20 + warm * 14;
@@ -518,13 +574,13 @@ export function makeTextureData(kind, size = 1024) {
         right = y * size + ((x + 1) % period);
       const up = ((y + period - 1) % period) * size + x,
         down = ((y + 1) % period) * size + x;
-      const dx = ((data[right * 4 + 3] - data[left * 4 + 3]) / 255) * 2.8,
-        dy = ((data[down * 4 + 3] - data[up * 4 + 3]) / 255) * 2.8;
+      const dx = ((data[right * 4 + 3] - data[left * 4 + 3]) / 255) * (2.8 * size / 1024),
+        dy = ((data[down * 4 + 3] - data[up * 4 + 3]) / 255) * (2.8 * size / 1024);
       const inv = 1 / Math.hypot(dx, dy, 1),
         p = i * 4;
       normal[p] = clamp((-0.5 * dx * inv + 0.5) * 255);
       normal[p + 1] = clamp((-0.5 * dy * inv + 0.5) * 255);
-      normal[p + 2] = clamp((inv + 0.5) * 255);
+      normal[p + 2] = clamp((.5 * inv + 0.5) * 255);
       // Height valleys become subtle material-space occlusion; alpha in the
       // normal map carries AO while RGB carries the tangent detail normal.
       normal[p + 3] = clamp((0.55 + (data[i * 4 + 3] / 255) * 0.45) * 255);
@@ -564,6 +620,8 @@ function upload(gl, bytes, size, srgb = false) {
   gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.REPEAT);
   gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
   gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+  const ext=gl.getExtension('EXT_texture_filter_anisotropic');
+  if(ext)gl.texParameterf(gl.TEXTURE_2D,ext.TEXTURE_MAX_ANISOTROPY_EXT,Math.min(4,gl.getParameter(ext.MAX_TEXTURE_MAX_ANISOTROPY_EXT)));
   gl.generateMipmap(gl.TEXTURE_2D);
   return texture;
 }
@@ -573,7 +631,7 @@ function uniform(gl, program, name) {
 
 export function setupSurface(gl, program, { textureSize = 1024 } = {}) {
   if (textureSize > 2048)
-    throw new RangeError('runtime texture size is limited to 2048; use makeTextureData for offline 4K maps');
+    throw new RangeError('Synchronous startup is limited to 2048. Use the worker for 4K maps.');
   const size = textureSize,
     bark = makeTextureData(0, size),
     leaf = makeTextureData(1, size);
@@ -605,6 +663,10 @@ export function setupSurface(gl, program, { textureSize = 1024 } = {}) {
     if (disposed) return;
     disposed = true;
     textures.forEach((texture) => gl.deleteTexture(texture));
+  };
+  cleanup.replaceBark=(albedo,normal)=>{
+    for(const original of textures.splice(0,2,albedo,normal))gl.deleteTexture(original);
+    bind();
   };
   cleanup.uniforms = locations;
   cleanup.bind = () => {
