@@ -152,7 +152,9 @@ export function createLivingForest(canvas, graphics, expedition = null) {
   const params=new URLSearchParams(location.search);
   const benchmarking=params.get('benchmark')==='1';
   if(benchmarking)window.__CANOPY_BUILD__=typeof __ATC_BUILD__==='string'?__ATC_BUILD__:null;
-  const mode=qualityMode(params.get('quality'),Math.round(canvas.clientWidth*devicePixelRatio),
+  const preset=params.get('quality')||(!software && expedition?.regional &&
+    gl.getExtension('EXT_color_buffer_float') && canvas.clientWidth*devicePixelRatio<3840?'cinema':null);
+  const mode=qualityMode(preset,Math.round(canvas.clientWidth*devicePixelRatio),
     Math.round(canvas.clientHeight*devicePixelRatio),software);
   const maps = setupSurface(gl, surface, { textureSize: 1024 });
   const bark=mode && typeof Worker==='function' ? barkStream(gl,maps) : null;
@@ -565,8 +567,8 @@ export function createLivingForest(canvas, graphics, expedition = null) {
       draw(meshes.get('far'), new Float32Array(cards));
     }
     if(pipeline) {
-      pipeline.present({vp,c,basis,jitter,elapsed:next.elapsed,climate:next.climate});
-      draws+=2;
+      pipeline.present({vp,c,basis,jitter,elapsed:next.elapsed,climate:next.climate,sky:next.sunlight,air:next.breeze,shadeMap});
+      draws+=next.sunlight?.conditions?3:2;
     }
     if(timing){
       gl.endQuery(timer.TIME_ELAPSED_EXT);

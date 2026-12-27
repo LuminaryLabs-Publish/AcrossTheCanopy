@@ -2,7 +2,8 @@
   "id": "Geometry",
   "version": "1",
   "inputs": {
-    "job": "object"
+    "job": "object",
+    "Planet": "object"
   },
   "outputs": {
     "asset": "object"
@@ -13,7 +14,8 @@
       "version": "1",
       "use": "canopy.Geometry",
       "bind": {
-        "job": "input.job"
+        "job": "input.job",
+        "Planet": "input.Planet"
       }
     }
   ],

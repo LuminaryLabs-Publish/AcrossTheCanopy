@@ -47,6 +47,9 @@ async function bootstrap() {
   session = createGameSession({ runtime, provider, capture, ...surface });
   await session.initialize({ surface: canvas, ...surface });
 
+  if(new URLSearchParams(location.search).get('resume')==='1'){
+    try{session.load();}catch(error){console.warn('Unavailable signal checkpoint',error);}
+  }
   const picker = createNexusGLPickAdapter({ getPacket: () => provider.getPickContext().packet ?? session.getPacket() });
   const input = captureEnabled ? null : createBrowserInputAdapter({
     canvas,
@@ -112,6 +115,7 @@ async function bootstrap() {
 }
 
 async function start(){
+ document.documentElement.dataset.build=typeof __ATC_BUILD__==='string'?__ATC_BUILD__:''
  const params=new URLSearchParams(location.search)
  if(!params.has('story')&&!params.has('capture')&&params.get('renderer')!=='wasm'&&document.createElement('canvas').getContext('webgl2')){
    if (params.get('world') !== 'lift') {
@@ -131,8 +135,8 @@ async function start(){
  await bootstrap()
  const link=document.createElement('a')
  link.className='signal-back'
- link.href='?world=lift'
- link.textContent='The Common Lift ↗'
+ link.href='./'
+ link.textContent='Return to the canopy ↗'
  document.body.append(link)
 }
 start().catch((error) => {

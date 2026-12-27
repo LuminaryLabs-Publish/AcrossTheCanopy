@@ -6,7 +6,10 @@
     "Atmosphere": "object",
     "Settlement": "object",
     "Forest": "object",
-    "Biome": "object"
+    "Biome": "object",
+    "Cohort": "object",
+    "Community": "object",
+    "Campaign": "object"
   },
   "outputs": {
     "asset": "object"
@@ -21,7 +24,10 @@
         "Atmosphere": "input.Atmosphere",
         "Settlement": "input.Settlement",
         "Forest": "input.Forest",
-        "Biome": "input.Biome"
+        "Biome": "input.Biome",
+        "Cohort": "input.Cohort",
+        "Community": "input.Community",
+        "Campaign": "input.Campaign"
       }
     }
   ],

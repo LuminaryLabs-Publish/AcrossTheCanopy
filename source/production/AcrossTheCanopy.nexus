@@ -9,11 +9,29 @@
   },
   "steps": [
     {
+      "id": "Planet",
+      "use": "Planet",
+      "version": "1",
+      "bind": {
+        "job": "input.job"
+      }
+    },
+    {
+      "id": "Campaign",
+      "use": "Campaign",
+      "version": "1",
+      "bind": {
+        "job": "input.job",
+        "Planet": "Planet.asset"
+      }
+    },
+    {
       "id": "Geometry",
       "use": "Geometry",
       "version": "1",
       "bind": {
-        "job": "input.job"
+        "job": "input.job",
+        "Planet": "Planet.asset"
       }
     },
     {
@@ -282,13 +300,45 @@
       }
     },
     {
+      "id": "Cohort",
+      "use": "Cohort",
+      "version": "1",
+      "bind": {
+        "job": "input.job",
+        "Forest": "Forest.asset",
+        "Biome": "Biome.asset"
+      }
+    },
+    {
+      "id": "Airflow",
+      "use": "Airflow",
+      "version": "1",
+      "bind": {
+        "job": "input.job",
+        "Planet": "Planet.asset",
+        "Biome": "Biome.asset"
+      }
+    },
+    {
+      "id": "Community",
+      "use": "Community",
+      "version": "1",
+      "bind": {
+        "job": "input.job",
+        "Settlement": "Settlement.asset",
+        "Campaign": "Campaign.asset",
+        "Cohort": "Cohort.asset"
+      }
+    },
+    {
       "id": "Atmosphere",
       "use": "Atmosphere",
       "version": "1",
       "bind": {
         "job": "input.job",
         "Biome": "Biome.asset",
-        "PBRMaterials": "PBRMaterials.asset"
+        "PBRMaterials": "PBRMaterials.asset",
+        "Airflow": "Airflow.asset"
       }
     },
     {
@@ -300,7 +350,10 @@
         "Atmosphere": "Atmosphere.asset",
         "Settlement": "Settlement.asset",
         "Forest": "Forest.asset",
-        "Biome": "Biome.asset"
+        "Biome": "Biome.asset",
+        "Cohort": "Cohort.asset",
+        "Community": "Community.asset",
+        "Campaign": "Campaign.asset"
       }
     },
     {

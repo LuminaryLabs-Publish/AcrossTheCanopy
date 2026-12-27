@@ -102,9 +102,10 @@ export function sound(prefs,notes){
         o.connect(env).connect(ctx.destination);o.start(t);o.stop(t+1.4);
         nextBell=t+(works?.87:4.1)+.19*(d%3);
       }
-      filter.frequency.setTargetAtTime(mix.frequency,t,.12);
+      const weather=Math.min(1,(p.rain??0)*.75+(p.windSpeed??0)*.025);
+      filter.frequency.setTargetAtTime(mix.frequency+weather*780,t,.12);
       filter.Q.setTargetAtTime(mix.resonance,t,.12);
-      gain.gain.setTargetAtTime(mix.gain,t,.05);
+      gain.gain.setTargetAtTime(mix.gain+weather*.032,t,.05);
       return;
     }
     filter.frequency.setTargetAtTime(p.gliding?(p.vy>0?940:545):205+p.y,ctx.currentTime,.2);

@@ -1,3 +1,5 @@
+> Living world · Start at [the production spine](./spine.jsonl). The editable game is in source/. Use npm ci with the pinned 0.0.7 dependency. Older update and deployment notes are historical. Keep publication separate from main checkpoints.
+
 # Start here
 
 ## 2026-12-27 · Current source

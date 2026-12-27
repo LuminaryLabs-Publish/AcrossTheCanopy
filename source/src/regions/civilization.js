@@ -64,13 +64,14 @@ function state(cfg) {
   if (!memo.has(cfg)) memo.set(cfg,{seeds:new Map(), plans:new Map(), wards:new Map()});
   return memo.get(cfg);
 }
+import {placeSuffix} from '../living/landmarks.js';
 const starts = 'Ember Reed Willow Ash High Silver Alder Bell Rose Wren Bracken Horn Rain Night Violet Dawn'.split(' ');
 const ends = 'reach bank fall wing hollow haven mere wick gate vale weir wood crest watch court ridge'.split(' ');
 
 // One prospective founding per catchment. Jitter and extent stay inside
 // the catchment, so a local query needs just one lookup per scale.
-function candidate(cfg,rank,i,j,k,query=false) {
-  cfg=cfg.foundation??cfg;
+function candidate(owner,rank,i,j,k,query=false) {
+  const cfg=owner.foundation??owner;
   const [kind,pitch,layers,radius,depth,min,max,lo,hi,few,many] = classes[rank];
   const ox = rank === 5 ? 0 : Math.floor(pitch*.36);
   const oz = rank === 5 ? 0 : Math.floor(pitch*.24);
@@ -82,7 +83,7 @@ function candidate(cfg,rank,i,j,k,query=false) {
     if(Math.abs(i-a*pitch-ox+shift)>bound||Math.abs(k-c*pitch-oz-shift)>bound||-j-b*layers>depth+Math.floor((layers-depth)*.32))return null;
   }
   const key = [rank,a,b,c].join('/');
-  return cached(state(cfg).seeds,key,()=>{
+  return cached(state(owner).seeds,key,()=>{
     const seed=hash(cfg.seed,cfg.layout,rank,a,b,c);
     const capital = rank===5 && !a && !b && !c;
     let x=a*pitch+ox-shift, z=c*pitch+oz+shift, y=-b*layers;
@@ -110,12 +111,12 @@ function candidate(cfg,rank,i,j,k,query=false) {
     const buildings=capital?1200:min+hash(seed,5)%(max-min+1);
     const population=capital?8000:lo+hash(seed,4)%(hi-lo+1);
     const types=capital?180:Math.min(buildings,few+hash(seed,3)%(many-few+1));
-    const name=capital?'Braidwood':starts[seed%16]+ends[(seed>>>8)%16];
+    const name=capital?'Braidwood':starts[seed%16]+ends[(seed>>>8)%16]+(owner.living?' '+placeSuffix(rank,a,b,c):'');
     // Larger homesteads split living quarters and work between two forks.
     const capacity=rank===0 && buildings>=4?Math.ceil(buildings/2):16;
     const blocks=Math.ceil(buildings/capacity);
     const culture=cultures[capital ? 40 : hash(seed,8)%cultures.length];
-    return {capacity,culture,id:'town/'+key,seed,rank,kind,name,i:x,j:y,k:z,radius,depth,buildings,population,types,
+    return {capacity,culture,...(owner.living?{lineage:true}:{}),id:'town/'+key,seed,rank,kind,name,i:x,j:y,k:z,radius,depth,buildings,population,types,
       capital,age:20+seed%857,districts:Math.min(14,blocks),blocks};
   },8192);
 }
@@ -133,9 +134,9 @@ function eligible(cfg,town) {
 
 // Anchor an inhabited vertical trunk and horizontal arterial route. Grow
 // additional wards from occupied edges in order of local suitability.
-export function planTown(cfg,town) {
-  cfg=cfg.foundation??cfg;
-  return cached(state(cfg).plans,town.id,()=>{
+export function planTown(owner,town) {
+  const cfg=owner.foundation??owner;
+  return cached(state(owner).plans,town.id,()=>{
     const cells=new Map(), fringe=new Map(), list=[];
     const address=(x,y,z)=>[town.i+x,town.j+y,town.k+z].join(':');
     function put(x,y,z){

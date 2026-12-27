@@ -1,0 +1,6 @@
+[
+  {"name":"Budbreak","days":12,"rain":0.09,"food":1,"surplus":"timber"},
+  {"name":"Bloom","days":12,"rain":-0.05,"food":2,"surplus":"cloth"},
+  {"name":"Sporefall","days":12,"rain":0.14,"food":2,"surplus":"resin"},
+  {"name":"Long winds","days":12,"rain":-0.1,"food":0,"surplus":"cord"}
+]

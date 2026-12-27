@@ -1,3 +1,4 @@
+import {projectObstacles} from '../living/landmarks.js';
 import { boughs } from './caverns.js';
 import { barriers } from './plots.js';
 import { siteAt, HEIGHT } from './atlas.js';
@@ -70,7 +71,7 @@ export function chase(s,aspect,first,still,memory={}) {
         if(here[1]+ray[1]*t<h && (X-f*dx)**2+(Z-f*dz)**2<.04){back=Math.max(.12,t-.12);break;}
       }
     }
-    for(const o of villageObstacles(site,book.sites[site.id]))
+    for(const o of [...villageObstacles(site,book.sites[site.id]),...projectObstacles(s.chronicle,site.id)])
       back=limitBoom(here,ray,back,[[o.x,0,o.z,o.r],[o.x,o.h,o.z,o.r]]);
     for(const tree of s.terrain.terrain(site,book.day).stand.trees) {
       back=limitBoom(here,ray,back,tree.path,obstruction);

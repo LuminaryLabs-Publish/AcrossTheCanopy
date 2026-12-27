@@ -9,14 +9,21 @@ import {auditGrowth} from '../src/regions/growth-audit.js';
 import {createTerrain} from '../src/regions/routes.js';
 import {cellMeshes} from '../src/regions/cell.js';
 import {villageObstacles} from '../src/regions/village.js';
-import {inhabited} from '../src/regions/civilization.js';
+import {chartWorld,bindCampaign,currentRecipe} from '../src/living/foundations.js';
+import {planet,succession,skyState} from '../src/living/planet.js';
+import {season} from '../src/living/seasons.js';
+import {signalMast,hangingNursery} from '../src/living/landmarks.js';
+import {airAt} from '../src/regions/soar-air.js';
+import {resident} from '../src/regions/dispatch.js';
+import {DAY_SECONDS} from '../src/regions/trade-community.js';
+import {inhabited,wardAt} from '../src/regions/civilization.js';
 import {moths} from '../src/regions/pollinators.js';
 import {regionalPilot} from '../src/regions/flight-pose.js';
 import {lightTile} from '../src/regions/skyline.js';
 import {digest, installFactories, loadDocuments, provider} from './runtime.mjs';
 
 export function normalize(input={}) {
-  const {seed=41731, recipe={version:2,cities:true}, day=1, address=[0,0,0], size=256}=input;
+  const {seed=planet.homeSeed, recipe=currentRecipe, day=1, address=[0,0,0], size=256}=input;
   if (!Array.isArray(address)||address.length!==3||!address.every(Number.isSafeInteger)||
       !Number.isSafeInteger(day)||day<0||![64,256,1024,2048,4096].includes(size))
     throw RangeError('Expected three signed cell coordinates, an integer day and a supported map size.');
@@ -27,7 +34,7 @@ export function normalize(input={}) {
 // silently change the registered signature, drop inputs, or swap assets
 // merely because two dependencies happen to be typed as objects.
 const ports={
-  Geometry:[],Variation:['Geometry'],PBRMaterials:['Variation'],TextureGeneration:['PBRMaterials'],LOD:['Geometry'],
+  Planet:[],Campaign:['Planet'],Geometry:['Planet'],Variation:['Geometry'],PBRMaterials:['Variation'],TextureGeneration:['PBRMaterials'],LOD:['Geometry'],
   Bark:['TextureGeneration'],Branch:['Variation'],Root:['Branch'],Leaf:['TextureGeneration','Variation'],
   Moss:['Variation','PBRMaterials'],Fungi:['Variation','LOD'],Timber:['TextureGeneration'],
   Rope:['PBRMaterials'],Fabric:['PBRMaterials'],Metalwork:['PBRMaterials'],Fasteners:['Metalwork','Timber'],
@@ -36,14 +43,15 @@ const ports={
   Platforms:['Timber','Fasteners','LOD'],Characters:['Fabric','Metalwork'],Creatures:['Variation','PBRMaterials'],
   Glider:['Characters','Rope','Fabric','Fasteners'],Forest:['GiantTree','Vegetation','Fungi','Creatures'],
   Settlement:['Buildings','Bridges','Platforms','Characters','Glider'],Biome:['Variation','Forest'],
-  Atmosphere:['Biome','PBRMaterials'],Region:['Atmosphere','Settlement','Forest','Biome'],
+  Cohort:['Forest','Biome'],Airflow:['Planet','Biome'],Community:['Settlement','Campaign','Cohort'],
+  Atmosphere:['Biome','PBRMaterials','Airflow'],Region:['Atmosphere','Settlement','Forest','Biome','Cohort','Community','Campaign'],
   Optimization:['Region','LOD'],Streaming:['Optimization'],Validation:['Streaming','Region'],
   WorldBuild:['Validation','Streaming','Region']
 };
 function checkGraph(root,documents){
   if(root?.steps?.length!==Object.keys(ports).length || documents.size!==root.steps.length+1 ||
-      root.steps[0].use!=='Geometry' || root.steps.at(-1).use!=='WorldBuild'||root.publish?.world!=='WorldBuild.asset')
-    throw Error('Expected the complete Geometry to WorldBuild production graph');
+      root.steps[0].use!=='Planet' || root.steps.at(-1).use!=='WorldBuild'||root.publish?.world!=='WorldBuild.asset')
+    throw Error('Expected the complete Planet to WorldBuild production graph');
   const seen=new Set();
   for(const step of root.steps){
     const id=step.use,doc=documents.get(id),make=doc?.steps?.[0];
@@ -91,15 +99,21 @@ export function worldFactory(documents=loadDocuments()) {
     return {material,...library[material]};
   }
   const implementations={
-    Geometry({job}) {
-      const {seed,recipe,address,day}=normalize(job);
-      const config=makeConfig(seed,recipe),site=siteAt(config,...address);
+    Planet({job}){
+      blobs=new Map();
+      state={assets:{},cache:[]};
+      return chartWorld({job});
+    },
+    Campaign:bindCampaign,
+    Geometry({job,Planet}) {
+      const {address,recipe}=Planet,day=job.day;
+      const config=makeConfig(recipe.seed,recipe),site=siteAt(config,...address);
+      if(Planet.site!==site.id)throw Error('Site and planet disagree');
       if(site.empty)throw Error('Open air at '+site.id+' has no stand. Select a solid grove.');
       const terrain=createTerrain(config).terrain(site,day);
       const issues=auditGrowth(terrain.stand);
       if(issues.length)throw Error(site.id+' '+issues.join(', '));
-      blobs=new Map();
-      state={config,site,terrain,cache:[],assets:{}};
+      Object.assign(state,{config,site,terrain});
       return {address,origin:[site.x,site.y,site.z],stride:10,units:'metres',site:site.id};
     },
     Variation:({Geometry})=>({seed:state.site.seed,profile:state.site.name,at:Geometry.origin}),
@@ -141,11 +155,29 @@ export function worldFactory(documents=loadDocuments()) {
     Settlement:({Buildings,Platforms,Bridges,Characters,Glider})=>({geometry:[...Buildings.meshes,...Bridges.meshes],
       platforms:Platforms,actors:[Characters.bind,Glider.deployed]}),
     Biome:({Variation,Forest})=>({id:state.site.profile,name:Variation.profile,weight:state.site.distribution,trees:Forest.hosts.length}),
-    Atmosphere({Biome,PBRMaterials}) {
-      const tile=lightTile(state.config,state.site);
-      return {profile:Biome.name,moisture:PBRMaterials.humidity,mask:bytes('sun',tile.mask),width:tile.width,size:tile.size};
+    Cohort({job,Forest,Biome}){
+      const ecosystem=succession(state.site,job.day);
+      return {...ecosystem,season:season(job.day).name,hosts:Forest.hosts.length,profile:Biome.id};
     },
-    Region:({Forest,Settlement,Atmosphere,Biome})=>({id:state.site.id,profile:Biome.name,sky:Atmosphere,
+    Airflow({Planet,Biome,job}){
+      const [x,y,z]=Planet.position,time=Math.max(0,job.day-1)*DAY_SECONDS;
+      return {profile:Biome.id,time,deck:airAt(state.site,x,y,z,time),
+        rim:airAt(state.site,x,y,z-26,time),conditions:skyState(state.site,time)};
+    },
+    Community({Settlement,Campaign,Cohort,job}){
+      const town=wardAt(state.site)?.town;
+      const project=Campaign.definition.project;
+      return {town:town?.name??null,people:town?.population??0,landing:Settlement.platforms.occupied,
+        crew:town?Array.from({length:Math.min(4,town.population)},(_,n)=>resident(town,n,(job.day-1)*DAY_SECONDS)):[],
+        harvest:Cohort.supply,nursery:{...Campaign.definition.garden,geometry:mesh('nursery',hangingNursery(4,{x:0,z:1},0))},
+        project:{...project,geometry:mesh('signal-mast',signalMast({x:0,z:1},0))}};
+    },
+    Atmosphere({Biome,PBRMaterials,Airflow}) {
+      const tile=lightTile(state.config,state.site);
+      return {profile:Biome.name,wind:Airflow,moisture:PBRMaterials.humidity,mask:bytes('sun',tile.mask),width:tile.width,size:tile.size};
+    },
+    Region:({Forest,Settlement,Atmosphere,Biome,Cohort,Community,Campaign})=>({id:state.site.id,profile:Biome.name,sky:Atmosphere,
+      life:Cohort,community:Community,campaign:Campaign,
       meshes:[...Forest.wood,...Forest.understory,...Settlement.geometry],dynamics:[Forest.pollinators,...Settlement.actors]}),
     Optimization:({Region,LOD})=>({levels:LOD.levels.map(lod=>{
       const visible=Region.meshes.filter(m=>m.id.endsWith('-'+lod));

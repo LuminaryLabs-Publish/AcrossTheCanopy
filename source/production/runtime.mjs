@@ -9,7 +9,7 @@ export const digest = bytes => createHash('sha256').update(bytes).digest('hex');
 const base = fileURLToPath(new URL('../', import.meta.url));
 const files = dir => readdirSync(resolve(base,dir), {recursive:true}).sort()
   .filter(p => /\.(?:js|mjs|nexus|json)$/.test(p)).map(p => dir+'/'+p.replaceAll('\\','/'));
-const paths = [...files('src'), ...files('production')];
+const paths = [...files('src'), ...files('production'), ...files('data')];
 const version = '1';
 const revision = digest(JSON.stringify([NEXUS_COMMIT,...paths.map(p=>[p,digest(readFileSync(resolve(base,p)))])]));
 

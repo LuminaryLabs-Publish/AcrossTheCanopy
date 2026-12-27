@@ -1,0 +1,27 @@
+{
+  "id": "Airflow",
+  "version": "1",
+  "inputs": {
+    "job": "object",
+    "Planet": "object",
+    "Biome": "object"
+  },
+  "outputs": {
+    "asset": "object"
+  },
+  "steps": [
+    {
+      "id": "make",
+      "version": "1",
+      "use": "canopy.Airflow",
+      "bind": {
+        "job": "input.job",
+        "Planet": "input.Planet",
+        "Biome": "input.Biome"
+      }
+    }
+  ],
+  "publish": {
+    "asset": "make.asset"
+  }
+}

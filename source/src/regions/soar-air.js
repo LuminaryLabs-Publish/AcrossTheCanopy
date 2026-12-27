@@ -1,3 +1,4 @@
+import {bendWind} from '../living/air.js';
 import { forestField } from './caverns.js';
 // Regional weather shapes Nexus wind samples. The field is independent of
 // draw distance, streaming order, and which site owns the player's mesh.
@@ -125,5 +126,5 @@ export function airAt(site, x, y, z, t = 0) {
     air.y+=(-.48+Math.sin(z/196)*.39-air.y)*f;
     air.z+=(-8.7+.012*warp+.24*speed-air.z)*f;
   }
-  return air;
+  return site.config?.living ? bendWind(site.config,x,y,z,air) : air;
 }

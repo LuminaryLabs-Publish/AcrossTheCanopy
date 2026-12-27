@@ -1,0 +1,29 @@
+{
+  "id": "Community",
+  "version": "1",
+  "inputs": {
+    "job": "object",
+    "Settlement": "object",
+    "Campaign": "object",
+    "Cohort": "object"
+  },
+  "outputs": {
+    "asset": "object"
+  },
+  "steps": [
+    {
+      "id": "make",
+      "version": "1",
+      "use": "canopy.Community",
+      "bind": {
+        "job": "input.job",
+        "Settlement": "input.Settlement",
+        "Campaign": "input.Campaign",
+        "Cohort": "input.Cohort"
+      }
+    }
+  ],
+  "publish": {
+    "asset": "make.asset"
+  }
+}

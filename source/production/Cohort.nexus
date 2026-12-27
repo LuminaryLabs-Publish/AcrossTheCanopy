@@ -1,0 +1,27 @@
+{
+  "id": "Cohort",
+  "version": "1",
+  "inputs": {
+    "job": "object",
+    "Forest": "object",
+    "Biome": "object"
+  },
+  "outputs": {
+    "asset": "object"
+  },
+  "steps": [
+    {
+      "id": "make",
+      "version": "1",
+      "use": "canopy.Cohort",
+      "bind": {
+        "job": "input.job",
+        "Forest": "input.Forest",
+        "Biome": "input.Biome"
+      }
+    }
+  ],
+  "publish": {
+    "asset": "make.asset"
+  }
+}

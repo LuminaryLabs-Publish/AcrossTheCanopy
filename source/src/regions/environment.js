@@ -1,3 +1,4 @@
+import {geosphere} from '../living/planet.js';
 import {noise3,hash32} from './spatial-noise.js';
 import {ramp} from './depth.js';
 const unit=x=>Math.max(0,Math.min(1,x));
@@ -8,7 +9,8 @@ export function groundCover(seed,x,y,z){
 
 // Bound displacements in metres so local changes of frequency never
 // stretch with distance from the world origin.
-export function environmentAt(seed,x,y,z,well){
+export function environmentAt(seed,x,y,z,well,living=0){
+  const macro=living?geosphere(seed,x,z):null;
   const n=(id,s)=>noise3(seed+id,x/s,y/s,z/s);
   const rhythm=ramp(-.26,.24,n(600,4300)+.35*n(601,17200));
   const warp=id=>245*n(id,940)+rhythm*45*n(id+10,184);
@@ -20,11 +22,11 @@ export function environmentAt(seed,x,y,z,well){
   const shaft=well?ramp(well.bottom-150,well.bottom+90,y)*
     (1-ramp(well.radius*.77,well.radius+300,Math.hypot(x-well.x,z-well.z))):0;
   const cover=groundCover(seed,x,y,z);
-  const moisture=unit(climate(630)+.19*(cover-.5));
+  const moisture=unit((macro?.water??.5)*.34-.17+climate(630)+.19*(cover-.5));
   const disturbance=climate(631),age=climate(632);
   const stability=unit(.45+.58*climate(633)-.42*disturbance-.18*age);
-  const temperature=unit(climate(634)-.12*depth);
-  const nutrients=unit(.62*climate(635)+.23*age+.15*cover);
+  const temperature=unit((macro?.heat??.5)*.4-.2+climate(634)-.12*depth);
+  const nutrients=unit((macro?.nutrients??.5)*.51-.255+.62*climate(635)+.23*age+.15*cover);
   const water=unit(moisture*.8+.4*climate(636)-.18);
   const density=unit(climate(637)+.22*stability-.12-.65*shaft);
   const sunlight=unit(.24+.73*climate(638)-.32*depth-.32*density+.92*shaft);

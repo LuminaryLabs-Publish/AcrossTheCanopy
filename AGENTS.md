@@ -1,3 +1,5 @@
+> Living world · Start at [the production spine](.agent/spine.jsonl). The editable game is in source/. Use npm ci with the pinned 0.0.7 dependency. Older update and deployment notes are historical. Keep publication separate from main checkpoints.
+
 # Across the Canopy agent operating contract
 
 Across the Canopy is a third-person point-and-click (optional first-person) 3D story greybox. The editable application lives under `source/`; the repository also contains committed root build output, while GitHub Pages CI rebuilds and deploys `source/dist`.
@@ -27,17 +29,16 @@ Across the Canopy is a third-person point-and-click (optional first-person) 3D s
 - The deterministic 2,300-tree forest uses cell visibility and LOD for atmosphere/streaming context and must not own authored story route placement.
 - Preserve the no-visible-conventional-ground rule.
 - Gameplay logic targets stable IDs and roles, not primitive mesh names/colors.
-- NexusEngine is consumed from its latest `main` branch; refresh the dependency before validation and record the resolved commit in `.agent` evidence. See `.agent/goal.md` and `docs/NEXUSGL_RENDERING.md` for integration status and proof limits.
+- Use the locked 0.0.7 source revision a671e5427. See `.agent/goal.md` and `docs/NEXUSGL_RENDERING.md` for integration status and proof limits.
 - Product-specific story/dialogue/puzzle/choice behavior remains in the AcrossTheCanopy story Kit; do not move it into reusable engine ownership casually.
 - Test/build/capture evidence tiers must remain distinct from subjective final-art/gameplay-quality approval.
 
 ## Validation
 
-Refresh the NexusEngine Git dependency from upstream `main` before validation or implementation. The package manifest tracks `#main`; the lockfile records the exact commit used for the install.
+Reproduce the Engine commit pinned by the manifest and lockfile.
 
 ```bash
 cd source
-npm update nexusengine
 npm ci
 npm run validate
 ```

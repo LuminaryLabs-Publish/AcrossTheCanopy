@@ -1,3 +1,6 @@
+import {skyState,planet,succession} from '../living/planet.js';
+import {districtState} from '../living/seasons.js';
+import {signalMast,hangingNursery,mastAnchor,gardenAnchor} from '../living/landmarks.js';
 import {moths} from './pollinators.js';
 import {cellStream} from './cell-stream.js';
 import {placeCell} from './cell.js';
@@ -104,6 +107,16 @@ function weather(s, origin) {
       site.r8?.fungi > 0.5 && n % 2 === 0 ? blue : n % 3 ? paper : glow,
     );
   }
+  if(s.config.living) {
+    const rain=skyState(site,t).rain;
+    for(let n=0;n<Math.floor(145*rain);n++) {
+      const point=[p.x-origin[0]+((n*2.618+air.x*t*.1)%18+18)%18-9,
+        p.y-origin[1]+((n*7.21-16*t)%17+17)%17-8,
+        p.z-origin[2]+((n*5.852+air.z*t*.1)%18+18)%18-9];
+      out.tri(point,[point[0]+.013,point[1],point[2]+.013],
+        [point[0]-.013*air.x,point[1]+.27,point[2]-.013*air.z],tint(0x94baba));
+    }
+  }
   return out.finish();
 }
 
@@ -138,6 +151,7 @@ export function openView(canvas, s) {
     report = {},
     last = 0;
   const boom = {};
+  const drift=[0,0,0];
   const expansive=s.config.wilds?longView(s.config):null;
   const arches=new Map();
   const groups=(s.config.caverns||s.config.wilds)?boughs(s.config).groups:[];
@@ -176,6 +190,15 @@ export function openView(canvas, s) {
     const actors = [];
     const casters = [];
     for (const { site: a, distance } of near) {
+      if(s.chronicle?.gardens[a.id]&&visible.has(a.id)&&distance<120){
+        const wind=airAt(a,a.x+gardenAnchor.x,a.y+2,a.z+gardenAnchor.z,book.clock);
+        const {supply}=districtState(a,book,s.chronicle);
+        actors.push(assemble([hangingNursery(supply,wind,book.clock)],a.x-origin[0],a.y-origin[1],a.z-origin[2]));
+      }
+      if(s.chronicle?.masts[a.id]&&visible.has(a.id)){
+        const wind=airAt(a,a.x+mastAnchor.x,a.y+7,a.z+mastAnchor.z,book.clock);
+        actors.push(assemble([signalMast(wind,book.clock)],a.x-origin[0],a.y-origin[1],a.z-origin[2]));
+      }
       if (visible.get(a.id)?.lod !== 0) {
         if(s.config.cities&&distance<200&&visible.has(a.id)&&inhabited(a)){
           actors.push(assemble([residents(a,book.clock,book,p,camera.position,true)],a.x-origin[0],a.y-origin[1],a.z-origin[2]));
@@ -195,13 +218,16 @@ export function openView(canvas, s) {
     }
     if (s.ride) actors.push(cabin(local));
     if(!reduced && !site.empty && site.moisture>.28 && Math.abs(site.y-p.y)<14)
-      actors.push(assemble([moths(site,book.clock)],site.x-origin[0],site.y-origin[1],site.z-origin[2]));
+      actors.push(assemble([moths(site,book.clock,s.config.living?Math.min(14,succession(site,book.day).pollinators+districtState(site,book,s.chronicle).supply):6)],site.x-origin[0],site.y-origin[1],site.z-origin[2]));
     const dynamic = [
       ['crew', assemble(actors)],
       ['thermal', weather(s, origin)],
     ];
     const habitat = biomeAt(s.config,p.x,p.y,p.z);
-    const target = [habitat.light, habitat.moisture, habitat.gap, 1];
+    const conditions=skyState(site,book.clock);
+    const target = [habitat.light, s.config.living?Math.min(1,habitat.moisture+.45*conditions.rain):habitat.moisture, habitat.gap, 1];
+    const dt=Math.min(.2,s.elapsed-last);
+    drift[0]+=s.air.x*dt;drift[1]+=s.air.y*dt;drift[2]+=s.air.z*dt;
     const f = 1 - Math.exp(-3 * (s.elapsed - last));
     last = s.elapsed;
     climate = climate ? climate.map((v, i) => v + (target[i] - v) * f) : target;
@@ -222,6 +248,8 @@ export function openView(canvas, s) {
         [u, v] = solar(...origin);
       const shaft = wellInfluence(site.well,p.x,p.y,p.z);
       const params = [t.mist*(1-.48*shaft), t.warmth, t.shafts+.35*shaft, t.cloudiness, t.nightTint, t.airglow];
+      params[0]=params[0]*.79+.21*conditions.density;
+      params[3]=params[3]*.69+.31*conditions.cloud;
       ambient = ambient ? ambient.map((x, i) => x + (params[i] - x) * f) : params;
       daylight = visibility(tile, p);
       const caps = terrain
@@ -237,6 +265,8 @@ export function openView(canvas, s) {
       }).flat();
       const chamber=(s.config.caverns||s.config.wilds)?Math.min(1,Math.max(0,(forestField(s.config.seed).sample(...positions).open+360)/360)):0;
       light = {
+        conditions,drift,cloudHeight:planet.climate.cloudHeight,
+        daylight:Math.max(0,1-Math.max(0,TOP-elevation)/planet.climate.sunLimit),
         chamber, origin, pit:s.config.wilds && site.well ?
           [site.well.x-origin[0],site.well.z-origin[2],site.well.radius,site.well.bottom-origin[1]]:null, foliage:habitat.foliage,
         tile,

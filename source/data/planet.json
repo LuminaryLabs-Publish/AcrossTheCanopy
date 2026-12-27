@@ -1,0 +1,19 @@
+{
+  "version": 1,
+  "homeSeed": 41731,
+  "radiusMetres": 6100000,
+  "cellMetres": [112,72,112],
+  "crownMetres": 96,
+  "ocean": { "heat": 0.72, "nutrients": 0.83 },
+  "climate": { "belt": 38000, "stormSeconds": 290, "cloudHeight": 125, "sunLimit": 500 },
+  "skywells": {
+    "spacing": 4032, "offset": -2016,
+    "anchors": [
+      {"i":-1,"k":0,"name":"Needle Eye","diameter":50,"depth":1728},
+      {"i":0,"k":0,"name":"Rimwatch","diameter":1000,"depth":1728},
+      {"i":1,"k":0,"name":"Copper Throat","diameter":400,"depth":1728}
+    ]
+  },
+  "nursery": { "minimumSoil":0.26, "rootSupply":0.21, "binding":0.48, "retentionDays":13 },
+  "flight": { "shelter":0.76, "deflection":0.82, "lee":0.48, "corridorGain":0.18 }
+}

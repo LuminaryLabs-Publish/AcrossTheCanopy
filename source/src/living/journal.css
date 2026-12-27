@@ -1,0 +1,20 @@
+.wilds dialog[data-page="logbook"] {width:min(650px,95vw);background:#102f2d;}
+.wilds [data-page="logbook"] section {scrollbar-color:#bda16b #102f2d;}
+.wilds .leaflet .loghead {
+  padding:18px 20px;border-radius:12px;color:#183c37;
+  background:radial-gradient(circle at 88% 34%,#fff9d4 0 26px,transparent 27px),
+    linear-gradient(138deg,#ffd38b,#c9e5bd 73%,#75b3a0);
+}
+.wilds .leaflet .loghead h3 {margin:6px 0;font-size:27px;color:#17332a;max-width:78%;}
+.wilds .leaflet .loghead small {letter-spacing:.13em;color:#365043;font-weight:700;}
+.wilds .leaflet article {margin:16px 0 12px;}
+.wilds .leaflet progress {width:100%;height:8px;display:block;margin:0 0 14px;accent-color:#f9cc75;}
+.wilds .leaflet summary {cursor:pointer;font-weight:700;color:#b0dbca;padding:14px 0;}
+.wilds .leaflet details {border-top:1px solid var(--line);margin-top:18px;}
+.wilds .leaflet p {color:#d7e6d6;}
+.wilds .leaflet button:disabled {opacity:.65;}
+@media(max-width:540px){
+  .wilds .leaflet .loghead {padding:12px 14px;background:linear-gradient(130deg,#ffd38b,#a5d9bd);}
+  .wilds .leaflet .loghead h3{max-width:none;font-size:22px;}
+  .wilds [data-page="logbook"] section {padding:12px 14px;}
+}

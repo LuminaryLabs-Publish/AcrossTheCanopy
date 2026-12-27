@@ -8,7 +8,7 @@ import {resolve} from 'node:path';
 export function buildId(){
   const root=fileURLToPath(new URL('.',import.meta.url));
   const files=['package.json','package-lock.json','index.html','vite.config.js','build-id.mjs'];
-  for(const dir of ['src','public']){
+  for(const dir of ['src','public','data','production']){
     for(const entry of readdirSync(resolve(root,dir),{recursive:true,withFileTypes:true})){
       if(entry.isFile()){
         const path=resolve(entry.parentPath,entry.name).slice(root.length);

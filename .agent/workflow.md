@@ -1,3 +1,5 @@
+> Living world · Start at [the production spine](./spine.jsonl). The editable game is in source/. Use npm ci with the pinned 0.0.7 dependency. Older update and deployment notes are historical. Keep publication separate from main checkpoints.
+
 # Workflow
 
 ## Before editing
@@ -13,7 +15,6 @@
 
 ```bash
 cd source
-npm update nexusengine
 npm ci
 npm test
 npm run build

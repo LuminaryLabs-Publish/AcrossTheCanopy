@@ -18,13 +18,14 @@ export function cellMeshes(config, site, record, lod) {
   return parts;
 }
 
-export function placeCell(parts, x, y, z) {
+export function placeCell(parts, x=0, y=0, z=0) {
   const data = new Float32Array(parts.reduce((sum, part) => sum + part.length, 0));
   let offset = 0;
   for (const part of parts) {
     data.set(part, offset);
     offset += part.length;
   }
+  if(x===0&&y===0&&z===0)return data;
   for (let i = 0; i < data.length; i += 10) {
     data[i] += x;
     data[i+1] += y;

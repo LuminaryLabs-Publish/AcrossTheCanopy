@@ -1,3 +1,7 @@
+import {openWorld} from '../living/boot.js';
+import {fieldJournal,walkHint} from '../living/journal.js';
+import {skyState,succession} from '../living/planet.js';
+import {unpack} from './journey.js';
 import { siteAt, nearestSite, cavernStart } from './atlas.js';
 import { shaft } from './ecology.js';
 import { ledge } from './caverns.js';
@@ -14,10 +18,11 @@ import { openView } from './view.js';
 import { sound } from '../world/controls.js';
 import '../world/world.css';
 import './regions.css';
+import '../living/journal.css';
 
 const $ = (selector) => document.querySelector(selector);
 const dead = () => ({ x: 0, y: 0 });
-export function play(params) {
+export async function play(params) {
   const canvas = $('#world'),
     host = $('#app');
   document.title = 'Across the Canopy · Open world';
@@ -62,6 +67,13 @@ export function play(params) {
       config=preserve?prior:makeConfig(config.seed,{...prior,volumetric:true});
     }
   }
+  if(config.volumetric&&!config.living&&!params.has('world')){
+    let existing=false;
+    try{existing=!!store?.getItem(worldKey(config));}catch{existing=true;}
+    if(!existing||params.get('living')==='1')config=makeConfig(config.seed,{...config,living:1});
+  }
+  const production=config.living?await openWorld(config):null;
+  if(production)config=production.config;
   const game = journey(config, store, {persistentCanopy:!flightPreview}),
     { s } = game;
   const desk=config.cities?cityDesk(game):null;
@@ -117,6 +129,7 @@ export function play(params) {
     '<div class="ribbon"><button id="locale" data-do="atlas"><small></small><strong></strong></button><nav>' +
     button('deck', 'Deck', 'gold') +
     (desk?button('book','Craft'):button('editor', 'Regions')) +
+    (s.chronicle&&!flightPreview?button('logbook','Journal'):'')+
     button('help', 'Menu') +
     '</nav></div>' +
     '<div class="reading"><b></b><small></small></div><div id="signal" role="status"></div>' +
@@ -195,7 +208,9 @@ export function play(params) {
     const scroll = keep ? body.scrollTop : 0;
     let title = site.name,
       html = '';
-    if(desk&&['atlas','visit','journal','book'].includes(page)){
+    if(s.chronicle&&page==='logbook'){
+      [title,html]=fieldJournal(game);
+    }else if(desk&&['atlas','visit','journal','book'].includes(page)){
       [title,html]=desk.page(page);
       if(page==='atlas'&&site.well&&s.p.y>site.well.bottom)html+=button('aim-well','Face Skywell');
     } else if (page === 'deck') {
@@ -275,13 +290,14 @@ export function play(params) {
         '<p><b>WASD</b> Move or bank · <b>Drag / Arrows</b> Look<br><b>G</b> Launch or fold · <b>Space</b> Tap to jump · Hold to glide · Release to fold<br>Aim down to dive, up to recover<br><b>Shift</b> Sprint or dive · <b>F</b> Pull up · <b>S / B</b> Flare<br><b>E</b> Visit deck · <b>M</b> Atlas · <b>V</b> Camera · <b>R</b> Recall</p>' +
         '<p>Start braking about 25 metres before a landing. For freight, switch frames on deck and take a lift or bridge. Your last deck and world changes are saved separately for each recipe.</p>' +
         (desk&&market()&&!still?button('arrival','Replay arrival'):'')+
-        (desk?button('book','Craft · C')+button('journal','Journal · J')+button('editor','World tools'):'')+
+        (desk?button('book','Craft · C')+(s.chronicle&&!flightPreview?button('logbook','Journal · J'):button('journal','Journal · J'))+button('editor','World tools'):'')+
         button('atlas', 'Atlas') +
         button('camera', first ? 'Chase camera' : 'First person') +
         button('motion', still ? 'Enable camera motion' : 'Reduce motion') +
         button('sound', prefs.mute ? 'Sound on' : 'Mute') +
         button('recall', 'Return to deck') +
-        '<article><a href="?world=lift">The Common Lift ↗</a><a href="?story=signal">The Upward Signal ↗</a></article>';
+        (s.chronicle&&!flightPreview?'<article>'+button('logbook','Adventures and backups')+'</article>':
+          '<article><a href="?world=lift">The Common Lift ↗</a><a href="?story=signal">The Upward Signal ↗</a></article>');
     }
     box.dataset.page = page;
     $('.wilds h2').textContent = title;
@@ -289,7 +305,57 @@ export function play(params) {
     body.scrollTop = scroll;
     if (!keep) box.querySelector('button').focus();
   }
+  let transferring=false;
+  function restore(){
+    const file=document.createElement('input');
+    file.type='file';file.accept='application/json';
+    file.onchange=async()=>{
+      try{
+        const picked=file.files[0];
+        if(!picked||picked.size>5000000)throw Error();
+        const raw=await picked.text(),data=JSON.parse(raw);
+        const next=makeConfig(data.config.seed,data.config);
+        if(!next.living||!unpack(next,raw)||!store||flightPreview)throw Error();
+        const key=worldKey(next);
+        if(store.getItem(key)&&!confirm('Replace the progress for world '+next.seed+' with this backup?'))return;
+        if(key!==worldKey(config)&&!game.save())return feedback('Save this world before switching.');
+        const old=store.getItem(key);
+        try{
+          store.setItem(key,JSON.stringify(data));
+          store.setItem(prefix+'last',JSON.stringify(next));
+        }catch(error){
+          if(old===null)store.removeItem(key);else store.setItem(key,old);
+          throw error;
+        }
+        transferring=true;
+        window.removeEventListener('pagehide',game.save);
+        location.assign('./');
+      }catch{feedback('Cannot load this backup. Choose a valid regional world and check storage.');}
+    };
+    file.click();
+  }
   function choose(cmd) {
+    if(s.chronicle&&!flightPreview){
+      if(cmd==='logbook')return show(panel==='logbook'?'':'logbook');
+      if(cmd==='backup'){
+        const a=document.createElement('a');
+        a.download='Canopy-'+config.seed+'-day-'+s.book.day+'.json';
+        a.href=URL.createObjectURL(new Blob([game.snapshot()],{type:'application/json'}));
+        a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000);
+        return;
+      }
+      if(cmd==='restore')return restore();
+      if(cmd.startsWith('log-')){
+        const result=game.log(cmd.slice(4));
+        if(result?.route){
+          try{store.setItem(prefix+'last',JSON.stringify(config));}
+          catch{return feedback('Cannot remember this world. Check your storage.');}
+          location.assign(result.route);return;
+        }
+        feedback(result);music.cue('bell');return show('logbook',true);
+      }
+      if(cmd==='glide'&&s.chronicle.flight==='walking')return show('logbook');
+    }
     if(config.caverns){
       if(cmd==='deck')cmd='recall';
       if(['book','journal','atlas','editor'].includes(cmd))return section.toggle();
@@ -455,7 +521,7 @@ export function play(params) {
     endIntro();
     if (e.altKey || e.ctrlKey || e.metaKey || e.repeat) return;
     if (panel) {
-      if(desk&&((e.code==='KeyC'&&panel==='book')||(e.code==='KeyJ'&&panel==='journal')||(e.code==='KeyE'&&panel==='visit')))return show('');
+      if(desk&&((e.code==='KeyC'&&panel==='book')||(e.code==='KeyJ'&&(panel==='journal'||panel==='logbook'))||(e.code==='KeyE'&&panel==='visit')))return show('');
       if ((e.code === 'KeyE' && panel === 'deck') || (e.code === 'KeyM' && panel === 'atlas')) show('');
       return;
     }
@@ -467,7 +533,7 @@ export function play(params) {
     if(config.caverns&&e.code==='KeyX')return section.toggle();
     keys.add(e.code);
     const cmd = {
-      KeyC: desk?'book':null, KeyJ:desk?'journal':null,
+      KeyC: desk?'book':null, KeyJ:s.chronicle&&!flightPreview?'logbook':desk?'journal':null,
       KeyE: 'deck',
       KeyM: 'atlas',
       KeyR: 'recall',
@@ -486,7 +552,7 @@ export function play(params) {
   addEventListener('pagehide', game.save);
   document.addEventListener('visibilitychange', () => {
     if (document.hidden) {
-      game.save();
+      if(!transferring)game.save();
       clear();
       music.hush();
     }
@@ -627,7 +693,11 @@ export function play(params) {
       if(!p.gliding&&p.grounded)write('.reading small','Overlook');
       section.update(p);
     }
-    write('[data-do="glide"]', p.gliding ? 'Fold' : 'Glide');
+    if(s.chronicle?.flight==='walking'&&s.intro===undefined){
+      write('.hotkeys','WASD   Walk     E   Visit     M   Atlas     J   Journal');
+      if(s.ttl<=0)write('#signal',game.docked()?walkHint(s.chronicle):'Return to deck · R to recall');
+    }
+    write('[data-do="glide"]',s.chronicle?.flight==='walking'?'Train':p.gliding?'Fold':'Glide');
     write('[data-hold="ShiftLeft"]', p.gliding ? 'Dive' : 'Run');
   }
   const section=config.caverns?inspector(config,ui):null;
@@ -665,7 +735,8 @@ export function play(params) {
         game.save();
         autosave = s.elapsed;
       }
-      music.atmosphere({ ...s.p, windY:s.air.y, elapsed:s.elapsed, district:wardAt(s.site)?.district });
+      music.atmosphere({ ...s.p, windY:s.air.y,
+        ...(s.chronicle?{windSpeed:Math.hypot(s.air.x,s.air.z),rain:skyState(s.site,s.book.clock).rain}:{}), elapsed:s.elapsed, district:wardAt(s.site)?.district });
       view.draw(first, still);
       hud();
     }
@@ -676,6 +747,9 @@ export function play(params) {
     snapshot: () =>
       structuredClone({
         config,
+        production,chronicle:s.chronicle,
+        conditions:config.living?skyState(s.site,s.book.clock):null,
+        grove:config.living?succession(s.site,s.book.day):null,
         city:desk?locationName(s.site):null,
         site: s.site,
         home: s.home.id,

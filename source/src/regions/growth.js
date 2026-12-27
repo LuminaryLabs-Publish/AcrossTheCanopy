@@ -1,3 +1,4 @@
+import {succession,rootingSoil,planet} from '../living/planet.js';
 import { biomeAt } from './atlas.js';
 import { gyroid, gyroidGradient } from './gyroid.js';
 
@@ -507,11 +508,12 @@ function collect(site, stand, tree) {
       const pos = host.path[station];
       const fork = host.role === 'fork';
       const area = pos[3] ** 2 * (fork ? 3 : 1.7);
-      const soil = dead
+      const initialSoil = dead
         ? clamp(tree.rot * 3 + tree.fungi * 0.36)
         : clamp(
             (fork ? 0.44 : 0.08) + site.density * 0.31 + random(seed, 'litter') * 0.35 - 0.18 * site.wind,
           );
+      const soil = stand.cohort ? rootingSoil(initialSoil,stand.cohort,dead||fork?1:.82) : initialSoil;
       const water = clamp(site.moisture * (0.7 + random(seed, 'drip') * 0.43 + soil * 0.34));
       const opening = stand.events.some((e) => e.type === 'collapse') ? 0.13 : 0;
       const light = clamp(
@@ -611,6 +613,10 @@ function colonize(site, stand, tree, ancestors = []) {
   let occupied = 0;
   for (const { pocket, host, seed, stationRatio } of collect(site, stand, tree)) {
     const reject = (reason) => stand.rejected.push({ id: pocket.id, reason });
+    if (stand.cohort && (pocket.soil<planet.nursery.minimumSoil||stand.cohort.supply<planet.nursery.rootSupply)) {
+      reject('nutrient supply');
+      continue;
+    }
     if (pocket.water < 0.18) {
       reject('dry');
       continue;
@@ -716,6 +722,7 @@ export function growStand(site, day = 0) {
     }
   }
   if(site.empty)return stand;
+  if(site.config?.living)stand.cohort=succession(site,day);
   history(site, stand);
   for (const tree of trees.slice().sort((a, b) => b.rot - a.rot)) colonize(site, stand, tree);
   if (site.r8) {

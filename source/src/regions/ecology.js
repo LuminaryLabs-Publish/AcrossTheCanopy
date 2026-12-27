@@ -1,3 +1,5 @@
+import {planet} from '../living/planet.js';
+import newHabitats from '../../data/habitats.json' with {type:'json'};
 import {environmentAt,habitats} from './environment.js';
 // The ecological palette is separate from the 16 serialized ancestry weights.
 // A descendant inherits a growth habit and its six editable depth bands.
@@ -5,28 +7,7 @@ import { noise3, hash32 as hash } from './spatial-noise.js';
 import { ramp } from './depth.js';
 
 // name, ancestry, wind, moisture, light, age, density, gap, leaf pigment
-export const newHabitats = [
-  ['Pearl Crowns',15,.72,.41,.96,.59,.70,.42,0xbad969],
-  ['Silverleaf Heights',8,.91,.38,.88,.73,.55,.60,0x8cc8a2],
-  ['Sunfruit Orchards',11,.37,.63,.82,.41,.71,.39,0xce9731],
-  ['Copperwood',14,.51,.33,.81,.98,.57,.48,0xc16c36],
-  ['Rainstep Terraces',9,.49,.89,.64,.81,.85,.31,0x599d44],
-  ['Stormbreak Pines',13,.99,.48,.72,.86,.66,.54,0x2a7958],
-  ['Wind Harps',8,.96,.36,.89,.52,.34,.79,0xc5c264],
-  ['Glass Ferns',12,.46,.94,.67,.37,.79,.39,0x6bceb0],
-  ['Orchid Veils',7,.34,.91,.56,.61,.85,.28,0xb46893],
-  ['Knotwood',3,.42,.61,.64,.98,.96,.19,0x5d903c],
-  ['Mossback Ridges',6,.22,.92,.52,.95,.91,.31,0x91ad32],
-  ['Cloud Cisterns',10,.31,.98,.51,.69,.63,.59,0x4f9295],
-  ['Strangler Groves',3,.20,.85,.37,.94,.99,.13,0x427533],
-  ['Hanging Reedbeds',7,.65,.78,.53,.51,.72,.48,0xb69953],
-  ['Resin Hollows',4,.25,.55,.44,.99,.78,.27,0xc58938],
-  ['Ashen Arches',13,.62,.16,.55,.87,.41,.70,0x837165],
-  ['Lantern Gills',5,.17,.95,.31,.91,.83,.37,0x34beb2],
-  ['Spore Reefs',5,.48,.91,.22,.68,.68,.55,0x9971c4],
-  ['Blue Root Vaults',4,.18,.77,.23,.99,.76,.45,0x416ab1],
-  ['Ember Mycelium',5,.33,.84,.25,.82,.88,.34,0xe05e37],
-];
+export {newHabitats};
 const pigments=[0x8dbc62,0x43833e,0x659642,0x347861,0x488ca6,0x759637,0x599d52,0xaabf6b,
   0x62a76c,0x539284,0x97c347,0x4a9a76,0x987d4a,0xdba439,0x9cc969,0xc2a15a];
 const channels=['wind','moisture','light','age','density','gap'];
@@ -42,9 +23,9 @@ const mid=[1,2,3,5,6,7,8,9,10,11,12,13,20,23,24,25,26,27,28,29,30,31];
 const deep=[3,4,5,6,8,9,11,26,27,28,29,30,31,32,33,34,35];
 // Warp before interpolation. A point on either side of an ownership seam
 // samples the same eight ecological sources with continuous derivatives.
-export function ecology(seed,x,y,z,profiles,volume=true){
+export function ecology(seed,x,y,z,profiles,volume=true,living=0){
   const list=palette(profiles);
-  const environment=volume?environmentAt(seed,x,y,z,localShaft(seed,x,z)):null;
+  const environment=volume?environmentAt(seed,x,y,z,localShaft(seed,x,z),living):null;
   const weights=volume?habitats(seed,environment,list):Array(list.length).fill(0);
   if(!volume){
   const a=x/680,b=(y-96)/390,c=z/680;
@@ -81,7 +62,7 @@ export function ecology(seed,x,y,z,profiles,volume=true){
 }
 
 export function blendStand(site,profiles,seed){
-  const e=ecology(seed,site.x,site.y,site.z,profiles,!!site.config.volumetric);
+  const e=ecology(seed,site.x,site.y,site.z,profiles,!!site.config.volumetric,site.config.living);
   if(e.environment)site.environment=Object.freeze(e.environment);
   const t=.87*ramp(550,1350,Math.hypot(site.x,site.z,site.y-96));
   if(!t)return;
@@ -95,18 +76,18 @@ export function blendStand(site,profiles,seed){
 
 // The three reference shafts use the same rim builder as wilderness wells.
 // The measured dimension is the clear flyable diameter, in metres.
-export const spacing=4032;
+export const spacing=planet.skywells.spacing;
 export function shaft(seed,i,k){
-  const home=k===0&&Math.abs(i)<=1;
+  const home=planet.skywells.anchors.find(a=>a.i===i&&a.k===k);
   const t=hash(seed,i,921,k);
-  const width=home?[50,1000,400][i+1]:50+Math.round(950*((t%65536)/65535)**2);
+  const width=home?home.diameter:50+Math.round(950*((t%65536)/65535)**2);
   const x=i*spacing+(home?0:(t%1201)-600);
-  const z=k*spacing-2016+(home?0:((t>>>12)%1201)-600);
-  const depth=home?1728:1440+72*(t%17);
+  const z=k*spacing+planet.skywells.offset+(home?0:((t>>>12)%1201)-600);
+  const depth=home?home.depth:1440+72*(t%17);
   return {x,z,top:96,radius:width/2,depth,bottom:96-depth,id:i+','+k,seed:t};
 }
 export function localShaft(seed,x,z){
-  const w=shaft(seed,Math.round(x/spacing),Math.round((z+2016)/spacing));
+  const w=shaft(seed,Math.round(x/spacing),Math.round((z-planet.skywells.offset)/spacing));
   return Math.hypot(x-w.x,z-w.z)<w.radius+360?w:null;
 }
 

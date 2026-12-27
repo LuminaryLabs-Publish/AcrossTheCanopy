@@ -327,6 +327,8 @@ export function timber(site, stand, lod = 0) {
   const drape = site.r8 ? 0.48 + 1.12 * (site.r8.drape ?? 0.5) : 1;
   for (const t of trees) {
     if (t.role === 'fallen') continue;
+    // One stressed younger cohort thins while the older host retains its crown.
+    if(t.generation && stand.cohort && (t.seed%100)/100<stand.cohort.decline*.75)continue;
     const rand = dice(t.seed);
     const detailed = old < 2 && t.role === 'ancient';
     crown(out, t, t, site, foliage, rand, detailed);

@@ -1,3 +1,5 @@
+import {planet} from '../living/planet.js';
+import profiles from '../../data/profiles.json' with {type:'json'};
 import {wardAt} from './civilization.js';
 import { blendStand, ecology, localShaft } from './ecology.js';
 import { forestField } from './caverns.js';
@@ -5,28 +7,8 @@ import { gyroid } from './gyroid.js';
 import { growthPattern, wellColumn } from './forest-patterns.js';
 import { ramp, readCurves, shapeSite } from './depth.js';
 // Each lattice cell owns one grove. Signed coordinates are identities, never LOD keys.
-export const STEP = 112,
-  HEIGHT = 72,
-  TOP = 96;
-export const profiles = [
-  // exposure, moisture, light, age, density, open space
-  ['Skywells', 0.82, 0.34, 0.92, 0.77, 0.29, 0.95],
-  ['Dense Canopy', 0.26, 0.72, 0.52, 0.83, 0.99, 0.21],
-  ['Braidwood', 0.46, 0.58, 0.71, 0.92, 0.79, 0.36],
-  ['Hollow Giants', 0.21, 0.7, 0.32, 0.98, 0.55, 0.53],
-  ['Fungal Canopy', 0.22, 0.96, 0.24, 0.88, 0.81, 0.32],
-  ['Fallen Canopy', 0.36, 0.77, 0.44, 0.96, 0.69, 0.42],
-  ['Hanging Forest', 0.32, 0.81, 0.46, 0.66, 0.75, 0.46],
-  ['Windlands', 0.98, 0.25, 0.96, 0.53, 0.35, 0.82],
-  ['Basin Boughs', 0.31, 0.89, 0.61, 0.67, 0.84, 0.33],
-  ['Fog Basins', 0.16, 0.99, 0.32, 0.78, 0.65, 0.47],
-  ['Nursery Forest', 0.48, 0.65, 0.83, 0.22, 0.88, 0.51],
-  ['Veilwood', 0.27, 0.91, 0.47, 0.76, 0.82, 0.37],
-  ['Shatterwood', 0.77, 0.33, 0.73, 0.93, 0.49, 0.63],
-  ['Amber Groves', 0.51, 0.38, 0.72, 0.86, 0.55, 0.44],
-  ['Lightning Crown', 0.96, 0.47, 0.93, 0.97, 0.38, 0.71],
-  ['Sunscar', 0.73, 0.09, 0.99, 0.67, 0.36, 0.89],
-];
+export const [STEP,HEIGHT] = planet.cellMetres, TOP=planet.crownMetres;
+export {profiles};
 export const controls = {
   gap: ['Opening', -0.4, 0.4],
   wind: ['Wind', -0.4, 0.4],
@@ -89,6 +71,7 @@ export function makeConfig(seed = 41731, changes = {}) {
     Object.defineProperty(out,'foundation',{value:Object.freeze({...out})});
     out.wilds=true;
     if(changes.volumetric===true)out.volumetric=true;
+    if(out.volumetric && changes.living===1)out.living=1;
   }
   return Object.freeze(out);
 }
@@ -267,7 +250,7 @@ export function biomeAt(config, x, y, z) {
   }
   const best=distribution.indexOf(Math.max(...distribution));
   if(config.wilds){
-    const env=ecology(config.seed,x,y,z,profiles,!!config.volumetric);
+    const env=ecology(config.seed,x,y,z,profiles,!!config.volumetric,config.living);
     const t=ramp(550,1350,Math.hypot(x,z,y-TOP));
     const well=localShaft(config.seed,x,z);
     const inside=well && y>well.bottom && Math.hypot(x-well.x,z-well.z)<well.radius;

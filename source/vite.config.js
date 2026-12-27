@@ -6,7 +6,11 @@ import { resolve } from 'node:path';
 const wasmArtifacts = resolve('node_modules/nexusengine/kits/render/graphics-language-kit/runtime/artifacts');
 
 function copyNexusGlRuntime() {
+  let destination;
   return {
+    configResolved({root,build}){
+      destination=resolve(root,build.outDir,build.assetsDir,'artifacts');
+    },
     name: 'across-copy-nexusgl-runtime',
     configureServer(server) {
       server.middlewares.use(async (request, response, next) => {
@@ -23,7 +27,6 @@ function copyNexusGlRuntime() {
       });
     },
     async closeBundle() {
-      const destination = resolve('dist/assets/artifacts');
       await mkdir(destination, { recursive: true });
       for (const file of ['manifest.json', 'nexusgl.mjs', 'nexusgl.wasm']) {
         await copyFile(resolve(wasmArtifacts, file), resolve(destination, file));

@@ -1,3 +1,5 @@
+import {passageSeconds} from '../living/chronicle.js';
+import {season} from '../living/seasons.js';
 import { directions, directory, elevation } from './wayfinding.js';
 import { districts, wardAt, discovery, ports, planTown, siteFor, hash, nameOf, metric } from './civilization.js';
 import { propertyAt } from './plots.js';
@@ -17,7 +19,10 @@ export function resident(town,n,clock){
   const seed=hash(town.seed,n);
   const district=hash(town.seed,Math.floor(n/4))%town.districts;
   const shift=(clock+seed%120)%120;
-  return {id:town.id+'/person/'+n,name:first[n%first.length]+' '+last[(Math.floor(n/first.length)+town.seed)%last.length],
+  const generation=Math.floor(n/(first.length*last.length));
+  const lineage=town.lineage&&generation?
+    '-'+last[generation%last.length]+(generation>=last.length?String(1+Math.floor(generation/last.length)):''):'';
+  return {id:town.id+'/person/'+n,name:first[n%first.length]+' '+last[(Math.floor(n/first.length)+town.seed)%last.length]+lineage,
     home:Math.floor(n/4)%town.buildings,work:seed%town.buildings,district,
     job:['Keeper','Rigger','Baker','Sailmaker','Pilot','Mechanic','Apprentice','Weaver'][seed%8],
     activity:shift<50?'working':shift<65?'at market':shift<100?'home':'commuting'};
@@ -94,11 +99,16 @@ function craft(bag,key){
 const here=(s)=>!!discovery(s.site)&&s.p.grounded&&Math.hypot(s.p.x-s.site.x,s.p.z-s.site.z)<7&&Math.abs(s.p.y-s.site.y)<.5;
 // Settlement exports are stable. Off-screen scarcity is evaluated from
 // the shared market day instead of stepping a process for every shop.
-export function market(w,day,log){
+export function market(w,day,log,chronicle){
   const specialty=(w.town.culture.craft+w.district)%goods.length;
   const scarce=(specialty+1+hash(w.town.seed,day,w.district)%5)%goods.length;
   const exportGood=goods[specialty];
   const prices=Object.fromEntries(goods.map((g,i)=>[g,i===scarce && !(w.town.capital&&w.index===0) && !log.story103?2:1]));
+  if(chronicle){
+    prices[season(day).surplus]=1;
+    if(chronicle.masts[w.id])prices.brass=1;
+    if(chronicle.gardens[w.id]?.donated>0)prices.resin=1;
+  }
   return {exportGood,prices};
 }
 const btn=(key,label,off=false)=>button('city-'+key,label,'',off);
@@ -138,8 +148,8 @@ export function cityDesk(game) {
       const person=resident(t,lot.n%t.population,book.clock);
       const role=lot.shop?'Shop':lot.workshop?'Workshop':'Household';
       const available=journal.orders[lot.id]!==book.day;
-      const {prices,exportGood}=market(w,book.day,journal.log);
-      const item=lot.workshop?market(w,book.day,journal.log).exportGood:goods[lot.seed%goods.length];
+      const {prices,exportGood}=market(w,book.day,journal.log,s.chronicle);
+      const item=lot.workshop?market(w,book.day,journal.log,s.chronicle).exportGood:goods[lot.seed%goods.length];
       return [lot.label,'<small>'+role+' · '+heading+' · '+book.credits+' marks</small><p>'+person.name+
         ' · '+person.job+' · '+person.activity+'</p><small>Local export · '+exportGood+'</small><p>'+stock+'</p>'+
         (lot.shop?goods.map(k=>btn('buy-'+k,'Buy '+k+' · '+prices[k]+(prices[k]===1?' mark':' marks'),book.credits<prices[k])).join(''):
@@ -170,7 +180,7 @@ export function cityDesk(game) {
     destinations=[];
     const add=(target,label,travel)=>{
       const n=destinations.push(target)-1;
-      const eta=Math.max(3,Math.round(metric(target,a)/25));
+      const eta=passageSeconds(s,target,metric(target,a));
       rows+='<article class="route"><div><b>'+label+'</b><small>'+directions(s.p,target)+
         (travel&&target.id!==a.id?' · '+(eta>90?Math.round(eta/60)+' min':eta+' s'):'')+'</small></div>'+
         btn('aim-'+n,'Face',a.id===target.id&&docked())+(travel?btn('ride-'+n,'Passage',!docked()||target.id===a.id):'')+'</article>';
@@ -224,10 +234,10 @@ export function cityDesk(game) {
       note='Crafted '+param;
     }else if(verb==='discover'&&here(s)&&!journal.log[a.id]){
       journal.log[a.id]=1;bag[discovery(a)[3]]++;note='Discovery recorded';
-    }else if(verb==='buy'&&lot?.shop&&goods.includes(param)&&book.credits>=market(w,book.day,journal.log).prices[param]){
-      bag[param]++;book.credits-=market(w,book.day,journal.log).prices[param];note='Bought '+param;
+    }else if(verb==='buy'&&lot?.shop&&goods.includes(param)&&book.credits>=market(w,book.day,journal.log,s.chronicle).prices[param]){
+      bag[param]++;book.credits-=market(w,book.day,journal.log,s.chronicle).prices[param];note='Bought '+param;
     }else if(lot&&journal.orders[lot.id]!==book.day&&['work','help'].includes(verb)){
-      const item=lot.workshop?market(w,book.day,journal.log).exportGood:goods[lot.seed%goods.length];
+      const item=lot.workshop?market(w,book.day,journal.log,s.chronicle).exportGood:goods[lot.seed%goods.length];
       if(verb==='work'&&lot.workshop){bag[item]++;book.credits+=2;note='Shift complete · '+item;}
       if(verb==='help'&&!lot.shop&&!lot.workshop&&bag[item]){bag[item]--;book.credits+=3;note='Delivered '+item;}
       if(note)journal.orders[lot.id]=book.day;

@@ -1,3 +1,5 @@
+import {projectObstacles} from '../living/landmarks.js';
+import {actOnLog,validLog,freshLog,collectOutcome,recordWalk,passageSeconds} from '../living/chronicle.js';
 import { ledge } from './caverns.js';
 import { journal, validJournal } from './dispatch.js';
 import { joined, inhabited, nameOf, wardAt, siteFor, metric } from './civilization.js';
@@ -64,6 +66,7 @@ export function unpack(config, raw) {
   if (
     data?.version !== 1 ||
     !validAddress(data.home) ||
+    (config.living && !validLog(data.chronicle,data.book?.day)) ||
     (config.cities && (!validJournal(data.book?.civic) || !inhabited(siteAt(config,...data.home)))) ||
     !validBook(data.book, config.version === 2) ||
     JSON.stringify(makeConfig(data.config.seed, data.config)) !== JSON.stringify(config)
@@ -74,11 +77,12 @@ export function unpack(config, raw) {
 export function journey(config, storage, {persistentCanopy=false}={}) {
   if(config.caverns||(config.wilds&&!persistentCanopy))storage=undefined;
   const key = worldKey(config);
-  let saved,
+  let original=null, saved,
     writable = true,
     note = '';
   try {
-    saved = unpack(config, storage?.getItem(key));
+    original=storage?.getItem(key)??null;
+    saved = unpack(config, original);
   } catch {
     writable = false;
     note = 'Unreadable slot protected. Choose another seed to save.';
@@ -89,6 +93,7 @@ export function journey(config, storage, {persistentCanopy=false}={}) {
     config,
     terrain,
     book: saved?.book ?? newBook(),
+    chronicle: config.living ? saved?.chronicle??freshLog(!persistentCanopy) : null,
     p: landing(start),
     home: start,
     site: start,
@@ -113,12 +118,27 @@ export function journey(config, storage, {persistentCanopy=false}={}) {
     s.p.grounded &&
     Math.abs(s.p.y - s.site.y) < 0.08 &&
     Math.hypot(s.p.x - s.site.x, s.p.z - s.site.z) < 14.1;
+  function snapshot(){
+    const payload=JSON.stringify({version:1,config,home:address(s.home),book:s.book,
+      ...(s.chronicle?{chronicle:s.chronicle}:{})});
+    unpack(config,payload);
+    return payload;
+  }
+  let lastWritten=original;
   function save() {
     if (!storage || !writable) return false;
     try {
-      const payload = JSON.stringify({ version: 1, config, home: address(s.home), book: s.book });
-      unpack(config, payload);
+      const payload=snapshot();
+      if(config.living){
+        const current=storage.getItem(key);
+        if(current!==lastWritten&&current!==payload){
+          writable=false;
+          tell('This world changed in another tab. Export your copy before reloading.');
+          return false;
+        }
+      }
       storage.setItem(key, payload);
+      lastWritten=payload;
       // Selection is owned by the editor. Background saves must never switch slots.
       return true;
     } catch {
@@ -126,6 +146,26 @@ export function journey(config, storage, {persistentCanopy=false}={}) {
       return false;
     }
   }
+  function visit(){
+    if(s.chronicle)s.chronicle.visits[s.home.id]??=s.book.day;
+  }
+  visit();
+  function log(action){
+    if(!s.chronicle)return;
+    const backup=structuredClone({chronicle:s.chronicle,credits:s.book.credits,bag:s.book.civic.bag});
+    const result=action==='return'?collectOutcome(s,storage):actOnLog(s,action,docked());
+    if(!result)return;
+    if((storage||result.route)&&!save()){
+      s.chronicle=backup.chronicle;
+      s.book.credits=backup.credits;
+      // Crafting and the city desk share this bag for the life of the session.
+      Object.assign(s.book.civic.bag,backup.bag);
+      return 'Progress could not be saved. Export this world before leaving.';
+    }
+    if(result.route)return result;
+    return tell(action==='return'?'Outcome recorded in your journal.':result);
+  }
+  if(s.chronicle?.active)log('return');
   function command(action) {
     if (action === 'recall') {
       s.site = s.home;
@@ -178,9 +218,11 @@ export function journey(config, storage, {persistentCanopy=false}={}) {
         tell('Docked · ' + nameOf(ride.to));
       }
     } else {
-      const canFly = book.rig === 'glider';
+      const walking=s.chronicle?.flight==='walking';
+      const canFly = !walking&&book.rig === 'glider';
+      const startX=p.x,startZ=p.z,grounded=p.grounded;
       if (!canFly && (input.glide || (input.jump && !p.grounded)))
-        tell('Freight frame fitted. Swap to glider at a deck.');
+        tell(walking?'Open your journal to fit the glider.':'Freight frame fitted. Swap to glider at a deck.');
       const load = (book.cargo ? 0.7 : book.rig === 'frame' ? 0.32 : 0) + (book.tool || book.pouch ? 0.1 : 0);
       if(config.cities){p.sail=!!book.civic.bag.sail;p.runner=!!book.civic.bag.harness;}
       stepPilot(
@@ -199,7 +241,10 @@ export function journey(config, storage, {persistentCanopy=false}={}) {
         load,
       );
       const buildings = villageObstacles(site, book.sites[site.id]);
+      if(s.chronicle)buildings.push(...projectObstacles(s.chronicle,site.id));
       terrain.resolve(p, site, book.day, buildings);
+      if(walking&&grounded&&p.grounded&&(input.forward||input.right))
+        recordWalk(s.chronicle,Math.min(10*dt,Math.hypot(startX-p.x,startZ-p.z)));
       if (p.grounded) s.phase += Math.hypot(p.vx, p.vz) * dt * 1.65;
       if (p.impact > 3)
         tell(
@@ -209,20 +254,22 @@ export function journey(config, storage, {persistentCanopy=false}={}) {
     s.site = nearestSite(config, s.p.x, s.p.y, s.p.z);
     if (!config.caverns && docked() && s.home.id !== s.site.id) {
       s.home = s.site;
+      visit();
       save();
       tell('Arrived · ' + nameOf(s.site));
     }
   }
   function passage(target) {
     if(!docked() || !wardAt(s.site) || !wardAt(target) || target.id===s.site.id)return;
-    const seconds=Math.max(3,Math.round(metric(target,s.site)/25));
+    const seconds=passageSeconds(s,target,metric(target,s.site));
     advance(s.book,seconds,undefined,s.site);
     s.home=s.site=target;
+    visit();
     s.p=landing(target);
     s.yaw=0;
     s.pitch=-.1;
     save();
     tell('Cable passage · '+nameOf(target)+' · '+seconds+' s');
   }
-  return { s, step, command, docked, save, passage };
+  return { s, step, command, docked, save, snapshot, passage, log };
 }

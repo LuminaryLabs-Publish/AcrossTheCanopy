@@ -4,7 +4,8 @@
   "inputs": {
     "job": "object",
     "Biome": "object",
-    "PBRMaterials": "object"
+    "PBRMaterials": "object",
+    "Airflow": "object"
   },
   "outputs": {
     "asset": "object"
@@ -17,7 +18,8 @@
       "bind": {
         "job": "input.job",
         "Biome": "input.Biome",
-        "PBRMaterials": "input.PBRMaterials"
+        "PBRMaterials": "input.PBRMaterials",
+        "Airflow": "input.Airflow"
       }
     }
   ],

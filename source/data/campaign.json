@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "targetMinutes": 720,
+  "walkMetres": 6,
+  "project": {"name":"Signal mast","cost":{"timber":2,"brass":1},"passageFactor":0.75},
+  "garden": {"name":"Hanging nursery","cost":{"timber":1,"cord":1},"goods":"resin"},
+  "chapters": [
+    {"id":"lift","title":"The Common Lift","requires":[],"outcomes":{"charter":{"credits":3},"commons":{"timber":2}}},
+    {"id":"signal","title":"The Upward Signal","requires":[],"outcomes":{"answer_signal":{"resin":2},"recover_cell":{"brass":1}}}
+  ]
+}
