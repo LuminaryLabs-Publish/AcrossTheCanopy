@@ -39,7 +39,7 @@ These examples use the initial weights and bearing. The paired openings, eastwar
 
 ## Implementation and verification
 
-The game owns the recipes under `source/src/regions`. The engine stays at the pinned NexusEngine 0.0.5 commit `0c393ff8d936af59ee330355c860f218b459503b`. Public wind and visibility services supply the wind curves and frustum tests. The product controls behaviour and content. NexusFactory works offline, and Blender reads the exact runtime vertex arrays.
+The game owns the recipes under `source/src/regions`. The game pins NexusEngine branch `0.0.7` at `a671e5427b605448f72f4fadd4411ea7d4c13abf`. Public wind and visibility services supply the wind curves and frustum tests. The product controls behaviour and content. Engine Sequence runs offline, and Blender reads the exact runtime vertex arrays.
 
 | Plan | Production code | What to verify |
 | --- | --- | --- |
@@ -57,7 +57,7 @@ Only a sparse neighbourhood is loaded. A maximum of two close, eight intermediat
 
 ## Reproduction
 
-Run the tests and production build inside `source/` with the locked dependency installed. The standalone checks below start from the repository root. Use a scratch directory outside the checkout for generated evidence. The factory validation used the read-only NexusFactory ProceduralKit at `e26a5a80eb85a0102ad728d7552f23b72a9e22f1`.
+Run the tests and production build inside `source/` with the locked dependency installed. The standalone checks below start from the repository root. Use a scratch directory outside the checkout for generated evidence. See [native production](NATIVE_4K.md) for the installed Engine and the current 114-request census.
 
 ```bash
 cd source
@@ -66,8 +66,8 @@ node --test --test-concurrency=1 test/*.test.js
 npm run build -- --base=/AcrossTheCanopy/
 cd ..
 node scripts/region-census.mjs "$OUTPUT/census"
-node scripts/region-factory.mjs "$NEXUS_FACTORY" > "$OUTPUT/manifest.json"
-node scripts/region-factory.mjs "$NEXUS_FACTORY" "$RECIPE" > "$OUTPUT/recipe-manifest.json"
+node scripts/region-factory.mjs > "$OUTPUT/manifest.json"
+node scripts/region-factory.mjs "$RECIPE" > "$OUTPUT/recipe-manifest.json"
 for layout in 0 1 2
 do
   blender -b --factory-startup -t 4 --python-exit-code 1 -P scripts/region-timber-blender.py -- "$OUTPUT/wood" "$layout"

@@ -1,3 +1,4 @@
+import {dielectric} from './highlights.js';
 import {finishes} from './finishes.js';
 import {sunlightGLSL, deepSurface} from './solar.js';
 // Forest surface pipeline. Geometry is supplied in metres; tree vertices use
@@ -68,7 +69,9 @@ uniform vec3 eye; uniform float time; uniform vec3 rider; uniform vec4 climate;
 out vec4 outColor;
 vec3 srgbToLinear(vec3 c){return mix(c/12.92,pow((c+.055)/1.055,vec3(2.4)),step(vec3(.04045),c));}
 vec3 linearToSrgb(vec3 c){c=max(c,vec3(0.0));return mix(c*12.92,1.055*pow(c,vec3(1.0/2.4))-.055,step(vec3(.0031308),c));}
+
 ${sunlightGLSL}
+${dielectric}
 float fogAmount(vec3 p){if(solarCenter.z>0.)return 0.;float distanceFog=.78*smoothstep(20.0,245.0,length(p-eye))+.22*smoothstep(225.0,660.0,length(p-eye));float depthFog=(1.0-smoothstep(-116.,40.,p.y))*smoothstep(6.,88.,length(p-eye));return clamp(max(distanceFog,depthFog*.68),0.0,.92);}
 uniform highp samplerCube canopyProbe;
 vec3 indirect(vec3 view,vec3 normal,float roughness,vec3 f0){
@@ -154,6 +157,9 @@ void illuminate(){
       skin=mix(skin,milk,veil*.58);
       skin*=sqrt(lambert(n,sun))+.13;
     }
+    vec3 glowSun=normalize(vec3(-.68,1.,.38));
+    skin+=canopyGloss(n,view,glowSun,${finishes.fungi.roughness})*sun;
+    skin+=milk*max(0.,dot(-n,glowSun))*sun*${finishes.fungi.transmission}*.37;
     skin+=indirect(view,n,${finishes.fungi.roughness},vec3(.038))*mix(.52,1.1,wet);
     outColor=vec4(mix(skin,vec3(.31,.46,.51),fogAmount(vWorld)),1.);
     return;
@@ -197,7 +203,7 @@ void illuminate(){
     outColor=vec4(mix(skin,vec3(.32,.5,.54),fogAmount(vWorld)),1.);
     return;
   }
-  if(id>10.5){
+  if(id==11.){
     vec3 lightColor=vec3(vUv,vShade);
     vec2 window=vec2(vWorld.x+vWorld.z,vWorld.y);
     vec4 pane=texture(fibres,window*vec2(.17,.055));
@@ -212,7 +218,7 @@ void illuminate(){
     vec3 lit=a.rgb*(.56+.38*vTint+.18*smoothstep(20.,105.,vWorld.y));
     outColor=vec4(mix(lit,vec3(.61,.74,.73),fogAmount(vWorld)*.85),1.);return;
   }
-  if(id>9.5 && id!=16. && id!=17.){
+  if(id==10.){
     vec2 centre=64.*round((vWorld.xz+vec2(0.,8.))/64.)-vec2(0.,8.);
     vec2 p=vWorld.xz-centre;
     float r=length(p);
@@ -239,7 +245,12 @@ void illuminate(){
     float stripe=abs(min(abs(p.x),abs(p.y))-1.79);
     float line=1.-smoothstep(.026,.068,min(ring,stripe));
     wood=mix(wood,vec3(.81,.55,.19),line*.8);
-    wood*=lambert(normalize(vec3(.06*(chips.g-.5),1.,.22*fibresV)),sun);
+    vec3 boardNormal=normalize(vec3(.06*(chips.g-.5),1.,.22*fibresV));
+    vec3 toCamera=normalize(eye-vWorld);
+    float finish=mix(${finishes.timber.roughness},.34,clamp(climate.y*chips.g,0.,1.));
+    wood*=lambert(boardNormal,sun);
+    wood+=canopyGloss(boardNormal,toCamera,normalize(vec3(-.68,1.,.38)),finish)*sun;
+    wood+=indirect(toCamera,boardNormal,finish,vec3(.04))*.68;
     float dapple=.91;
     float shade=length((vWorld.xz-rider.xz-vec2(.034,-.027))*vec2(1.,1.45))+abs(vWorld.y-rider.y)*.18;
     shade=min(shade,min(length(p-vec2(-3.,-3.)),length(p-vec2(3.,-3.))));
@@ -399,6 +410,7 @@ void illuminate(){
   float backlight=leafy?pow(max(dot(-geometric,L),0.0),2.0)*.25:0.0;
   vec3 V=normalize(eye-vWorld),H=normalize(L+V);
   float roughness=leafy?mix(${finishes.leaf.roughness},.36,damp):mix(${finishes.bark.roughness},.64,damp);
+  roughness=mix(roughness,${finishes.moss.roughness},moss);
   roughness=mix(roughness,${finishes.moss.roughness},moss);
   float alpha=roughness*roughness,alpha2=alpha*alpha;
   float nh=max(dot(detailN,H),0.0),nv=max(dot(detailN,V),.001);

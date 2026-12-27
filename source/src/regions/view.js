@@ -345,6 +345,9 @@ export function openView(canvas, s) {
         climate,
         elevation,
         revision: ++frame,
+        streamFrame:renderer.benchmarking ? {cellBytes:bytes,buildMs:built-begin,
+          queued:cells.stats().pending,worker:cells.stats().worker,gliding:p.gliding,
+          speed:p.airspeed??0,site:site.id} : undefined,
       },
     });
     const end = performance.now();

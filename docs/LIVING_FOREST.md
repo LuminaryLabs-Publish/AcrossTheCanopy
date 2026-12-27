@@ -8,14 +8,14 @@ WebGL2 draws the environment beneath the bitmap HUD. The existing game session o
 
 From source, run `npm ci`, `npm run snapshot` and `npm run build -- --base=/AcrossTheCanopy/`. Serve source/dist at /AcrossTheCanopy/. Keep the default dist path as Vite copies the NexusGL artifacts there. Test E, Space, V, W, save, reset and load. Inspect `__ACROSS_THE_CANOPY__.getPerformanceSnapshot().provider` in the browser.
 
-From the repository root with NexusFactory e26a5a80eb85a0102ad728d7552f23b72a9e22f1, ImageMagick convert and Blender 5.3.1 available, run
+After `npm ci` in `source`, run the exporter from the repository root. The optional `--4k` map bake uses ImageMagick convert. The inspection scene needs Blender 5.3.1.
 
 ```sh
-node scripts/forest-factory.mjs ../NexusFactory /tmp/living-forest --4k
+node scripts/forest-factory.mjs /tmp/living-forest --4k
 blender -b --factory-startup --python-exit-code 1 -P scripts/forest-blender.py -- /tmp/living-forest
 ```
 
-The factory registers atc.tree and the world generator in ProceduralKit. Both runs must agree for each of ten requests. Keep the blend file beside the four generated maps. Runtime maps are generated locally at 512 or 1024 pixels per side. The offline maps are 4096. Roughness is shader driven and runtime occlusion uses normal texture alpha.
+The game registers its tree and habitat operations with Engine Sequence. Both runs must agree for each of ten requests. Keep the blend file beside the four generated maps. The runtime starts with coarse local maps and streams a 4096-pixel bark pair in [native mode](NATIVE_4K.md). Optional offline maps are 4096 pixels per side. Roughness is shader driven and runtime occlusion uses normal texture alpha.
 
 ## Shared goals and evidence
 

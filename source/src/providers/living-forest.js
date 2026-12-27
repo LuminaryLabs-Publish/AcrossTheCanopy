@@ -1,3 +1,4 @@
+import {storyActor,storyPilot,storyStatic} from '../forest/story-art.js';
 import {barkStream} from './texture-stream.js';
 import {skyProbe} from './probe.js';
 import {qualityMode,nativePipeline} from './native.js';
@@ -16,7 +17,6 @@ import {
   canopyGeometry,
   geometryForObject,
   objectTransform,
-  avatarParts,
   uiTexture,
 } from './nexusgl-provider.js';
 import { createHabitat } from '../forest/habitat.js';
@@ -145,6 +145,7 @@ export function createLivingForest(canvas, graphics, expedition = null) {
   );
   const params=new URLSearchParams(location.search);
   const benchmarking=params.get('benchmark')==='1';
+  if(benchmarking)window.__CANOPY_BUILD__=typeof __ATC_BUILD__==='string'?__ATC_BUILD__:null;
   const mode=qualityMode(params.get('quality'),Math.round(canvas.clientWidth*devicePixelRatio),
     Math.round(canvas.clientHeight*devicePixelRatio),software);
   const maps = setupSurface(gl, surface, { textureSize: 1024 });
@@ -309,7 +310,9 @@ export function createLivingForest(canvas, graphics, expedition = null) {
     triangles += (record.count / 3) * (instances ? instances.length / 6 : 1);
     if (instances) submitted += instances.length / 6;
   }
+  const storyMeshes=expedition?null:storyStatic();
   function props(next) {
+    const fixed=[];
     const out = [];
     for (const o of next.objects) {
       if (
@@ -318,22 +321,30 @@ export function createLivingForest(canvas, graphics, expedition = null) {
         (o.id === 'atc:blocker/descent-shutter' && next.story.flags.descent_lock_open)
       )
         continue;
+      if(o.metadata?.visual?.shape==='character'&&!storyMeshes.has(o.id))
+        storyMeshes.set(o.id,storyActor(o));
+      if(storyMeshes.has(o.id)){
+        fixed.push(meshes.get(o.id)??upload(o.id,storyMeshes.get(o.id)));
+        continue;
+      }
       if (!geometry.has(o.id)) geometry.set(o.id, geometryForObject(o).positions);
       const role = o.metadata?.colorRole ?? 'structure';
       const color = role === 'structure' ? '#b78959' : (next.primitiveColors[role] ?? '#a7ad99');
       addProp(out, geometry.get(o.id), color, objectTransform(o, next.elapsed), role === 'structure' ? 7 : 8);
     }
-    if (next.avatar?.visible)
-      for (const a of avatarParts(next.avatar)) addProp(out, a.positions, a.color, a.transform);
-    const data = new Float32Array(out);
+    const pilot=next.avatar?.visible ? storyPilot(next.avatar) : null;
+    const data = new Float32Array(out.length+(pilot?.length??0));
+    data.set(out);
+    if(pilot)data.set(pilot,out.length);
     let r = meshes.get('actors');
     if (!r) r = upload('actors', data);
     else {
       gl.bindBuffer(gl.ARRAY_BUFFER, r.vb);
       gl.bufferData(gl.ARRAY_BUFFER, data, gl.STREAM_DRAW);
       r.count = data.length / 10;
+      r.bytes = data.byteLength;
     }
-    draw(r);
+    return {fixed,moving:r};
   }
   let gpuMs=null, gpuSample=0;
   const timer=(expedition?.regional || mode) && gl.getExtension('EXT_disjoint_timer_query_webgl2');
@@ -414,8 +425,9 @@ export function createLivingForest(canvas, graphics, expedition = null) {
         draws++;
       });
     }
-    if(!expedition && pipeline){
-      sun.cast(c.position,['hero','walk','edges','living-boughs'].map(k=>meshes.get(k)).filter(Boolean),[],draw);
+    const storyActors=expedition?null:props(next);
+    if(storyActors && pipeline){
+      sun.cast(c.position,['hero','walk','edges','living-boughs'].map(k=>meshes.get(k)).filter(Boolean).concat(storyActors.fixed),[storyActors.moving],draw);
     }
     if(captures){
       const cost=captures.prepare(next.groves);
@@ -494,7 +506,8 @@ export function createLivingForest(canvas, graphics, expedition = null) {
       gl.uniform1i(loc(surface,'chaseCutaway'),0);
       for(const [key] of next.dynamic)draw(meshes.get(key));
     } else {
-      props(next);
+      for(const mesh of storyActors.fixed)draw(mesh);
+      draw(storyActors.moving);
       for (const key of [
         'walk',
         'edges',
@@ -596,8 +609,12 @@ export function createLivingForest(canvas, graphics, expedition = null) {
       const bounds=world.getBoundingClientRect();
       const [w,h]=stats.drawingBuffer;
       window.__CANOPY_FRAME__={
-        time:completed.presentedAt, cpu:completed.submissionMs,
+        time:completed.presentedAt, cpu:completed.submissionMs, revision:next.revision,
+        ...next.streamFrame, camera:[...c.position], yaw:c.yaw, material:bark?.state.status,
+        format:pipeline?.info.format, history:pipeline?.info.history, buffer:[w,h],
         native:mode?.name==='4k' && w===3840 && h===2160 && !pipeline.info.dynamicResolution &&
+          pipeline.info.format==='RGBA16F' && pipeline.info.history===2 && pipeline.info.temporalAA &&
+          pipeline.info.width===w && pipeline.info.height===h &&
           Math.round(bounds.width*devicePixelRatio)===w && Math.round(bounds.height*devicePixelRatio)===h &&
           document.visibilityState==='visible' && !gl.isContextLost(),
         software, gpu:gpuMs, sample:gpuSample, geometry, upload:textureUpload,
@@ -607,7 +624,7 @@ export function createLivingForest(canvas, graphics, expedition = null) {
   }
   return {
     id: 'atc:provider/living-forest',
-    software, mode,
+    software, mode, benchmarking,
     capabilities: { backend: 'webgl2', instancing: true, bitmapUi: true, picking: true },
     initialize() {},
     beginFrame(f) {
@@ -645,7 +662,7 @@ export function createLivingForest(canvas, graphics, expedition = null) {
     },
     resizeSurface() {},
     dispose() {
-      if(benchmarking) delete window.__CANOPY_FRAME__;
+      if(benchmarking){delete window.__CANOPY_FRAME__;delete window.__CANOPY_BUILD__;}
       for(const q of queries)gl.deleteQuery(q);
       pipeline?.dispose();
       bark?.dispose();

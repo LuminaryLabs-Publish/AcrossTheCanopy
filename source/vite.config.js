@@ -1,4 +1,5 @@
 import { defineConfig } from 'vite';
+import {buildId} from './build-id.mjs';
 import { copyFile, mkdir, readFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 
@@ -40,6 +41,7 @@ function copyNexusGlRuntime() {
 
 export default defineConfig({
   base: './',
+  define: { __ATC_BUILD__: JSON.stringify(buildId()) },
   worker: { format: 'es' },
   optimizeDeps: { exclude: ['nexusengine'] },
   build: { assetsDir: 'assets' },

@@ -18,6 +18,12 @@ test('preflight fails closed on missing or unregistered operations and invalid p
   assert.throws(()=>runner.preflight({size:16384}));
   docs.get('Leaf').steps[0].use='missing';
   assert.throws(()=>worldFactory(docs).preflight({}),/missing/);
+  const changed=loadDocuments();
+  changed.get('AcrossTheCanopy').steps.find(s=>s.id==='Root').bind.Branch='Bark.asset';
+  assert.throws(()=>worldFactory(changed).preflight({}),/Unresolved input/);
+  const narrowed=loadDocuments();
+  delete narrowed.get('Fungi').inputs.Variation;
+  assert.throws(()=>worldFactory(narrowed).preflight({}),/port count/);
   docs.delete('Leaf');
   assert.throws(()=>worldFactory(docs),/Missing factory/);
 });

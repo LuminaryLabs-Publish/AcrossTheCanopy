@@ -23,6 +23,46 @@ export function normalize(input={}) {
   return {recipe:makeConfig(seed,recipe),seed,day,address,size};
 }
 
+// The JS operations declare their own ports. Changing a recipe cannot
+// silently change the registered signature, drop inputs, or swap assets
+// merely because two dependencies happen to be typed as objects.
+const ports={
+  Geometry:[],Variation:['Geometry'],PBRMaterials:['Variation'],TextureGeneration:['PBRMaterials'],LOD:['Geometry'],
+  Bark:['TextureGeneration'],Branch:['Variation'],Root:['Branch'],Leaf:['TextureGeneration','Variation'],
+  Moss:['Variation','PBRMaterials'],Fungi:['Variation','LOD'],Timber:['TextureGeneration'],
+  Rope:['PBRMaterials'],Fabric:['PBRMaterials'],Metalwork:['PBRMaterials'],Fasteners:['Metalwork','Timber'],
+  GiantTree:['Bark','Branch','Root','LOD'],Vegetation:['Leaf','Moss','GiantTree'],
+  Buildings:['Timber','Metalwork','Fabric','Fasteners','LOD'],Bridges:['Timber','Fasteners','Rope','LOD'],
+  Platforms:['Timber','Fasteners','LOD'],Characters:['Fabric','Metalwork'],Creatures:['Variation','PBRMaterials'],
+  Glider:['Characters','Rope','Fabric','Fasteners'],Forest:['GiantTree','Vegetation','Fungi','Creatures'],
+  Settlement:['Buildings','Bridges','Platforms','Characters','Glider'],Biome:['Variation','Forest'],
+  Atmosphere:['Biome','PBRMaterials'],Region:['Atmosphere','Settlement','Forest','Biome'],
+  Optimization:['Region','LOD'],Streaming:['Optimization'],Validation:['Streaming','Region'],
+  WorldBuild:['Validation','Streaming','Region']
+};
+function checkGraph(root,documents){
+  if(root?.steps?.length!==Object.keys(ports).length || documents.size!==root.steps.length+1 ||
+      root.steps[0].use!=='Geometry' || root.steps.at(-1).use!=='WorldBuild'||root.publish?.world!=='WorldBuild.asset')
+    throw Error('Expected the complete Geometry to WorldBuild production graph');
+  const seen=new Set();
+  for(const step of root.steps){
+    const id=step.use,doc=documents.get(id),make=doc?.steps?.[0];
+    if(!doc||seen.has(id)||step.id!==id||!Object.hasOwn(ports,id))throw Error('Missing or duplicate factory '+id);
+    if(doc.id!==id||doc.version!=='1'||step.version!==doc.version||doc.steps.length!==1||
+        make?.use!=='canopy.'+id||make.version!==doc.version||doc.publish?.asset!==make.id+'.asset')
+      throw Error('Unexpected operation '+make?.use+' or version for '+id);
+    const keys=['job',...ports[id]];
+    if([doc.inputs,make.bind,step.bind].some(obj=>!obj||Object.keys(obj).length!==keys.length))
+      throw Error('Invalid port count for '+id);
+    for(const k of keys){
+      if(doc.inputs[k]!=='object'||make.bind[k]!=='input.'+k||
+          step.bind[k]!== (k==='job'?'input.job':k+'.asset') || (k!=='job'&&!seen.has(k)))
+        throw Error('Unresolved input '+id+'.'+k);
+    }
+    seen.add(id);
+  }
+}
+
 export function worldFactory(documents=loadDocuments()) {
   // The context lives for one execution only. Binary data stays out of
   // Sequence receipts. Reproduction regenerates the content from scratch.
@@ -47,8 +87,8 @@ export function worldFactory(documents=loadDocuments()) {
     const data=parts(lod)[part];
     return data?.length?[mesh(part+'-'+lod,data)]:[];
   });
-  function pigment(material) {
-    return {material,...finishes[material]};
+  function pigment(material,library=finishes) {
+    return {material,...library[material]};
   }
   const implementations={
     Geometry({job}) {
@@ -74,27 +114,27 @@ export function worldFactory(documents=loadDocuments()) {
     },
     LOD:({Geometry})=>({stride:Geometry.stride,levels,impostor:'grove-atlas'}),
     Bark:({TextureGeneration})=>TextureGeneration.tiles[0],
-    Branch:()=>({limbs:state.terrain.stand.trees.flatMap(t=>t.branches.map(b=>({id:b.id,role:b.role,path:b.path})))}),
+    Branch:({Variation})=>({seed:Variation.seed,limbs:state.terrain.stand.trees.flatMap(t=>t.branches.map(b=>({id:b.id,role:b.role,path:b.path})))}),
     Root:({Branch})=>({paths:Branch.limbs.filter(b=>b.role==='root').map(b=>b.path)}),
-    Leaf:({TextureGeneration})=>TextureGeneration.tiles[1],
-    Moss:({PBRMaterials})=>({...pigment('moss'),coverage:PBRMaterials.humidity}),
-    Fungi:({LOD})=>({meshes:family('fungi',LOD.levels),caps:state.terrain.caps.length}),
+    Leaf:({TextureGeneration,Variation})=>({...TextureGeneration.tiles[1],host:Variation.profile}),
+    Moss:({PBRMaterials,Variation})=>({...pigment('moss'),coverage:PBRMaterials.humidity,host:Variation.profile}),
+    Fungi:({LOD,Variation})=>({seed:Variation.seed,meshes:family('fungi',LOD.levels),caps:state.terrain.caps.length}),
     Timber:({TextureGeneration})=>({...pigment('timber'),grain:TextureGeneration.tiles[0].normalAO}),
-    Rope:()=>({...pigment('hemp'),diameter:.082}),
-    Fabric:()=>pigment('fabric'),
-    Metalwork:()=>({...pigment('bronze'),weathered:finishes.verdigris}),
+    Rope:({PBRMaterials})=>({...pigment('hemp',PBRMaterials.library),diameter:.082}),
+    Fabric:({PBRMaterials})=>pigment('fabric',PBRMaterials.library),
+    Metalwork:({PBRMaterials:{library}})=>({...pigment('bronze',library),weathered:library.verdigris}),
     Fasteners:({Metalwork,Timber})=>({pin:Metalwork.material,socket:Timber.material,radius:.038}),
     GiantTree:({LOD,Root,Branch,Bark})=>({meshes:family('wood',LOD.levels),rootCount:Root.paths.length,
       branchCount:Branch.limbs.length,finish:Bark,trees:state.terrain.stand.trees.map(t=>t.id)}),
     Vegetation:({GiantTree,Leaf,Moss})=>({hosts:GiantTree.trees,foliage:Leaf,understory:Moss}),
     Buildings:({LOD,Timber,Metalwork,Fabric,Fasteners})=>({meshes:[...family('village',LOD.levels),...family('streets',LOD.levels)],
       palette:[Timber.material,Metalwork.material,Fabric.material],joint:Fasteners}),
-    Bridges:({LOD,Rope,Fasteners})=>({meshes:family('bridge',LOD.levels),handline:Rope,joint:Fasteners}),
-    Platforms:({Timber,LOD})=>({surface:Timber.material,levels:LOD.levels,occupied:inhabited(state.site),
+    Bridges:({LOD,Rope,Fasteners,Timber})=>({deck:Timber.material,meshes:family('bridge',LOD.levels),handline:Rope,joint:Fasteners}),
+    Platforms:({Timber,LOD,Fasteners})=>({pins:Fasteners,surface:Timber.material,levels:LOD.levels,occupied:inhabited(state.site),
       obstacles:inhabited(state.site)?villageObstacles(state.site):[]}),
-    Characters:({Fabric})=>({cloth:Fabric,bind:mesh('pilot',regionalPilot({x:0,y:0,z:0,facing:0,vy:0},0,false,false))}),
-    Creatures:()=>({bind:mesh('moths',moths(state.site,0))}),
-    Glider:({Characters,Rope,Fasteners})=>({pilot:Characters.bind.sha256,line:Rope.material,pin:Fasteners.radius,
+    Characters:({Fabric,Metalwork})=>({buckles:Metalwork.material,cloth:Fabric,bind:mesh('pilot',regionalPilot({x:0,y:0,z:0,facing:0,vy:0},0,false,false))}),
+    Creatures:({Variation,PBRMaterials})=>({seed:Variation.seed,humidity:PBRMaterials.humidity,bind:mesh('moths',moths(state.site,0))}),
+    Glider:({Characters,Rope,Fasteners,Fabric})=>({wing:Fabric.material,pilot:Characters.bind.sha256,line:Rope.material,pin:Fasteners.radius,
       deployed:mesh('rig',regionalPilot({x:0,y:0,z:0,facing:0,vy:0,wings:1,gliding:true},0,true,false))}),
     Forest:({GiantTree,Vegetation,Fungi,Creatures})=>({wood:GiantTree.meshes,hosts:Vegetation.hosts,
       understory:Fungi.meshes,pollinators:Creatures.bind}),
@@ -125,7 +165,8 @@ export function worldFactory(documents=loadDocuments()) {
   const registered=Object.entries(implementations).map(([id,produce])=>{
     const doc=documents.get(id);
     if(!doc||!root.steps.some(s=>s.use===id))throw Error('Missing factory '+id);
-    return provider('canopy.'+id,doc.inputs,args=>{
+    const inputs=Object.fromEntries(['job',...ports[id]].map(k=>[k,'object']));
+    return provider('canopy.'+id,inputs,args=>{
       const asset=produce(args);
       state.assets[id]=asset;
       return {asset};
@@ -133,9 +174,10 @@ export function worldFactory(documents=loadDocuments()) {
   });
   const runner=installFactories(registered,documents);
   return {
-    preflight(input) {return runner.preflight(root.id,normalize(input));},
+    preflight(input) {checkGraph(root,documents);return runner.preflight(root.id,normalize(input));},
     async build(input) {
       if(active)throw Error('Use a separate factory instance for concurrent builds');
+      checkGraph(root,documents);
       active=true;
       try {
         const result=await runner.produce(root.id,normalize(input),()=>{state=null;blobs=null;});
@@ -153,7 +195,13 @@ export function exportBuild(dir,build) {
     if(digest(readFileSync(path))!==sha)throw Error('Readback failed for '+path);
   }
   for(const key of ['world','lock','receipt'])
-    writeFileSync(resolve(dir,key+'.json'),JSON.stringify(build[key],null,2)+'\n');
+  {
+    const file=resolve(dir,key+'.json'),payload=JSON.stringify(build[key],null,2)+'\n';
+    writeFileSync(file,payload);
+    const actual=readFileSync(file,'utf8');
+    if(actual!==payload)throw Error('Metadata readback failed for '+key);
+    JSON.parse(actual);
+  }
 }
 if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
   const [, ,target,config]=process.argv, runner=worldFactory();

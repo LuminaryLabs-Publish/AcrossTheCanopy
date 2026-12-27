@@ -33,14 +33,14 @@ The game composes a Nexus product service with runtime data and persistence. Gam
 
 ## Rebuild and review
 
-Use npm ci then npm run snapshot inside source. Build Pages with npm run build -- --base=/AcrossTheCanopy/ using default dist. Run from the repository root with the NexusFactory ProceduralKit checkout at e26a5a80eb85a0102ad728d7552f23b72a9e22f1 and Blender 5.3.1.
+Use `npm ci` then `npm run validate` inside `source`. Run the export from the repository root. Only the optional inspection step needs Blender 5.3.1.
 
 ```sh
-node scripts/lift-factory.mjs ../NexusFactory /tmp/atc-art
+node scripts/lift-factory.mjs /tmp/atc-art
 blender -b -t 2 --factory-startup --python-exit-code 1 -P scripts/lift-blender.py -- /tmp/atc-art
 ```
 
-The factory repeats 15 recipes, comparing mesh hashes. The Blender file is an inspection assembly of the game geometry with basic material slots. Browser shading and motion remain runtime code. The Nex map describes the work breakdown. Results are recorded in the spine and evidence directory. The visual passes cover three generator families, with paired views of each settlement and representative actors. No claim of individual manual review of every possible seed.
+Engine Sequence replays 25 profiles at two seeds, comparing mesh hashes. The Blender file is an inspection assembly of the game geometry with basic material slots. Browser shading and motion remain runtime code. The Nex map describes the work breakdown. Results are recorded in the spine and evidence directory. The visual passes cover three generator families, with paired views of each settlement and representative actors. No claim of individual manual review of every possible seed.
 
 ## Scope and limits
 
@@ -48,7 +48,7 @@ This is a bounded open exploration chapter with two endings, repeatable freight 
 
 ## Wave 1 local build
 
-Use the build in `source/dist` for this revision. The previous repository-root snapshot remains unchanged. The dependency in `source/package.json` and its lockfile is NexusEngine 0.0.5 at `0c393ff8d936af59ee330355c860f218b459503b`.
+Use the build in `source/dist` for this revision. The previous repository-root snapshot remains unchanged. The dependency in `source/package.json` and its lockfile is NexusEngine branch `0.0.7` at `a671e5427b605448f72f4fadd4411ea7d4c13abf`.
 
 * Open **Market** on a deck to barter local goods for imports. At Stonewake on the first day, gather three forest fibers for one sunfruit. Each crew trades once per shift. Rest to change the order. Complete three trades at the same site to open a second stall and reduce that site's material charge by one, down to a minimum of one. The offer changes with the shift. Existing sales, quests, fares and public works remain separate.
 * Hold **F** beside the launch ladder to climb. Hold **Shift** to climb faster. The boards above the ladder support a standing launch. Jump with **Space** and keep holding it to glide, then hold **B** to slow your approach. Reversing direction costs altitude. The flight deck preserves your last safe settlement for **R** recovery. The continuous bridges and cable stations still serve all five decks.
@@ -73,7 +73,7 @@ Use the editable source directory. Run npm run validate, then serve the resultin
 
 ### Reproduce the market bake
 
-From the checkout root, supply an absolute output directory that already exists. The Blender command rewrites the baked market-mesh.js. The blend file retains the authored meshes on separate offsets. Export precedes the layout offsets. The verification command reads the same arrays as scene.js, writes binaries to the audit directory and compares two generations per seed. Replace --verify with a NexusFactory checkout path to use the external ProceduralKit registry.
+From the checkout root, supply an absolute output directory that already exists. The Blender command rewrites the baked market-mesh.js. The blend file retains the authored meshes on separate offsets. Export precedes the layout offsets. The verification command reads the same arrays as scene.js, writes binaries to the audit directory and compares two generations per seed. Both command forms use the same installed Engine Sequence service.
 
 ```sh
 blender -b -t 2 --factory-startup --python-exit-code 1 -P scripts/market.py -- "$OUTPUT"

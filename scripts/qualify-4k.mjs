@@ -1,0 +1,126 @@
+// Run against the built game on a 4K display. Each scenario receives
+// disposable, isolated browser storage. No existing save is touched.
+import {mkdir, writeFile} from 'node:fs/promises';
+import {resolve} from 'node:path';
+import {execFileSync} from 'node:child_process';
+import {measure} from './frame-criteria.mjs';
+import {buildId} from '../source/build-id.mjs';
+import {cpus,totalmem,platform} from 'node:os';
+import {NEXUS_COMMIT} from '../source/src/game/content.js';
+
+const {chromium}=await import(process.env.PLAYWRIGHT_MODULE??'playwright');
+const root=new URL(process.argv[2]??'http://127.0.0.1:4173/');
+const dir=resolve(process.argv[3]??'evidence/native-4k');
+const quick=process.argv.includes('--smoke');
+const game=execFileSync('git',['rev-parse','HEAD'],{encoding:'utf8'}).trim();
+const dirty=!!execFileSync('git',['status','--porcelain','--','source','scripts'],{encoding:'utf8'}).trim();
+if(dirty&&!quick)throw Error('Build and test a clean checkout for hardware qualification');
+const browser=await chromium.launch({headless:quick,channel:process.env.CHROME_PATH?undefined:'chrome',
+  executablePath:process.env.CHROME_PATH,args:['--start-fullscreen','--enable-precise-memory-info',
+    ...(quick?['--enable-unsafe-swiftshader','--use-angle=swiftshader']:[])]});
+const report={game,dirty,engine:NEXUS_COMMIT,build:buildId(),platform:platform(),
+  cpu:cpus()[0]?.model,ram:totalmem(),
+  started:new Date().toISOString(),browser:browser.version(),smoke:quick,runs:[]};
+const routes=[['settlement','wilds=1&vista=city'],['flight','wilds=1'],['cavern','caverns=1'],
+  ['lift','world=lift'],['signal','story=signal&capture=1']];
+await mkdir(dir,{recursive:true});
+async function run([name,query],seconds,index) {
+  const page=await browser.newPage({viewport:quick?{width:1280,height:720}:null});
+  const errors=[];
+  const deadline=setTimeout(()=>{
+    errors.push('Render timeout or blocked presentation');
+    page.close().catch(()=>{});
+  },(seconds+360)*1000);
+  page.on('pageerror',e=>errors.push(String(e)));
+  page.on('console',m=>{if(m.type()==='error')errors.push(m.text());});
+  const url=new URL('?quality=4k&benchmark=1&seed=41731&'+query,root);
+  try {
+    const start=Date.now();
+    await page.goto(url.href,{waitUntil:'domcontentloaded',timeout:120000});
+    await page.waitForFunction(()=>window.__CANOPY_FRAME__||document.querySelector('.boot-error'),null,{polling:100,timeout:120000});
+    const firstFrameMs=Date.now()-start;
+    const device=await page.evaluate(()=>{
+      const el=document.querySelector('.forest-layer'),gl=el?.getContext('webgl2');
+      if(!gl)throw Error(document.querySelector('.boot-error')?.textContent??'Missing WebGL layer');
+      const ext=gl.getExtension('WEBGL_debug_renderer_info');
+      return {build:window.__CANOPY_BUILD__,gpu:gl.getParameter(ext?.UNMASKED_RENDERER_WEBGL??gl.RENDERER),screen:[screen.width,screen.height],dpr:devicePixelRatio,
+        resolution:[gl.drawingBufferWidth,gl.drawingBufferHeight],vendor:gl.getParameter(gl.VENDOR)};
+    });
+    if(device.build!==report.build)throw Error('Served game does not match local source');
+    if(!quick){
+      if(!await page.evaluate(()=>window.__CANOPY_FRAME__?.native))throw Error('Expected visible 1:1 UHD presentation');
+      await page.waitForFunction(()=>window.__CANOPY_FRAME__?.resident,null,{timeout:90000,polling:200});
+      await page.waitForTimeout(10000);
+    }
+    if(name==='settlement'||name==='cavern')await page.keyboard.down('ArrowLeft');
+    if(name==='flight')await page.keyboard.down('KeyA');
+    if(name==='lift')await page.keyboard.down('ArrowRight');
+    // Replay the existing review vistas through the game input path. Each
+    // key resets direction, so bank again after each return to the air.
+    const frames=await page.evaluate(async ({seconds,route})=>{
+      const list=[];
+      let prior,hop=0;
+      function key(code,down=true){
+        window.dispatchEvent(new KeyboardEvent(down?'keydown':'keyup',{code,bubbles:true}));
+      }
+      const begin=performance.now(),end=begin+seconds*1000;
+      await new Promise(resolve=>{
+        function sample(){
+          const frame=window.__CANOPY_FRAME__;
+          if(frame && frame.time!==prior){
+            prior=frame.time;
+            list.push({...frame,heap:performance.memory?.usedJSHeapSize??null});
+          }
+          if(route==='flight' && performance.now()-begin>=(hop+1)*15){
+            key('KeyA',false);key('KeyD',false);
+            const code='Digit'+[2,3,5,6,1][hop%5];
+            key(code);key(code,false);
+            key(hop%2?'KeyA':'KeyD');hop++;
+          }
+          if(performance.now()>=end && list.length>=2)resolve();
+          else requestAnimationFrame(sample);
+        }
+        sample();
+      });
+      return list;
+    },{seconds,route:name});
+    const result=measure(frames,seconds,name);
+    const glError=await page.evaluate(()=>document.querySelector('.forest-layer').getContext('webgl2').getError());
+    if(glError)errors.push('WebGL error '+glError);
+    const stem=name+'-'+index;
+    await writeFile(resolve(dir,stem+'.json'),JSON.stringify(frames));
+    const png=await page.evaluate(()=>{
+      const canvas=document.querySelector('.forest-layer'),g=canvas.getContext('webgl2');
+      const c=document.createElement('canvas');
+      c.width=canvas.width;c.height=canvas.height;
+      const ctx=c.getContext('2d');
+      ctx.drawImage(canvas,0,0);
+      const sample=document.createElement('canvas');sample.width=32;sample.height=18;
+      const thumb=sample.getContext('2d');thumb.drawImage(c,0,0,32,18);
+      if(new Set(new Uint32Array(thumb.getImageData(0,0,32,18).data.buffer)).size<10||g.isContextLost())
+        throw Error('Blank or lost graphics frame');
+      return c.toDataURL().split(',')[1];
+    });
+    await writeFile(resolve(dir,stem+'.png'),Buffer.from(png,'base64'));
+    return {name,index,seconds,device,firstFrameMs,...result,errors,
+      pass:!quick && result.pass && !errors.length && /nvidia|geforce|radeon|amd|intel/i.test(device.gpu)
+        && !/swiftshader|software|llvmpipe|basic render|warp/i.test(device.gpu)};
+  }catch(e){return {name,index,seconds,pass:false,errors:[...errors,String(e)]};}
+  finally {clearTimeout(deadline);await page.close();}
+}
+try{
+  const smokeRoutes=process.env.SMOKE_ROUTE?routes.filter(([name])=>name===process.env.SMOKE_ROUTE):routes;
+  if(quick && !smokeRoutes.length)throw Error('Unknown smoke route');
+  const cases=quick?smokeRoutes:[...Array.from({length:3},()=>routes).flat(),routes[1]];
+  for(const [i,route] of cases.entries()){
+    const result=await run(route,quick?2:i===cases.length-1?1800:120,i);
+    report.runs.push(result);
+    report.complete=report.runs.length===cases.length;
+    report.pass=!quick && report.complete && report.runs.every(r=>r.pass);
+    console.log(JSON.stringify(result));
+    await writeFile(resolve(dir,'report.json'),JSON.stringify(report,null,2));
+    if(!quick && !result.device)break;
+  }
+}finally{await browser.close();}
+if(!quick && !report.pass)process.exitCode=1;
+if(quick && report.runs.some(r=>r.errors.length||!r.frames||r.device?.resolution.join('x')!=='3840x2160'))process.exitCode=1;

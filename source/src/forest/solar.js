@@ -1,3 +1,5 @@
+import {dielectric} from './highlights.js';
+import {finishes} from './finishes.js';
 // Shared camera-relative light space, matching the regional CPU tile and
 // the local orthographic caster pass. Never use a rebased Y for sky depth.
 export const sunlightGLSL = `
@@ -227,6 +229,7 @@ uniform sampler2D barkMap;
 uniform sampler2D fibres;
 out vec4 outColor;
 ${sunlightGLSL}
+${dielectric}
 // Use three world-space projections. Fibre direction cannot smear a
 // steep lobe into a stripe. Blend out fine veins before subpixel size.
 float sprays(vec2 q){
@@ -310,11 +313,11 @@ void main(){
      base*=clamp(.96+.81*rough,.52,1.45);
      facing=clamp(.84*max(0.,dot(n,sun))+.4*rough+.12*upper,0.,1.);
    }
-   vec3 halfVec=normalize(sun-ray);
    float wetness=clamp(atmosphere.y*.7+.3*grain.r,0.,1.);
-   float glint=pow(max(0.,dot(halfVec,n)),mix(16.,76.,wetness));
+   float finish=vMaterial==30.?${finishes.leaf.roughness}:${finishes.bark.roughness};
+   float roughness=mix(finish,.34,wetness*.77);
    vec3 c=base*(vec3(.25,.43,.52)+vec3(1.26,1.16,.83)*facing*(.46+.69*dapples));
-   c+=vec3(1.,.89,.65)*glint*wetness*facing*.14;
+   c+=canopyGloss(n,-ray,sun,roughness)*(.46+.54*dapples);
    c+=vec3(.16,.31,.24)*edge*(.23+.77*facing);
    c+=vec3(.011,.056,.064)*max(0.,-n.y);
    if(vMaterial==30.){

@@ -1,5 +1,7 @@
 # Across the Canopy
 
+[Native 4K renderer, Engine factories and qualification](docs/NATIVE_4K.md) · Run the built game with `?quality=4k` for a fixed 3840 × 2160 frame. Hardware performance and final art approval are still open.
+
 [Regional edition 2 · Living Forest, Sky and Civilizations](docs/R08.md) covers the R08 build, depth controls, metal trade and qualification status.
 
 [Explore the open world](https://luminarylabs-publish.github.io/AcrossTheCanopy/) · [Regional controls, authoring and validation](docs/REGIONS.md)
@@ -42,18 +44,17 @@ npm ci
 npm run dev
 ```
 
-Run the local checks, real WASM replay, and generated snapshot update with:
+Run the local validation and check the factory lock from the game checkout.
 
 ```bash
 cd source
 npm run validate
-npm run verify:wasm
-npm run snapshot
+npm run factory -- --check
 ```
 
 The editable Vite application lives in `source/`. In fallback mode, NexusEngine's Graphics Language Kit loads NexusGL WASM and presents its RGBA framebuffer through the browser canvas. The game adapter owns packet-to-resource conversion and stable-ID picking; Three.js is not a runtime dependency. See [NexusGL rendering](docs/NEXUSGL_RENDERING.md) for supported mappings, measured limits and known visual gaps.
 
-The repository root contains a generated build snapshot. GitHub Pages normally runs tests, rebuilds `source/`, and deploys `source/dist`; Actions are currently disabled for this migration, so a push will not publish the site. See `docs/GREYBOX_VERTICAL_SLICE.md` for the authored contract and `docs/NEXUS_COMPOSITION_LEDGER.md` for ownership history.
+The repository root contains an older generated snapshot. Build and test `source/dist` for this revision. The real fallback replay (`npm run verify:wasm`) writes to `.agent/evidence/wasm-migration-proof.json`. Preserve prior evidence before running it.
 
 ## Capture
 
