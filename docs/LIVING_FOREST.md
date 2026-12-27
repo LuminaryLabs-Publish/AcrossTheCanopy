@@ -6,7 +6,7 @@ WebGL2 draws the environment beneath the bitmap HUD. The existing game session o
 
 ## Reproduce
 
-From source, run `npm ci`, `npm run snapshot` and `npm run build -- --base=/AcrossTheCanopy/`. Serve source/dist at /AcrossTheCanopy/. Keep the default dist path as Vite copies the NexusGL artifacts there. Test E, Space, V, W, save, reset and load. Inspect `__ACROSS_THE_CANOPY__.getPerformanceSnapshot().provider` in the browser.
+From `source/`, run `npm ci` and `npm run build -- --base=/AcrossTheCanopy/`. Serve source/dist at /AcrossTheCanopy/. Keep the default dist path as Vite copies the NexusGL artifacts there. Test E, Space, V, W, save, reset and load. Inspect `__ACROSS_THE_CANOPY__.getPerformanceSnapshot().provider` in the browser.
 
 After `npm ci` in `source`, run the exporter from the repository root. The optional `--4k` map bake uses ImageMagick convert. The inspection scene needs Blender 5.3.1.
 

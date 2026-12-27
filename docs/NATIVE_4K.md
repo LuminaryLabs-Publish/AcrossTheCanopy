@@ -29,7 +29,7 @@ The fixed preset also activates by default on supported hardware when the initia
 
 Native mode uses two sun shadow volumes, a mipmapped environment probe, microfacet lighting with surface-specific roughness, normal detail, foliage transmission, atmospheric extinction, exposure, tone mapping and camera-reprojected temporal AA. Its scene color and two history textures are RGBA16F with a full-size depth attachment. History is invalidated on camera cuts or an origin change. The existing art uses an extended sRGB interface. Lighting in the material paths is linearized and highlights roll off at presentation. Transparent foliage, motion, shadow stability, fine details and close-up art still need visual review. The analytic environment and camera reprojection do not supply dynamic reflections or per-object velocity buffers.
 
-The bark worker prepares a 4096² albedo and normal/AO pair while the base maps remain usable. Albedo uses sRGB BC1 when available. The uncompressed path uses sRGB8 with alpha. Texture transfers are bounded at 4 MiB per step. The cell worker queues at most two requests. One oversize mesh cell can be admitted on its own. Record its actual cost before reducing the budget or adding more detail.
+The bark worker prepares a 4096² albedo and normal/AO pair while the base maps remain usable. Albedo uses sRGB BC1 when available. The uncompressed path uses sRGB8 with alpha. Texture transfers are bounded at 4 MiB per step. The cell worker queues up to two cell replacements plus one depth-card bake. A 64 MiB CPU cache keeps recently hidden horizon tiles through camera turns. Changing the origin clears those hidden tiles. One oversize mesh cell can be admitted on its own. Record its actual cost before reducing the budget or adding more detail.
 
 ## Produce and replay a region
 
@@ -56,8 +56,27 @@ Run the built preview above. Use a second terminal at the repository root with P
 node scripts/qualify-4k.mjs http://127.0.0.1:4173/ evidence/native-4k
 ```
 
-The runner compares the live game fingerprint with the source and lockfile. It records the revision, CPU, memory, graphics renderer, display and browser. It uses fresh browser storage, waits for the large material to become resident and warms each route. It repeats five 120-second routes three times, then flies for 30 minutes through the existing review vistas. The last route uses actual keyboard controls to cross cells and change views. Each run writes frame data, a full-size playfield PNG and a rolling `report.json`. A diagnostic `--smoke` run on software graphics can check allocation and readback. It always leaves qualification false. `SMOKE_ROUTE` optionally limits that diagnostic to settlement, flight, cavern, lift or signal.
+For a short GPU diagnostic on a smaller display, append `--probe` to that command. It requests a headless hardware context, warms for three seconds after texture residency and measures five 18-second scenes and a 30-second flight. The pilot switches views every ten seconds during this flight. The full release route uses fifteen-second intervals. The diagnostic records its own timing result but always leaves the release flag false. See the [evidence summary](../.agent/evidence/native-4k.json).
+
+The runner compares the live game fingerprint with the source and lockfile. It records the revision, CPU, memory, graphics renderer, display and browser. It uses fresh browser storage, waits for the large material to become resident and warms each route. It repeats six 120-second routes three times, then flies for 30 minutes through the existing review vistas. The last route uses actual keyboard controls to cross cells and change views. Each run writes frame data, a full-size playfield PNG and a rolling `report.json`. The `--smoke` mode caps software graphics at three submissions to check allocation and readback. Its times have no performance significance. It always leaves qualification false. `SMOKE_ROUTE` optionally limits that diagnostic to settlement, flight, cavern, lift, storyNormal or signal. The two Signal routes cover the standard player view and scripted camera separately.
 
 Require all routes to complete visibly at 1:1 scale with at least 60 FPS on average, at least 55 FPS for the slowest 1% of frames, GPU p99 at or below 16.67 ms and sufficient distinct timer results. The 55 FPS low and 128 MiB retained-heap growth limit are proposed engineering checks. Inspect the frame trace, GPU memory and streaming stalls even when these pass. Heap data alone cannot certify stable VRAM. Treat unavailable timer data, CPU rasterization, resolution mismatches, shader errors and missing fast flight as failed qualification. The 16.67 ms envelope allocates 3.5 ms to geometry, 2.5 ms to shadows, 4 ms to lighting, 2 ms to atmosphere and 2 ms to post-processing. Whole-frame timers measure the total. Use a GPU profiler to check each allocation separately.
 
 On an RTX 4080 Super with a Ryzen 7 7800X3D and 32 GB RAM, then on a second AMD machine, disable driver scaling and frame interpolation, confirm the active display mode and document the driver. Compare matched views and capture motion separately from timed runs. Check all 16 profiles, deck and flight clearances, story choices, save restoration, wind transitions, temporal ghosting, hidden ground and sustained travel before visual sign-off. Software captures or passing unit tests alone do not establish 4K60 or final art approval.
+
+## Results from development
+
+The [diagnostic record](../.agent/evidence/native-4k.json) contains the source fingerprints and route measurements. A headless RTX 4070 SUPER rendered 3840 × 2160 RGBA16F on a host set to 2560 × 1440. These short probes measure distinct frame submissions. A physical 4K display and sustained hardware runs are still required.
+
+| View | Average FPS | Slowest 1% FPS | GPU p99 in ms |
+| --- | ---: | ---: | ---: |
+| Settlement turn | 59.93 | 31.45 | 9.85 |
+| Glider with two view changes | 59.34 | 21.17 | 7.95 |
+| Common Lift | 60.05 | 36.29 | 6.73 |
+| Cavern | 60.04 | 42.85 | 5.97 |
+| Upward Signal player view | 48.73 | 23.89 | 7.28 |
+| Upward Signal scripted view | 45.46 | 24.28 | 7.96 |
+
+The first four measurements followed the streaming change. The final two followed the story-specific cache change. The settlement originally averaged 32.48 FPS. Moving preview construction to the worker lowered median CPU submission time from 17.17 to 1.11 ms. The glider test visited four sites and reached a worst frame of 228 ms. Two deliberate review-camera jumps make it important to measure continuous traversal separately. The scripted view varied across runs. No measured route met the low-FPS target.
+
+All 262 tests passed and the production build completed. The version 2 export at seed 41731, day 1 and address `[0,0,0]` reproduced 23 binary resources with matching hashes at map size 4096. The census matched on 114 jobs across 16 profiles. Comparisons against the earlier game source at `403e96b` matched 12 synthetic story payloads, one Lift restore, 18 regional saves, 108 solid terrain records and the authored locations, routes and object identities. Three fallback runs reached the same ending and capture state. The timing-dependent HUD means final-frame hashes can differ.

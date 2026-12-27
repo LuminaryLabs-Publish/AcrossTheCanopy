@@ -1,5 +1,11 @@
 # Maintainer change log
 
+## 2026-12-27 · Native 4K and game-owned factories
+
+Game source at [356592f8](https://github.com/LuminaryLabs-Publish/AcrossTheCanopy/commit/356592f891f6b43e739f56726cbfe8934e294d41) pins NexusEngine `a671e5427b605448f72f4fadd4411ea7d4c13abf`. Added 33 Sequence factories and a root composition, deterministic region exports, HDR buffers, material maps, two sun cascades, native temporal resolve, environment lighting, streamed grove captures, story props and art changes. Preserved the regional, Lift and story entry points.
+
+262 tests passed and Vite built. The regional census and all 23 large-bake resource hashes repeated. The 300-second WASM replay preserved story state and recovered after rejecting an over-budget frame. The [offscreen runs](evidence/native-4k.json) show faster settlement turns and remaining flight and story stalls. No release qualification or deployment.
+
 ## 2026-12-13 · View-dependent forest submission
 
 - Adopted Engine 835f3f93 for per-LOD box culling after the original sphere test. Kept the original tree data, thresholds, sort order and depth.

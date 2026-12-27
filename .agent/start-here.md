@@ -1,5 +1,11 @@
 # Start here
 
+## 2026-12-27 · Current source
+
+Use `source/` and [the UHD build and verification guide](../docs/NATIVE_4K.md). Reproduce the locked Engine 0.0.7 revision with `npm ci`. Leave the repository-root snapshot separate. `?quality=4k` requests the fixed playfield. The factory entry point is `source/production/AcrossTheCanopy.nexus`. See [measured results](evidence/native-4k.json) before making performance claims.
+
+The earlier slice notes below document a prior Engine and workflow state.
+
 Across the Canopy is a Vite third-person/optional first-person 3D story adventure using NexusGL through NexusEngine's Graphics Language Kit. This repository contains the greybox vertical slice **The Upward Signal** inside a procedural forest with no visible conventional ground.
 
 ## Snapshot

@@ -1,5 +1,15 @@
 # Feedback and deferred findings
 
+## 2026-12-27 · UHD qualification is open
+
+The current game runs against the requested Engine 0.0.7 commit. The older ATC-019 finding concerns a different revision.
+
+- In offscreen 4K tests on a 4070 SUPER, submission cadence in normal Upward Signal averaged 48.7 FPS after caching props. Investigate simulation and browser presentation alongside GPU timing. Repeat both default and scripted views.
+- The four-site flight reached 59.34 FPS with a 228 ms worst frame. This route includes deliberate camera jumps. Profile continuous gliding separately and check large cell replacement, coordinate shifts and upload scheduling. No route met the proposed 55 FPS low.
+- Review close foliage, bark scale, character anatomy, repeating deck materials, dark forest visibility and moving silhouettes. Camera reprojection currently lacks per-object motion vectors. The sky probe approximates environmental reflections.
+- Time a native display on both target GPU families and review VRAM over 30 minutes. The [current evidence](evidence/native-4k.json) is diagnostic. Visual acceptance and full asset replacement are outstanding.
+- The Pages workflow reported active despite older migration notes. Local validation and skipped CI kept these changes off the hosted site. Review the actual workflow state before any release.
+
 ## ATC-019 — Latest Engine fails during catalog initialization
 
 - **Status: BLOCKED upstream**, observed 2026-11-05. `npm update nexusengine`

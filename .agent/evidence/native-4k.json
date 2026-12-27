@@ -1,0 +1,685 @@
+{
+  "schema": "atc.native-4k.evidence/1",
+  "date": "2026-12-27",
+  "qualified": false,
+  "game": "AcrossTheCanopy",
+  "engine": "a671e5427b605448f72f4fadd4411ea7d4c13abf",
+  "engineBranch": "0.0.7",
+  "release": {
+    "nativeBufferExercised": true,
+    "visibleUhdDisplayVerified": false,
+    "sustained60FPS": false,
+    "allRouteLowsAtLeast55FPS": false,
+    "referenceNvidiaAndAmdVerified": false,
+    "enduranceAndVramVerified": false,
+    "visualApproval": false
+  },
+  "build": {
+    "node": "24.24.0",
+    "vite": "passed",
+    "tests": 262,
+    "failed": 0,
+    "skipped": 0,
+    "buildFingerprintLF": "2f521506498d25e8e2e7c515994f9695e33e4b1e33abc32e937f47eb258a42dc",
+    "sourceRevision": "356592f891f6b43e739f56726cbfe8934e294d41"
+  },
+  "production": {
+    "entry": "source/production/AcrossTheCanopy.nexus",
+    "childFactories": 33,
+    "runtime": "engine.n.sequence",
+    "defaultJobLockDigest": "5ea520730e22d8a3458e2234b51146003a9cef6b4939512c6a6ef3f731d584c1",
+    "recipes": {
+      "forest": 10,
+      "lift": 50,
+      "regional": 114,
+      "regionalProfiles": 16
+    },
+    "sample": {
+      "seed": 41731,
+      "day": 1,
+      "address": [
+        0,
+        0,
+        0
+      ],
+      "size": 4096,
+      "recipe": {
+        "version": 2,
+        "cities": true
+      },
+      "lodTriangles": [
+        74636,
+        10312,
+        1213
+      ],
+      "uniqueResources": 23,
+      "bytes": 279702712,
+      "independentlyReadAndHashed": true,
+      "sha256": {
+        "worldJson": "a3083d1690adaf16f27287a7857963142f59572f5b230531554c896f9c62fba2",
+        "lockJson": "41bf295f7b54765803451e7f23ef756d027678f0e065eaaed014f36d9c51386e",
+        "receiptJson": "8e78cd154763322703feba4b3eea560d9b755d108e5f9c77c80df3898710f7a2"
+      },
+      "matchedRepeatBinaries": true
+    }
+  },
+  "fallback": {
+    "simulatedSeconds": 300,
+    "completed": true,
+    "choice": "answer_signal",
+    "recovery": {
+      "rejectedAllocation": true,
+      "retainedPixels": true,
+      "nextFrame": true
+    },
+    "postDisposeResourceCount": 0,
+    "observedFinalFrameSha256": "cb3174d96d5561f4bccb706d3dcadce77f7cf838a9118cc8a509191544ae3942",
+    "comparison": "Three runs returned identical story state and capture state. Final frame hashes differed. The captured HUD contains measured FPS, so the comparison does not establish per-pixel equivalence."
+  },
+  "softwareDiagnostics": {
+    "webglError": 0,
+    "readback": [
+      3840,
+      2160
+    ],
+    "modes": [
+      "regional",
+      "lift",
+      "signal"
+    ],
+    "bark": [
+      {
+        "codec": "BC1 sRGB",
+        "size": 4096,
+        "transferBytes": 78293688,
+        "maxStepBytes": 4194304
+      },
+      {
+        "codec": "sRGB8",
+        "size": 4096,
+        "transferBytes": 134217728,
+        "maxStepBytes": 4194304
+      }
+    ],
+    "smoke": "Software runs exercised allocation and material upload. These are diagnostics only. The new story smoke path stops after three completed submissions to bound the SwiftShader queue.",
+    "playerCameraReadback": {
+      "frames": 3,
+      "resolution": [
+        3840,
+        2160
+      ],
+      "errors": [],
+      "renderer": "SwiftShader",
+      "sha256": "7328f3997957d8f0096ffbf3585de2c91d881dcafd30dee21fecf981fe2427aa",
+      "qualified": false
+    }
+  },
+  "hardwareProbe": {
+    "gpu": "GeForce RTX 4070 SUPER",
+    "graphics": "WebGL2 via ANGLE D3D11",
+    "browser": "Chrome 159.0.8154.113 headless",
+    "surface": [
+      3840,
+      2160
+    ],
+    "hostDisplay": [
+      2560,
+      1440
+    ],
+    "color": "RGBA16F",
+    "seed": 41731,
+    "mode": "quality=4k&benchmark=1",
+    "method": [
+      "Isolated local browser with hardware acceleration required. Distinct completed game frame reports sampled once per animation callback, after material residency and 3 seconds of warmup. These measure submission cadence, not monitor scanout.",
+      "The temporary probe used scripts/frame-criteria.mjs. The checked-in --probe mode follows the same routes. Record 18 seconds per view, bank using KeyA during flight. The later 30-second flight also uses review cameras Digit2 and Digit6 and changes banking at 10 and 20 seconds. It includes camera jumps.",
+      "GPU p99 uses new non-disjoint whole-frame query results. CPU submission excludes game simulation and browser compositing. A stream stall is a frame above 25 ms that coincides with a transfer. Neither a time correlation nor a short heap delta establishes cause or memory stability.",
+      "Recomputed the initial, post-streaming and post-story fingerprints from the same source bytes, applying CRLF to unpatched Windows checkout text and LF to the locally patched files. All three matched the browser-reported values.",
+      "Each source fingerprint hashes raw checkout bytes. Windows and Linux checkouts can differ in line endings. These are separate build IDs."
+    ],
+    "first": {
+      "revision": "1bec5fa4a4f72a37ebf9e00a4932a70d6acf2c25",
+      "note": "Initial native-renderer checkpoint. Flight remained in one site.",
+      "sourceFingerprint": "f5d5c695e2ccd3be83b65173ec581a92eccdf6b0f09a48fbce1b11ae4617ea04",
+      "samples": [
+        {
+          "route": "settlement",
+          "firstMs": 6032,
+          "gl": 0,
+          "errors": [],
+          "timingFailures": [
+            "Below 60 FPS",
+            "1% low below 55 FPS"
+          ],
+          "frames": 586,
+          "elapsedMs": 18012.735,
+          "avgFPS": 32.477,
+          "onePercentLow": 16.159,
+          "overBudget": 568,
+          "streamStalls": 441,
+          "fastFlightRatio": 0,
+          "sites": 1,
+          "maxBuildMs": 3.94,
+          "maxCellBytes": 10575120,
+          "frameP99Ms": 57.31,
+          "longestMs": 70.99,
+          "cpuSubmitP99Ms": 31.66,
+          "gpuSamples": 459,
+          "gpuP99Ms": 10.909,
+          "heapGrowthBytes": -21700577,
+          "peakGeometryBytes": 180504968,
+          "medianGpuMs": 8.875,
+          "medianCpuMs": 17.165,
+          "medianTriangles": 1980011,
+          "medianDraws": 185
+        },
+        {
+          "route": "flight",
+          "firstMs": 2092,
+          "gl": 0,
+          "errors": [],
+          "timingFailures": [
+            "Below 60 FPS",
+            "1% low below 55 FPS",
+            "Insufficient fast traversal"
+          ],
+          "frames": 1082,
+          "elapsedMs": 18018.445,
+          "avgFPS": 59.994,
+          "onePercentLow": 29.157,
+          "overBudget": 437,
+          "streamStalls": 42,
+          "fastFlightRatio": 1,
+          "sites": 1,
+          "maxBuildMs": 9.665,
+          "maxCellBytes": 2167200,
+          "frameP99Ms": 30.58,
+          "longestMs": 44.33,
+          "cpuSubmitP99Ms": 1.695,
+          "gpuSamples": 1033,
+          "gpuP99Ms": 6.246,
+          "heapGrowthBytes": -236653921,
+          "peakGeometryBytes": 62677504,
+          "medianGpuMs": 5.253,
+          "medianCpuMs": 0.505,
+          "medianTriangles": 482887,
+          "medianDraws": 95
+        },
+        {
+          "route": "lift",
+          "firstMs": 2604,
+          "gl": 0,
+          "errors": [],
+          "timingFailures": [
+            "1% low below 55 FPS"
+          ],
+          "frames": 1083,
+          "elapsedMs": 18018.83,
+          "avgFPS": 60.048,
+          "onePercentLow": 36.296,
+          "overBudget": 405,
+          "streamStalls": 0,
+          "fastFlightRatio": 0,
+          "sites": 0,
+          "maxBuildMs": 0,
+          "maxCellBytes": 0,
+          "frameP99Ms": 21.435,
+          "longestMs": 40.145,
+          "cpuSubmitP99Ms": 2.52,
+          "gpuSamples": 1063,
+          "gpuP99Ms": 6.705,
+          "heapGrowthBytes": -183056376,
+          "peakGeometryBytes": 56475120,
+          "medianGpuMs": 5.351,
+          "medianCpuMs": 1.26,
+          "medianTriangles": 56312,
+          "medianDraws": 35
+        },
+        {
+          "route": "signal",
+          "firstMs": 3253,
+          "gl": 0,
+          "errors": [],
+          "timingFailures": [
+            "Below 60 FPS",
+            "1% low below 55 FPS"
+          ],
+          "frames": 1027,
+          "elapsedMs": 18016.63,
+          "avgFPS": 56.947,
+          "onePercentLow": 13.873,
+          "overBudget": 318,
+          "streamStalls": 0,
+          "fastFlightRatio": 0,
+          "sites": 0,
+          "maxBuildMs": 0,
+          "maxCellBytes": 0,
+          "frameP99Ms": 67.56,
+          "longestMs": 84.135,
+          "cpuSubmitP99Ms": 52.83,
+          "gpuSamples": 949,
+          "gpuP99Ms": 6.485,
+          "heapGrowthBytes": -146491316,
+          "peakGeometryBytes": 15605280,
+          "medianGpuMs": 6.022,
+          "medianCpuMs": 1.89,
+          "medianTriangles": 134468,
+          "medianDraws": 29
+        },
+        {
+          "route": "cavern",
+          "firstMs": 2110,
+          "gl": 0,
+          "errors": [],
+          "timingFailures": [
+            "1% low below 55 FPS"
+          ],
+          "frames": 1082,
+          "elapsedMs": 18007.32,
+          "avgFPS": 60.031,
+          "onePercentLow": 42.207,
+          "overBudget": 260,
+          "streamStalls": 0,
+          "fastFlightRatio": 0,
+          "sites": 1,
+          "maxBuildMs": 1.35,
+          "maxCellBytes": 0,
+          "frameP99Ms": 20.775,
+          "longestMs": 28.385,
+          "cpuSubmitP99Ms": 0.615,
+          "gpuSamples": 1074,
+          "gpuP99Ms": 6.083,
+          "heapGrowthBytes": -127353306,
+          "peakGeometryBytes": 61070160,
+          "medianGpuMs": 5.298,
+          "medianCpuMs": 0.125,
+          "medianTriangles": 509182,
+          "medianDraws": 24
+        }
+      ]
+    },
+    "streaming": {
+      "note": "After moving grove previews to the worker, adjusting the cache, drawing the HUD directly and rounding fixed ticks. Region, Lift and cavern were measured on this intermediate build.",
+      "sourceFingerprint": "6483e2af667c4f655109134faf98cd922b24fae8d80fc0a5bd24e8fd2454c73c",
+      "samples": [
+        {
+          "route": "signal",
+          "firstMs": 5658,
+          "gl": 0,
+          "errors": [],
+          "timingFailures": [
+            "Below 60 FPS",
+            "1% low below 55 FPS"
+          ],
+          "frames": 915,
+          "elapsedMs": 18013.72,
+          "avgFPS": 50.739,
+          "onePercentLow": 24.749,
+          "overBudget": 399,
+          "streamStalls": 0,
+          "fastFlightRatio": 0,
+          "sites": 0,
+          "maxBuildMs": 0,
+          "maxCellBytes": 0,
+          "frameP99Ms": 38.37,
+          "longestMs": 44.955,
+          "cpuSubmitP99Ms": 4.59,
+          "gpuSamples": 898,
+          "gpuP99Ms": 7.472,
+          "heapGrowthBytes": 9033060,
+          "peakGeometryBytes": 15605280,
+          "medianGpuMs": 6.096,
+          "medianCpuMs": 1.355,
+          "medianTriangles": 134468,
+          "medianDraws": 29
+        },
+        {
+          "route": "settlement",
+          "firstMs": 2564,
+          "gl": 0,
+          "errors": [],
+          "timingFailures": [
+            "Below 60 FPS",
+            "1% low below 55 FPS"
+          ],
+          "frames": 1080,
+          "elapsedMs": 18004.93,
+          "avgFPS": 59.928,
+          "onePercentLow": 31.451,
+          "overBudget": 475,
+          "streamStalls": 30,
+          "fastFlightRatio": 0,
+          "sites": 1,
+          "maxBuildMs": 2.575,
+          "maxCellBytes": 7128000,
+          "frameP99Ms": 29.12,
+          "longestMs": 39.14,
+          "cpuSubmitP99Ms": 5.365,
+          "gpuSamples": 971,
+          "gpuP99Ms": 9.851,
+          "heapGrowthBytes": 120559024,
+          "peakGeometryBytes": 181048448,
+          "medianGpuMs": 6.896,
+          "medianCpuMs": 1.105,
+          "medianTriangles": 1788228,
+          "medianDraws": 192
+        },
+        {
+          "route": "flight",
+          "firstMs": 2134,
+          "gl": 0,
+          "errors": [],
+          "timingFailures": [
+            "Below 60 FPS",
+            "1% low below 55 FPS"
+          ],
+          "frames": 1782,
+          "elapsedMs": 30013.315,
+          "avgFPS": 59.34,
+          "onePercentLow": 21.169,
+          "overBudget": 618,
+          "streamStalls": 14,
+          "fastFlightRatio": 1,
+          "sites": 4,
+          "maxBuildMs": 6.965,
+          "maxCellBytes": 63420240,
+          "frameP99Ms": 25.34,
+          "longestMs": 228.025,
+          "cpuSubmitP99Ms": 2.195,
+          "gpuSamples": 1755,
+          "gpuP99Ms": 7.95,
+          "heapGrowthBytes": -127756165,
+          "peakGeometryBytes": 123136136,
+          "medianGpuMs": 5.519,
+          "medianCpuMs": 0.42,
+          "medianTriangles": 530973,
+          "medianDraws": 101,
+          "note": "Deliberate review-camera changes and direction changes. Requires a separate uninterrupted glider run."
+        },
+        {
+          "route": "lift",
+          "firstMs": 2572,
+          "gl": 0,
+          "errors": [],
+          "timingFailures": [
+            "1% low below 55 FPS"
+          ],
+          "frames": 1082,
+          "elapsedMs": 18003.055,
+          "avgFPS": 60.045,
+          "onePercentLow": 36.294,
+          "overBudget": 420,
+          "streamStalls": 0,
+          "fastFlightRatio": 0,
+          "sites": 0,
+          "maxBuildMs": 0,
+          "maxCellBytes": 0,
+          "frameP99Ms": 22.72,
+          "longestMs": 30.71,
+          "cpuSubmitP99Ms": 2.605,
+          "gpuSamples": 1063,
+          "gpuP99Ms": 6.731,
+          "heapGrowthBytes": -210089081,
+          "peakGeometryBytes": 56475120,
+          "medianGpuMs": 5.247,
+          "medianCpuMs": 1.265,
+          "medianTriangles": 56280,
+          "medianDraws": 35
+        },
+        {
+          "route": "cavern",
+          "firstMs": 1980,
+          "gl": 0,
+          "errors": [],
+          "timingFailures": [
+            "1% low below 55 FPS"
+          ],
+          "frames": 1082,
+          "elapsedMs": 18005.61,
+          "avgFPS": 60.037,
+          "onePercentLow": 42.85,
+          "overBudget": 289,
+          "streamStalls": 0,
+          "fastFlightRatio": 0,
+          "sites": 1,
+          "maxBuildMs": 1.05,
+          "maxCellBytes": 0,
+          "frameP99Ms": 19.995,
+          "longestMs": 33.175,
+          "cpuSubmitP99Ms": 1.04,
+          "gpuSamples": 1074,
+          "gpuP99Ms": 5.966,
+          "heapGrowthBytes": -126519298,
+          "peakGeometryBytes": 61070160,
+          "medianGpuMs": 5.314,
+          "medianCpuMs": 0.115,
+          "medianTriangles": 509182,
+          "medianDraws": 24
+        }
+      ]
+    },
+    "storyRepeat": {
+      "note": "Repeated the default player camera and scripted director before changing stationary props.",
+      "sourceFingerprint": "6483e2af667c4f655109134faf98cd922b24fae8d80fc0a5bd24e8fd2454c73c",
+      "samples": [
+        {
+          "route": "storyNormal",
+          "firstMs": 5583,
+          "gl": 0,
+          "errors": [],
+          "timingFailures": [
+            "Below 60 FPS",
+            "1% low below 55 FPS"
+          ],
+          "frames": 863,
+          "elapsedMs": 18014.495,
+          "avgFPS": 47.85,
+          "onePercentLow": 25.464,
+          "overBudget": 471,
+          "streamStalls": 0,
+          "fastFlightRatio": 0,
+          "sites": 0,
+          "maxBuildMs": 0,
+          "maxCellBytes": 0,
+          "frameP99Ms": 36.83,
+          "longestMs": 48.52,
+          "cpuSubmitP99Ms": 4.205,
+          "gpuSamples": 854,
+          "gpuP99Ms": 7.261,
+          "heapGrowthBytes": -16961456,
+          "peakGeometryBytes": 15973200,
+          "medianGpuMs": 6.48,
+          "medianCpuMs": 1.3,
+          "medianTriangles": 140006,
+          "medianDraws": 29
+        },
+        {
+          "route": "signal",
+          "firstMs": 3132,
+          "gl": 0,
+          "errors": [],
+          "timingFailures": [
+            "Below 60 FPS",
+            "1% low below 55 FPS"
+          ],
+          "frames": 1069,
+          "elapsedMs": 18014.39,
+          "avgFPS": 59.286,
+          "onePercentLow": 31.807,
+          "overBudget": 331,
+          "streamStalls": 0,
+          "fastFlightRatio": 0,
+          "sites": 0,
+          "maxBuildMs": 0,
+          "maxCellBytes": 0,
+          "frameP99Ms": 26.5,
+          "longestMs": 46.895,
+          "cpuSubmitP99Ms": 4.065,
+          "gpuSamples": 1064,
+          "gpuP99Ms": 6.407,
+          "heapGrowthBytes": -30255432,
+          "peakGeometryBytes": 15605280,
+          "medianGpuMs": 6.056,
+          "medianCpuMs": 1.26,
+          "medianTriangles": 134468,
+          "medianDraws": 29
+        }
+      ]
+    },
+    "storyCache": {
+      "note": "Latest story-specific pass. Retained stationary geometry, refreshed NPCs on movement and avoided redundant placement snapshots. Submission time fell, while scripted throughput varied and both routes missed target.",
+      "sourceFingerprint": "64296f9cf709904678241b34e05760291c33f6c02d6e1302776619a6a7f85e59",
+      "samples": [
+        {
+          "route": "storyNormal",
+          "firstMs": 5576,
+          "gl": 0,
+          "errors": [],
+          "timingFailures": [
+            "Below 60 FPS",
+            "1% low below 55 FPS"
+          ],
+          "frames": 879,
+          "elapsedMs": 18016.67,
+          "avgFPS": 48.733,
+          "onePercentLow": 23.886,
+          "overBudget": 423,
+          "streamStalls": 0,
+          "fastFlightRatio": 0,
+          "sites": 0,
+          "maxBuildMs": 0,
+          "maxCellBytes": 0,
+          "frameP99Ms": 36.265,
+          "longestMs": 52.34,
+          "cpuSubmitP99Ms": 2.36,
+          "gpuSamples": 874,
+          "gpuP99Ms": 7.276,
+          "heapGrowthBytes": -27556086,
+          "peakGeometryBytes": 15973200,
+          "medianGpuMs": 6.436,
+          "medianCpuMs": 0.58,
+          "medianTriangles": 138514,
+          "medianDraws": 29,
+          "note": "Normal third-person camera, no scripted input."
+        },
+        {
+          "route": "signal",
+          "firstMs": 3081,
+          "gl": 0,
+          "errors": [],
+          "timingFailures": [
+            "Below 60 FPS",
+            "1% low below 55 FPS"
+          ],
+          "frames": 820,
+          "elapsedMs": 18016.785,
+          "avgFPS": 45.458,
+          "onePercentLow": 24.278,
+          "overBudget": 457,
+          "streamStalls": 0,
+          "fastFlightRatio": 0,
+          "sites": 0,
+          "maxBuildMs": 0,
+          "maxCellBytes": 0,
+          "frameP99Ms": 38.315,
+          "longestMs": 44.6,
+          "cpuSubmitP99Ms": 3.055,
+          "gpuSamples": 808,
+          "gpuP99Ms": 7.964,
+          "heapGrowthBytes": -110377882,
+          "peakGeometryBytes": 15605280,
+          "medianGpuMs": 6.994,
+          "medianCpuMs": 0.645,
+          "medianTriangles": 132976,
+          "medianDraws": 29
+        }
+      ],
+      "revision": "356592f891f6b43e739f56726cbfe8934e294d41",
+      "windowsLFPaths": [
+        "src/providers/bitmap-texture.js",
+        "src/providers/living-forest.js",
+        "src/forest/grove-atlas.js",
+        "src/regions/cell-worker.js",
+        "src/regions/cell-stream.js",
+        "src/regions/view.js",
+        "src/providers/nexusgl-provider.js",
+        "src/regions/long-view.js",
+        "src/main.js",
+        "src/forest/story-art.js",
+        "src/game/nexus-runtime.js",
+        "src/game/game-session.js"
+      ]
+    }
+  },
+  "open": [
+    "Profile frame pacing in both Upward Signal views and oversized cell transfers on the multi-view flight.",
+    "Inspect leaf silhouettes, procedural surface repetition, avatar shapes, shadow stability, temporal trails and night visibility. Approve replacements and matched motion across all environments.",
+    "Repeat full-screen benchmarks, including the 30-minute run, on the requested target NVIDIA and second AMD hardware. Inspect physical output, driver settings, VRAM and retained memory."
+  ],
+  "compatibility": {
+    "startingGame": "403e96bad355aba372299b0a50d97318c2c7499d",
+    "comparison": "Loaded archived source for the baseline alongside current game modules using the pinned engine. Used synthetic saves, separately generated for the two regional generation versions, plus story and Common Lift snapshots. No personal saves accessed.",
+    "locationCount": 5,
+    "routeCount": 7,
+    "authoredObjectCount": 31,
+    "proceduralInstanceCount": 2300,
+    "storyPayloads": 12,
+    "liftPayloads": 1,
+    "regionalPayloads": 18,
+    "terrainRecords": 108,
+    "seeds": [
+      0,
+      41731,
+      4294967295
+    ],
+    "regionalVersions": [
+      1,
+      2
+    ],
+    "layouts": [
+      0,
+      1,
+      2
+    ],
+    "addresses": [
+      [
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        -1,
+        0
+      ],
+      [
+        0,
+        0,
+        -1
+      ],
+      [
+        0,
+        -7,
+        0
+      ],
+      [
+        0,
+        -14,
+        0
+      ],
+      [
+        0,
+        -44,
+        0
+      ]
+    ],
+    "day": 1,
+    "matched": [
+      "Authored objects, locations, routes, checkpoints, flags, game ID and save schema",
+      "Hash of default procedural forest instances",
+      "Hydrated story payload at each checkpoint with an empty choice and either ending",
+      "Lift save slot and data after restoring an earlier payload with three runs",
+      "Regional storage keys, books and home IDs",
+      "Site descriptors and SHA-256 of the serialized terrain records including traversal geometry"
+    ]
+  }
+}

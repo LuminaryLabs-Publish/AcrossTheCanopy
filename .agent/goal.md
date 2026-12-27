@@ -1,6 +1,12 @@
 # Goal
 
-## Active requests — 2026-11-05
+## 2026-12-27 · Native UHD presentation
+
+Preserve the world, saves, traversal and no-ground rule while improving PBR and reaching a visible 3840 × 2160 at 60 FPS on high-end PCs. The explicit Engine target for this work is 0.0.7 at `a671e5427b605448f72f4fadd4411ea7d4c13abf`. Keep the lockfile pin for reproduction. The older Engine main investigation below is historical.
+
+Native buffers and deterministic production have been exercised. The release gate remains open for frame pacing, reference hardware, endurance and visual acceptance. See [the current measurements](evidence/native-4k.json).
+
+## Historical requests — 2026-11-05
 
 Build toward the full third-person Across the Canopy game described in the
 Drive [development plan](https://docs.google.com/document/d/1wZ7xYkWhCGRQU6dVlnl5lFD7PBiuX7HwcXnEc0uvw10/edit),

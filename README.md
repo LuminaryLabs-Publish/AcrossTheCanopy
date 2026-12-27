@@ -60,10 +60,8 @@ The repository root contains an older generated snapshot. Build and test `source
 
 `scripts/gameplay-video-adapter.mjs` runs the real Nexus runtime, story Kit, presentation projection, and NexusGL WASM provider through a deterministic 300-second replay. It contains ten exact 30-second beats and finishes the `answer_signal` consequence. The adapter returns completed RGBA frames instead of a Three.js scene.
 
-## Migration evidence
+## Rendering evidence
 
-The [historical migration evidence](.agent/evidence/README.md) records the original functional migration. Current checks and measurements are in [performance evidence](.agent/evidence/performance-third-person/README.md). The browser outputs **2560×1440**, with a sharp bitmap HUD and a **320×180 upscaled world**. Fog, additive glow and shadow casting remain absent; this is a greybox, not production or AAA qualification.
+WebGL2 draws the regional world, Common Lift and Upward Signal. The fixed 4K path renders a 3840 × 2160 playfield with HDR lighting, shadows and temporal anti-aliasing. See [build and test instructions](docs/NATIVE_4K.md) and the [latest diagnostic measurements](.agent/evidence/native-4k.json). Full-speed presentation and final art approval remain open.
 
-## Movement and rendering performance
-
-The browser now executes NexusGL in a worker, reuses geometry work and submits a bounded cell/LOD view of the deterministic forest. Third-person movement adds a visible animated avatar and a following camera with authored-solid obstruction handling. Rendering remains a CPU greybox at 1024×576 internal desktop resolution; these changes do not certify AAA visual quality or Quest performance. See [the implementation and reproduction guide](docs/PERFORMANCE_AND_THIRD_PERSON.md) and [current measured evidence](.agent/evidence/performance-third-person/README.md).
+The [original migration](.agent/evidence/README.md), [third-person implementation](docs/PERFORMANCE_AND_THIRD_PERSON.md) and [earlier performance data](.agent/evidence/performance-third-person/README.md) cover previous renderer configurations. The software fallback uses a smaller internal world buffer and is excluded from native qualification.
