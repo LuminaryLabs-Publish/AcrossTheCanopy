@@ -1,0 +1,25 @@
+{
+  "id": "Timber",
+  "version": "1",
+  "inputs": {
+    "job": "object",
+    "TextureGeneration": "object"
+  },
+  "outputs": {
+    "asset": "object"
+  },
+  "steps": [
+    {
+      "id": "make",
+      "version": "1",
+      "use": "canopy.Timber",
+      "bind": {
+        "job": "input.job",
+        "TextureGeneration": "input.TextureGeneration"
+      }
+    }
+  ],
+  "publish": {
+    "asset": "make.asset"
+  }
+}

@@ -1,0 +1,25 @@
+{
+  "id": "Streaming",
+  "version": "1",
+  "inputs": {
+    "job": "object",
+    "Optimization": "object"
+  },
+  "outputs": {
+    "asset": "object"
+  },
+  "steps": [
+    {
+      "id": "make",
+      "version": "1",
+      "use": "canopy.Streaming",
+      "bind": {
+        "job": "input.job",
+        "Optimization": "input.Optimization"
+      }
+    }
+  ],
+  "publish": {
+    "asset": "make.asset"
+  }
+}

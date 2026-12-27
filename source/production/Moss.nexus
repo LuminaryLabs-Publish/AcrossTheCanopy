@@ -1,0 +1,27 @@
+{
+  "id": "Moss",
+  "version": "1",
+  "inputs": {
+    "job": "object",
+    "Variation": "object",
+    "PBRMaterials": "object"
+  },
+  "outputs": {
+    "asset": "object"
+  },
+  "steps": [
+    {
+      "id": "make",
+      "version": "1",
+      "use": "canopy.Moss",
+      "bind": {
+        "job": "input.job",
+        "Variation": "input.Variation",
+        "PBRMaterials": "input.PBRMaterials"
+      }
+    }
+  ],
+  "publish": {
+    "asset": "make.asset"
+  }
+}

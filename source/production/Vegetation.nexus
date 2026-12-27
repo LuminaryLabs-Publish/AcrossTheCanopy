@@ -1,0 +1,29 @@
+{
+  "id": "Vegetation",
+  "version": "1",
+  "inputs": {
+    "job": "object",
+    "Leaf": "object",
+    "Moss": "object",
+    "GiantTree": "object"
+  },
+  "outputs": {
+    "asset": "object"
+  },
+  "steps": [
+    {
+      "id": "make",
+      "version": "1",
+      "use": "canopy.Vegetation",
+      "bind": {
+        "job": "input.job",
+        "Leaf": "input.Leaf",
+        "Moss": "input.Moss",
+        "GiantTree": "input.GiantTree"
+      }
+    }
+  ],
+  "publish": {
+    "asset": "make.asset"
+  }
+}

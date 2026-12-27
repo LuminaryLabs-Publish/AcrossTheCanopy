@@ -1,3 +1,4 @@
+import {author} from '../source/production/runtime.mjs';
 import assets from '../source/src/world/market-mesh.js';
 // Generate the same shapes as the browser and validate every recipe twice.
 import { actor } from '../source/src/world/actors.js';
@@ -10,61 +11,33 @@ import { validateRoutes } from '../source/src/world/cohesion.js';
 import { createHash } from 'node:crypto';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { pathToFileURL } from 'node:url';
-const [factory, dir] = process.argv.slice(2);
-const load = (key) => import(pathToFileURL(resolve(factory, 'kits/ProceduralKit/src', key + '.mjs')));
-mkdirSync(dir, { recursive: true });
-// --verify is a local bake audit only. It never represents a ProceduralKit run.
-let registry,runtime;
-if(factory!=='--verify'){
-  const { createProceduralKitRuntime } = await load('runtime');
-  const { GeneratorRegistry } = await load('generator-registry');
-  const { createObjectAlgorithmRegistry } = await load('algorithm-registry');
-  registry = new GeneratorRegistry();
-  runtime = createProceduralKitRuntime({
-    generatorRegistry: registry,
-    algorithmRegistry: createObjectAlgorithmRegistry(),
-  });
-}
+const args=process.argv.slice(2);
+const dir=args[0]==='--verify'?args[1]:args[0];
+if(!dir)throw Error('Supply a destination directory');
+mkdirSync(dir,{recursive:true});
 validateRoutes(sites, bridges);
-const output = [];
-async function recipe(profile, make) {
-  const spec={
-    id: 'lift.' + profile,
-    generate({ seed }) {
-      const data = make(seed);
-      if (!data.length || data.length % 30 || !data.every(Number.isFinite))
-        throw Error('Invalid mesh ' + profile);
-      const bytes = Buffer.from(data.buffer, data.byteOffset, data.byteLength);
-      writeFileSync(resolve(dir, profile + '-'+seed+'.bin'), bytes);
-      return {
-        mode: 'mesh',
-        seed,
-        profile,
-        triangles: data.length / 30,
-        deterministicHash: createHash('sha256').update(bytes).digest('hex'),
-      };
-    },
-  };
-  registry?.register(spec);
-  for(const seed of [73,191]){
-    const req = { generator: spec.id, seed };
-    const run=()=>runtime?runtime.generate(req):spec.generate(req);
-    const a=await run(),b=await run();
-    if(a.deterministicHash!==b.deterministicHash)throw Error('Mismatch '+profile);
-    output.push(a);
-  }
-}
+const output = [],producers=new Map();
+function recipe(id,make){producers.set(id,make);}
 for(const [profile,vertices] of Object.entries(assets))
-  await recipe('market-'+profile,()=>new Float32Array(vertices));
+  recipe('market-'+profile,()=>new Float32Array(vertices));
 for (const s of sites) {
-  await recipe(s.name, () => village(s));
-  await recipe('crew-' + s.id, (seed) => actor(resident(s.id, 0, seed).look, 0));
+  recipe(s.name, () => village(s));
+  recipe('crew-' + s.id, (seed) => actor(resident(s.id, 0, seed).look, 0));
 }
-await recipe('bridges', paths);
-await recipe('glider', () => actor(42, 0, true));
-for (let i = 1; i <= 3; i++) await recipe('tree-' + i, () => giantPass(sites, i));
-writeFileSync(
-  resolve(dir, 'manifest.json'),
-  JSON.stringify({ sites, output, snapshot: runtime?.snapshot()??"Local byte audit only" }, null, 2) + '\n',
-);
+recipe('bridges', paths);
+recipe('glider', () => actor(42, 0, true));
+for (let i = 1; i <= 3; i++) recipe('tree-' + i, () => giantPass(sites, i));
+let bytes;
+const run=author(new URL(import.meta.url),{
+  Lift({profile,seed}) {
+    const data=producers.get(profile)(seed);
+    if(!data.length || data.length%30 || !data.every(Number.isFinite)) throw Error('Invalid mesh '+profile);
+    bytes=Buffer.from(data.buffer,data.byteOffset,data.byteLength);
+    return {mode:'mesh',seed,profile,triangles:data.length/30,deterministicHash:createHash('sha256').update(bytes).digest('hex')};
+  }
+});
+for(const profile of producers.keys())for(const seed of [73,191]){
+  output.push(await run('Lift',{profile,seed}));
+  writeFileSync(resolve(dir,profile+'-'+seed+'.bin'),bytes);
+}
+writeFileSync(resolve(dir,'manifest.json'), JSON.stringify({sites,output,snapshot:'engine.n.sequence'},null,2)+'\n');

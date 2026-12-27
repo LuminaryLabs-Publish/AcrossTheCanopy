@@ -1,0 +1,33 @@
+{
+  "id": "Settlement",
+  "version": "1",
+  "inputs": {
+    "job": "object",
+    "Buildings": "object",
+    "Bridges": "object",
+    "Platforms": "object",
+    "Characters": "object",
+    "Glider": "object"
+  },
+  "outputs": {
+    "asset": "object"
+  },
+  "steps": [
+    {
+      "id": "make",
+      "version": "1",
+      "use": "canopy.Settlement",
+      "bind": {
+        "job": "input.job",
+        "Buildings": "input.Buildings",
+        "Bridges": "input.Bridges",
+        "Platforms": "input.Platforms",
+        "Characters": "input.Characters",
+        "Glider": "input.Glider"
+      }
+    }
+  ],
+  "publish": {
+    "asset": "make.asset"
+  }
+}

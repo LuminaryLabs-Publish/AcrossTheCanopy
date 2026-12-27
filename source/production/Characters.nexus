@@ -1,0 +1,27 @@
+{
+  "id": "Characters",
+  "version": "1",
+  "inputs": {
+    "job": "object",
+    "Fabric": "object",
+    "Metalwork": "object"
+  },
+  "outputs": {
+    "asset": "object"
+  },
+  "steps": [
+    {
+      "id": "make",
+      "version": "1",
+      "use": "canopy.Characters",
+      "bind": {
+        "job": "input.job",
+        "Fabric": "input.Fabric",
+        "Metalwork": "input.Metalwork"
+      }
+    }
+  ],
+  "publish": {
+    "asset": "make.asset"
+  }
+}

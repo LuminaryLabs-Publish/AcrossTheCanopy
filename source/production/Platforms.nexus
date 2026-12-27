@@ -1,0 +1,29 @@
+{
+  "id": "Platforms",
+  "version": "1",
+  "inputs": {
+    "job": "object",
+    "Timber": "object",
+    "Fasteners": "object",
+    "LOD": "object"
+  },
+  "outputs": {
+    "asset": "object"
+  },
+  "steps": [
+    {
+      "id": "make",
+      "version": "1",
+      "use": "canopy.Platforms",
+      "bind": {
+        "job": "input.job",
+        "Timber": "input.Timber",
+        "Fasteners": "input.Fasteners",
+        "LOD": "input.LOD"
+      }
+    }
+  ],
+  "publish": {
+    "asset": "make.asset"
+  }
+}

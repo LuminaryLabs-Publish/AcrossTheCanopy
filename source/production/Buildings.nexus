@@ -1,0 +1,33 @@
+{
+  "id": "Buildings",
+  "version": "1",
+  "inputs": {
+    "job": "object",
+    "Timber": "object",
+    "Metalwork": "object",
+    "Fabric": "object",
+    "Fasteners": "object",
+    "LOD": "object"
+  },
+  "outputs": {
+    "asset": "object"
+  },
+  "steps": [
+    {
+      "id": "make",
+      "version": "1",
+      "use": "canopy.Buildings",
+      "bind": {
+        "job": "input.job",
+        "Timber": "input.Timber",
+        "Metalwork": "input.Metalwork",
+        "Fabric": "input.Fabric",
+        "Fasteners": "input.Fasteners",
+        "LOD": "input.LOD"
+      }
+    }
+  ],
+  "publish": {
+    "asset": "make.asset"
+  }
+}

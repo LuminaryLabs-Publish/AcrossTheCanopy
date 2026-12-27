@@ -1,7 +1,7 @@
 import { growWood } from './wood.js';
 import { growFoliage } from './foliage.js';
 
-// Shared by the browser, the Blender export and the NexusFactory runner.
+// Shared by the browser, the Blender export and the Sequence producer.
 export function generateTree(seed, lod, skeleton = null) {
   if (skeleton) {
     const [bole, ...branches] = skeleton.wood;

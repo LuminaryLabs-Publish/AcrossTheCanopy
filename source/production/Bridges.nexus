@@ -1,0 +1,31 @@
+{
+  "id": "Bridges",
+  "version": "1",
+  "inputs": {
+    "job": "object",
+    "Timber": "object",
+    "Fasteners": "object",
+    "Rope": "object",
+    "LOD": "object"
+  },
+  "outputs": {
+    "asset": "object"
+  },
+  "steps": [
+    {
+      "id": "make",
+      "version": "1",
+      "use": "canopy.Bridges",
+      "bind": {
+        "job": "input.job",
+        "Timber": "input.Timber",
+        "Fasteners": "input.Fasteners",
+        "Rope": "input.Rope",
+        "LOD": "input.LOD"
+      }
+    }
+  ],
+  "publish": {
+    "asset": "make.asset"
+  }
+}

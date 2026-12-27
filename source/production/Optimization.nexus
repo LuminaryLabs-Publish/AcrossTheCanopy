@@ -1,0 +1,27 @@
+{
+  "id": "Optimization",
+  "version": "1",
+  "inputs": {
+    "job": "object",
+    "Region": "object",
+    "LOD": "object"
+  },
+  "outputs": {
+    "asset": "object"
+  },
+  "steps": [
+    {
+      "id": "make",
+      "version": "1",
+      "use": "canopy.Optimization",
+      "bind": {
+        "job": "input.job",
+        "Region": "input.Region",
+        "LOD": "input.LOD"
+      }
+    }
+  ],
+  "publish": {
+    "asset": "make.asset"
+  }
+}

@@ -1,0 +1,27 @@
+{
+  "id": "Biome",
+  "version": "1",
+  "inputs": {
+    "job": "object",
+    "Variation": "object",
+    "Forest": "object"
+  },
+  "outputs": {
+    "asset": "object"
+  },
+  "steps": [
+    {
+      "id": "make",
+      "version": "1",
+      "use": "canopy.Biome",
+      "bind": {
+        "job": "input.job",
+        "Variation": "input.Variation",
+        "Forest": "input.Forest"
+      }
+    }
+  ],
+  "publish": {
+    "asset": "make.asset"
+  }
+}

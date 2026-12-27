@@ -1,0 +1,27 @@
+{
+  "id": "Fungi",
+  "version": "1",
+  "inputs": {
+    "job": "object",
+    "Variation": "object",
+    "LOD": "object"
+  },
+  "outputs": {
+    "asset": "object"
+  },
+  "steps": [
+    {
+      "id": "make",
+      "version": "1",
+      "use": "canopy.Fungi",
+      "bind": {
+        "job": "input.job",
+        "Variation": "input.Variation",
+        "LOD": "input.LOD"
+      }
+    }
+  ],
+  "publish": {
+    "asset": "make.asset"
+  }
+}

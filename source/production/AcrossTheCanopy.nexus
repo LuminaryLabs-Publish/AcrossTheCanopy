@@ -1,0 +1,350 @@
+{
+  "id": "AcrossTheCanopy",
+  "version": "1",
+  "inputs": {
+    "job": "object"
+  },
+  "outputs": {
+    "world": "object"
+  },
+  "steps": [
+    {
+      "id": "Geometry",
+      "use": "Geometry",
+      "version": "1",
+      "bind": {
+        "job": "input.job"
+      }
+    },
+    {
+      "id": "Variation",
+      "use": "Variation",
+      "version": "1",
+      "bind": {
+        "job": "input.job",
+        "Geometry": "Geometry.asset"
+      }
+    },
+    {
+      "id": "PBRMaterials",
+      "use": "PBRMaterials",
+      "version": "1",
+      "bind": {
+        "job": "input.job",
+        "Variation": "Variation.asset"
+      }
+    },
+    {
+      "id": "TextureGeneration",
+      "use": "TextureGeneration",
+      "version": "1",
+      "bind": {
+        "job": "input.job",
+        "PBRMaterials": "PBRMaterials.asset"
+      }
+    },
+    {
+      "id": "LOD",
+      "use": "LOD",
+      "version": "1",
+      "bind": {
+        "job": "input.job",
+        "Geometry": "Geometry.asset"
+      }
+    },
+    {
+      "id": "Bark",
+      "use": "Bark",
+      "version": "1",
+      "bind": {
+        "job": "input.job",
+        "TextureGeneration": "TextureGeneration.asset"
+      }
+    },
+    {
+      "id": "Branch",
+      "use": "Branch",
+      "version": "1",
+      "bind": {
+        "job": "input.job",
+        "Variation": "Variation.asset"
+      }
+    },
+    {
+      "id": "Root",
+      "use": "Root",
+      "version": "1",
+      "bind": {
+        "job": "input.job",
+        "Branch": "Branch.asset"
+      }
+    },
+    {
+      "id": "Leaf",
+      "use": "Leaf",
+      "version": "1",
+      "bind": {
+        "job": "input.job",
+        "TextureGeneration": "TextureGeneration.asset",
+        "Variation": "Variation.asset"
+      }
+    },
+    {
+      "id": "Moss",
+      "use": "Moss",
+      "version": "1",
+      "bind": {
+        "job": "input.job",
+        "Variation": "Variation.asset",
+        "PBRMaterials": "PBRMaterials.asset"
+      }
+    },
+    {
+      "id": "Fungi",
+      "use": "Fungi",
+      "version": "1",
+      "bind": {
+        "job": "input.job",
+        "Variation": "Variation.asset",
+        "LOD": "LOD.asset"
+      }
+    },
+    {
+      "id": "Timber",
+      "use": "Timber",
+      "version": "1",
+      "bind": {
+        "job": "input.job",
+        "TextureGeneration": "TextureGeneration.asset"
+      }
+    },
+    {
+      "id": "Rope",
+      "use": "Rope",
+      "version": "1",
+      "bind": {
+        "job": "input.job",
+        "PBRMaterials": "PBRMaterials.asset"
+      }
+    },
+    {
+      "id": "Fabric",
+      "use": "Fabric",
+      "version": "1",
+      "bind": {
+        "job": "input.job",
+        "PBRMaterials": "PBRMaterials.asset"
+      }
+    },
+    {
+      "id": "Metalwork",
+      "use": "Metalwork",
+      "version": "1",
+      "bind": {
+        "job": "input.job",
+        "PBRMaterials": "PBRMaterials.asset"
+      }
+    },
+    {
+      "id": "Fasteners",
+      "use": "Fasteners",
+      "version": "1",
+      "bind": {
+        "job": "input.job",
+        "Metalwork": "Metalwork.asset",
+        "Timber": "Timber.asset"
+      }
+    },
+    {
+      "id": "GiantTree",
+      "use": "GiantTree",
+      "version": "1",
+      "bind": {
+        "job": "input.job",
+        "Bark": "Bark.asset",
+        "Branch": "Branch.asset",
+        "Root": "Root.asset",
+        "LOD": "LOD.asset"
+      }
+    },
+    {
+      "id": "Vegetation",
+      "use": "Vegetation",
+      "version": "1",
+      "bind": {
+        "job": "input.job",
+        "Leaf": "Leaf.asset",
+        "Moss": "Moss.asset",
+        "GiantTree": "GiantTree.asset"
+      }
+    },
+    {
+      "id": "Buildings",
+      "use": "Buildings",
+      "version": "1",
+      "bind": {
+        "job": "input.job",
+        "Timber": "Timber.asset",
+        "Metalwork": "Metalwork.asset",
+        "Fabric": "Fabric.asset",
+        "Fasteners": "Fasteners.asset",
+        "LOD": "LOD.asset"
+      }
+    },
+    {
+      "id": "Bridges",
+      "use": "Bridges",
+      "version": "1",
+      "bind": {
+        "job": "input.job",
+        "Timber": "Timber.asset",
+        "Fasteners": "Fasteners.asset",
+        "Rope": "Rope.asset",
+        "LOD": "LOD.asset"
+      }
+    },
+    {
+      "id": "Platforms",
+      "use": "Platforms",
+      "version": "1",
+      "bind": {
+        "job": "input.job",
+        "Timber": "Timber.asset",
+        "Fasteners": "Fasteners.asset",
+        "LOD": "LOD.asset"
+      }
+    },
+    {
+      "id": "Characters",
+      "use": "Characters",
+      "version": "1",
+      "bind": {
+        "job": "input.job",
+        "Fabric": "Fabric.asset",
+        "Metalwork": "Metalwork.asset"
+      }
+    },
+    {
+      "id": "Creatures",
+      "use": "Creatures",
+      "version": "1",
+      "bind": {
+        "job": "input.job",
+        "Variation": "Variation.asset",
+        "PBRMaterials": "PBRMaterials.asset"
+      }
+    },
+    {
+      "id": "Glider",
+      "use": "Glider",
+      "version": "1",
+      "bind": {
+        "job": "input.job",
+        "Characters": "Characters.asset",
+        "Rope": "Rope.asset",
+        "Fabric": "Fabric.asset",
+        "Fasteners": "Fasteners.asset"
+      }
+    },
+    {
+      "id": "Forest",
+      "use": "Forest",
+      "version": "1",
+      "bind": {
+        "job": "input.job",
+        "GiantTree": "GiantTree.asset",
+        "Vegetation": "Vegetation.asset",
+        "Fungi": "Fungi.asset",
+        "Creatures": "Creatures.asset"
+      }
+    },
+    {
+      "id": "Settlement",
+      "use": "Settlement",
+      "version": "1",
+      "bind": {
+        "job": "input.job",
+        "Buildings": "Buildings.asset",
+        "Bridges": "Bridges.asset",
+        "Platforms": "Platforms.asset",
+        "Characters": "Characters.asset",
+        "Glider": "Glider.asset"
+      }
+    },
+    {
+      "id": "Biome",
+      "use": "Biome",
+      "version": "1",
+      "bind": {
+        "job": "input.job",
+        "Variation": "Variation.asset",
+        "Forest": "Forest.asset"
+      }
+    },
+    {
+      "id": "Atmosphere",
+      "use": "Atmosphere",
+      "version": "1",
+      "bind": {
+        "job": "input.job",
+        "Biome": "Biome.asset",
+        "PBRMaterials": "PBRMaterials.asset"
+      }
+    },
+    {
+      "id": "Region",
+      "use": "Region",
+      "version": "1",
+      "bind": {
+        "job": "input.job",
+        "Atmosphere": "Atmosphere.asset",
+        "Settlement": "Settlement.asset",
+        "Forest": "Forest.asset",
+        "Biome": "Biome.asset"
+      }
+    },
+    {
+      "id": "Optimization",
+      "use": "Optimization",
+      "version": "1",
+      "bind": {
+        "job": "input.job",
+        "Region": "Region.asset",
+        "LOD": "LOD.asset"
+      }
+    },
+    {
+      "id": "Streaming",
+      "use": "Streaming",
+      "version": "1",
+      "bind": {
+        "job": "input.job",
+        "Optimization": "Optimization.asset"
+      }
+    },
+    {
+      "id": "Validation",
+      "use": "Validation",
+      "version": "1",
+      "bind": {
+        "job": "input.job",
+        "Streaming": "Streaming.asset",
+        "Region": "Region.asset"
+      }
+    },
+    {
+      "id": "WorldBuild",
+      "use": "WorldBuild",
+      "version": "1",
+      "bind": {
+        "job": "input.job",
+        "Validation": "Validation.asset",
+        "Streaming": "Streaming.asset",
+        "Region": "Region.asset"
+      }
+    }
+  ],
+  "publish": {
+    "world": "WorldBuild.asset"
+  }
+}

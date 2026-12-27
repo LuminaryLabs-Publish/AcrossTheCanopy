@@ -1,0 +1,31 @@
+{
+  "id": "Glider",
+  "version": "1",
+  "inputs": {
+    "job": "object",
+    "Characters": "object",
+    "Rope": "object",
+    "Fabric": "object",
+    "Fasteners": "object"
+  },
+  "outputs": {
+    "asset": "object"
+  },
+  "steps": [
+    {
+      "id": "make",
+      "version": "1",
+      "use": "canopy.Glider",
+      "bind": {
+        "job": "input.job",
+        "Characters": "input.Characters",
+        "Rope": "input.Rope",
+        "Fabric": "input.Fabric",
+        "Fasteners": "input.Fasteners"
+      }
+    }
+  ],
+  "publish": {
+    "asset": "make.asset"
+  }
+}

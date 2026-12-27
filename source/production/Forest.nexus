@@ -1,0 +1,31 @@
+{
+  "id": "Forest",
+  "version": "1",
+  "inputs": {
+    "job": "object",
+    "GiantTree": "object",
+    "Vegetation": "object",
+    "Fungi": "object",
+    "Creatures": "object"
+  },
+  "outputs": {
+    "asset": "object"
+  },
+  "steps": [
+    {
+      "id": "make",
+      "version": "1",
+      "use": "canopy.Forest",
+      "bind": {
+        "job": "input.job",
+        "GiantTree": "input.GiantTree",
+        "Vegetation": "input.Vegetation",
+        "Fungi": "input.Fungi",
+        "Creatures": "input.Creatures"
+      }
+    }
+  ],
+  "publish": {
+    "asset": "make.asset"
+  }
+}

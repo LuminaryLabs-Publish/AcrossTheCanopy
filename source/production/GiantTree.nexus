@@ -1,0 +1,31 @@
+{
+  "id": "GiantTree",
+  "version": "1",
+  "inputs": {
+    "job": "object",
+    "Bark": "object",
+    "Branch": "object",
+    "Root": "object",
+    "LOD": "object"
+  },
+  "outputs": {
+    "asset": "object"
+  },
+  "steps": [
+    {
+      "id": "make",
+      "version": "1",
+      "use": "canopy.GiantTree",
+      "bind": {
+        "job": "input.job",
+        "Bark": "input.Bark",
+        "Branch": "input.Branch",
+        "Root": "input.Root",
+        "LOD": "input.LOD"
+      }
+    }
+  ],
+  "publish": {
+    "asset": "make.asset"
+  }
+}

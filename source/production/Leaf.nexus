@@ -1,0 +1,27 @@
+{
+  "id": "Leaf",
+  "version": "1",
+  "inputs": {
+    "job": "object",
+    "TextureGeneration": "object",
+    "Variation": "object"
+  },
+  "outputs": {
+    "asset": "object"
+  },
+  "steps": [
+    {
+      "id": "make",
+      "version": "1",
+      "use": "canopy.Leaf",
+      "bind": {
+        "job": "input.job",
+        "TextureGeneration": "input.TextureGeneration",
+        "Variation": "input.Variation"
+      }
+    }
+  ],
+  "publish": {
+    "asset": "make.asset"
+  }
+}

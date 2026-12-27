@@ -1,0 +1,27 @@
+{
+  "id": "Validation",
+  "version": "1",
+  "inputs": {
+    "job": "object",
+    "Streaming": "object",
+    "Region": "object"
+  },
+  "outputs": {
+    "asset": "object"
+  },
+  "steps": [
+    {
+      "id": "make",
+      "version": "1",
+      "use": "canopy.Validation",
+      "bind": {
+        "job": "input.job",
+        "Streaming": "input.Streaming",
+        "Region": "input.Region"
+      }
+    }
+  ],
+  "publish": {
+    "asset": "make.asset"
+  }
+}

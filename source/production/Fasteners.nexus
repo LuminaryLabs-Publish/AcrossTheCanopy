@@ -1,0 +1,27 @@
+{
+  "id": "Fasteners",
+  "version": "1",
+  "inputs": {
+    "job": "object",
+    "Metalwork": "object",
+    "Timber": "object"
+  },
+  "outputs": {
+    "asset": "object"
+  },
+  "steps": [
+    {
+      "id": "make",
+      "version": "1",
+      "use": "canopy.Fasteners",
+      "bind": {
+        "job": "input.job",
+        "Metalwork": "input.Metalwork",
+        "Timber": "input.Timber"
+      }
+    }
+  ],
+  "publish": {
+    "asset": "make.asset"
+  }
+}

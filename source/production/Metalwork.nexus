@@ -1,0 +1,25 @@
+{
+  "id": "Metalwork",
+  "version": "1",
+  "inputs": {
+    "job": "object",
+    "PBRMaterials": "object"
+  },
+  "outputs": {
+    "asset": "object"
+  },
+  "steps": [
+    {
+      "id": "make",
+      "version": "1",
+      "use": "canopy.Metalwork",
+      "bind": {
+        "job": "input.job",
+        "PBRMaterials": "input.PBRMaterials"
+      }
+    }
+  ],
+  "publish": {
+    "asset": "make.asset"
+  }
+}

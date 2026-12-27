@@ -1,0 +1,25 @@
+{
+  "id": "LOD",
+  "version": "1",
+  "inputs": {
+    "job": "object",
+    "Geometry": "object"
+  },
+  "outputs": {
+    "asset": "object"
+  },
+  "steps": [
+    {
+      "id": "make",
+      "version": "1",
+      "use": "canopy.LOD",
+      "bind": {
+        "job": "input.job",
+        "Geometry": "input.Geometry"
+      }
+    }
+  ],
+  "publish": {
+    "asset": "make.asset"
+  }
+}
