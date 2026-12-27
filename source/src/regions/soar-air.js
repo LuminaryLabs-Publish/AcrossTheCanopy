@@ -23,7 +23,6 @@ const PERIOD = 6;
 // the same continuous sample available to players, cloth and vegetation.
 function profiles() {
   const engine = createEngine({
-    driveSequenceNodesWithTick: false,
     kits: [physics(), state(), commands(), events(), wind()],
   });
   const fields = engine.n.physicsWindField;

@@ -1,6 +1,6 @@
 export const GAME_ID = 'across-the-canopy';
 export const SAVE_SCHEMA = 'atc.greybox.v1';
-export const NEXUS_COMMIT = 'cb61b578b7ae8aa5fa7d698aca635011a8b69165';
+export const NEXUS_COMMIT = 'a671e5427b605448f72f4fadd4411ea7d4c13abf';
 export const FOREST_SEED = 41731;
 export const DEFAULT_TREE_COUNT = 2300;
 

@@ -77,7 +77,7 @@ export function valid(s) {
 }
 export function createExpedition(payload) {
   validateRoutes(sites, bridges);
-  const engine = createEngine({ driveSequenceNodesWithTick: false });
+  const engine = createEngine();
   engine.installKit(createDataKit());
   engine.installKit(createPresentationKit());
   engine.installKit(createAudioKit());

@@ -582,8 +582,6 @@ function treeInstancesFromGraphics(engine) {
 export function createAcrossTheCanopyRuntime(options = {}) {
   const treeCount = Math.max(1000, Math.floor(Number(options.treeCount ?? DEFAULT_TREE_COUNT)));
   const engine = createEngine({
-    // This game uses its Story Kit coordinator and mounts no Sequence Nodes.
-    driveSequenceNodesWithTick: false,
     tick: { maxDelta: 1 / 15 },
     clock: { delta: 1 / 60, elapsed: 0, frame: 0 }
   });
@@ -818,7 +816,7 @@ export function createAcrossTheCanopyRuntime(options = {}) {
 
   const capabilities = Object.freeze({
     nexus: Object.freeze({
-      version: '0.0.4',
+      version: "0.0.5", branch: "0.0.7",
       commit: NEXUS_COMMIT,
       installedKitIds: Object.freeze(engine.kits.map((kit) => kit.id)),
       domainPaths: Object.freeze(engine.n.paths().map((entry) => entry.path))

@@ -11,7 +11,9 @@ test('the pinned Nexus composition owns the complete greybox authority graph', (
   const runtime = createAcrossTheCanopyRuntime({ treeCount: 2300, surface: { width: 640, height: 360, pixelRatio: 1 } });
 
   assert.equal(runtime.capabilities.nexus.commit, NEXUS_COMMIT);
-  assert.equal(runtime.engine.driveSequenceNodesWithTick, false);
+  assert.deepEqual(runtime.engine.n.ownersOf('n:runtime:sequence'), ['runtime-sequence-kit']);
+  assert.equal(typeof runtime.engine.n.sequence.reproduce, 'function');
+  assert.equal(runtime.capabilities.nexus.branch, '0.0.7');
   assert.ok(runtime.capabilities.nexus.installedKitIds.length >= 40);
   assert.equal(runtime.getTrees().length, 2300);
   assert.equal(runtime.getPlacements().length, 31);
