@@ -1,3 +1,4 @@
+import {planet} from '../living/planet.js';
 import {growCrown} from './crown-growth.js';
 import {structure,detailAt} from './structure.js';
 import { profiles,siteAt,makeConfig,STEP } from './atlas.js';
@@ -62,6 +63,28 @@ export function skylinePatch(seed,pitch,i,k,origin,volume=true,cfg=recipe(seed,v
       prev=q;
       }
     }
+    if(cfg.living){
+      // The close cell ends just below its neighbours. At horizon scale
+      // continue its exact lower socket into the same atmospheric depth as
+      // the lower forest. All detail levels use the same world-space turns.
+      const root=tree.path[0];
+      let prev=root;
+      for(let j=1;j<=5;j++){
+        const arc=j*(.59+.18*a.moisture)+a.seed%61;
+        const q=[root[0]+sin(arc)*j*12,root[1]-j*154,root[2]+cos(arc)*j*11,root[3]*(1+.12*j)];
+        m.rod(point(prev),point(q),prev[3],bark,3,q[3]);
+        if(j<4){
+          const u=point([q[0]+68*cos(arc),q[1]+41,q[2]+68*sin(arc)]);
+          m.rod(point(q),u,prev[3]*.6,bark,3,prev[3]*.25);
+          const r=22+a.moisture*19;
+          for(let k=0;k<4;k++){
+            const edge=n=>[u[0]+r*cos(n*tau/4),u[1],u[2]+r*sin(n*tau/4)];
+            m.tri([u[0],u[1]+r*.66,u[2]],edge(k),edge(k+1),color);
+          }
+        }
+        prev=q;
+      }
+    }
     for(const {point:p,parent} of tree.buds){
       const [x,y,z]=point(p);
       const r=(8+7*a.density)*(a.well?1:2.45)*(parent.includes('/limb')?.76:1);
@@ -103,7 +126,7 @@ export function longView(config){
       if(!record){record={data:make()};bytes+=record.data.byteLength;}
       next.set(id,record);regions.set(id,record);queue.push(id);
     }
-    const sx=Math.round(p.x/spacing),sz=Math.round((p.z+2016)/spacing);
+    const sx=Math.round(p.x/spacing),sz=Math.round((p.z-planet.skywells.offset)/spacing);
     for(let i=sx-1;i<=sx+1;i++)for(let k=sz-1;k<=sz+1;k++){
       const well=shaft(config.seed,i,k);
       const distance=Math.hypot(p.x-well.x,p.z-well.z);

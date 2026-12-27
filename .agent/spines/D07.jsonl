@@ -1,3 +1,4 @@
 {"id":"D07","title":"Fungal ecosystems","master":".agent/spine.jsonl","role":"Domain record. Preserve R08 facts and append evidence with the tested revision.","sources":["source/src/regions/fungi.js","source/src/regions/routes.js"]}
 {"release":"9f34a9ec485e04c8d4d3411fcf0e594f73063054","baseline":"Cap geometry supplies walkable floors and luminous habitats."}
 {"state":"proposed","milestones":["R12","R13","R16"],"check":"Land, walk and relaunch on a slope. Recheck upper-trunk clearance, hanging colonies and shelter edges."}
+{"date":"2026-12-27","state":"technical evidence, review open","build":"45bd9858d89c9de04a25027a86051ab31a0ebff4a9d356a57d5ec4c2aa8da6a0","evidence":".agent/evidence/living-world.json","change":"Hanging colonies and their meshes share the living cell producer. Regional integration checked 202 caps. Broader terrain contact review remains."}

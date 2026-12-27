@@ -1,5 +1,11 @@
 # Maintainer change log
 
+## 2026-12-27 · Persistent canopy
+
+The [world guide](../docs/LIVING-WORLD.md) starts at the main page and the production graph. Five new child recipes attach the planet, campaign, growth cohorts, local airflow and community to the existing build. The original 33 remain in place. The opening market persists training, flight, optional adventures, a signal mast and a hanging nursery. Three named Skywells expose bearings and retain surveyed depths.
+
+The implementation checkpoint is [33152a6](https://github.com/LuminaryLabs-Publish/AcrossTheCanopy/commit/33152a6dc40d85e668f4f611edfaefda045778a9). The follow-up repairs distant trunks, closed reduced wood, controls and evidence. Use [the source fingerprint and results](evidence/living-world.json) to match measurements to the exact content. Compare [the browser captures](evidence/living-world/) before making further art changes. Physical performance and independent review remain open.
+
 ## 2026-12-27 · Native 4K and game-owned factories
 
 Game source at [356592f8](https://github.com/LuminaryLabs-Publish/AcrossTheCanopy/commit/356592f891f6b43e739f56726cbfe8934e294d41) pins NexusEngine `a671e5427b605448f72f4fadd4411ea7d4c13abf`. Added 33 Sequence factories and a root composition, deterministic region exports, HDR buffers, material maps, two sun cascades, native temporal resolve, environment lighting, streamed grove captures, story props and art changes. Preserved the regional, Lift and story entry points.

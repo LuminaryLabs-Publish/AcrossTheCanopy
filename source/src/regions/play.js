@@ -622,7 +622,7 @@ export async function play(params) {
       'Skywell · '+Math.round(p.y-w.bottom)+' m to lower canopy' :
       'Skywell · '+Math.round(distance)+' m · M to aim') : '';
     if(config.wilds && w && p.y>w.bottom && distance<w.radius+70){
-      write('#locale strong','Skywell · '+w.radius*2+' m wide');
+      write('#locale strong',(w.name??'Skywell')+' · '+w.radius*2+' m wide');
     }
     if(s.target&&metric(s.target,p)<8&&p.grounded)s.target=null;
     const goal=s.target ? locationName(s.target)+' · '+directions(p,s.target):'';

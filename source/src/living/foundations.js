@@ -12,7 +12,7 @@ export function chartWorld({job}){
   const site=siteAt(recipe,...job.address);
   return {version,recipe,address:job.address,site:site.id,radius:planet.radiusMetres,
     position:[site.x,site.y,site.z],source:geosphere(recipe.seed,site.x,site.z),
-    well:site.well?.name??null};
+    wells:planet.skywells.anchors,well:site.well?.name??null};
 }
 export function bindCampaign({Planet}){
   validateCampaign();

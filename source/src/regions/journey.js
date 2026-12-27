@@ -1,5 +1,5 @@
 import {projectObstacles} from '../living/landmarks.js';
-import {actOnLog,validLog,freshLog,collectOutcome,recordWalk,passageSeconds} from '../living/chronicle.js';
+import {actOnLog,validLog,freshLog,collectOutcome,recordWalk,passageSeconds,survey} from '../living/chronicle.js';
 import { ledge } from './caverns.js';
 import { journal, validJournal } from './dispatch.js';
 import { joined, inhabited, nameOf, wardAt, siteFor, metric } from './civilization.js';
@@ -252,6 +252,7 @@ export function journey(config, storage, {persistentCanopy=false}={}) {
         );
     }
     s.site = nearestSite(config, s.p.x, s.p.y, s.p.z);
+    if(s.chronicle)survey(s);
     if (!config.caverns && docked() && s.home.id !== s.site.id) {
       s.home = s.site;
       visit();

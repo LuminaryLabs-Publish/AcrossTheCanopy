@@ -2,3 +2,4 @@
 {"release":"9f34a9ec485e04c8d4d3411fcf0e594f73063054","baseline":"Timber decks and workshops use tree foundations."}
 {"state":"proposed","milestones":["R14"],"check":"Follow load paths through carved joints. Test an interior, rope span, garden and alternate route under cargo."}
 {"date": "2026-12-16", "state": "sandbox validated", "base": "744ecc9", "evidence": ".agent/evidence/civilizations/playback.json", "change": "Pitched timber streets with service counters, balconies, supports, arches and furnished ground floors."}
+{"date":"2026-12-27","state":"technical evidence, review open","build":"45bd9858d89c9de04a25027a86051ab31a0ebff4a9d356a57d5ec4c2aa8da6a0","evidence":".agent/evidence/living-world.json","change":"Construction projects spend inventory and persist across reloads. Repositioned the mast and hanging nursery after the first stall obscured the mast. Check occupied walkways with other crowds."}

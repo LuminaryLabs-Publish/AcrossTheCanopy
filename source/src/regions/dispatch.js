@@ -1,3 +1,5 @@
+import {planet} from '../living/planet.js';
+import {shaft} from './ecology.js';
 import {passageSeconds} from '../living/chronicle.js';
 import {season} from '../living/seasons.js';
 import { directions, directory, elevation } from './wayfinding.js';
@@ -196,6 +198,17 @@ export function cityDesk(game) {
         if(d)add(siteFor(config,d),districts[i]+' · '+(d.index+1),true);
       }
     }
+    if(config.living){
+      rows+='<h3>Skywells</h3>';
+      for(const [index,anchor] of planet.skywells.anchors.entries()){
+        const well=shaft(config.seed,anchor.i,anchor.k);
+        const point={x:well.x,y:well.top,z:well.z};
+        const depth=s.chronicle?.wells?.[well.id];
+        rows+='<article class="route"><div><b>'+well.name+'</b><small>'+directions(s.p,point)+
+          ' · '+well.radius*2+' m across'+(depth!==undefined?' · Reached '+depth+' m':'')+'</small></div>'+
+          btn('well-'+index,'Face')+'</article>';
+      }
+    }
     rows+='<h3>Trade routes</h3>';
     for(const town of ports(config,a))if(!town.capital)add(siteFor(config,town),town.name+' · '+town.kind,true);
     if(!t?.capital)add(siteAt(config,0,0,0),'Braidwood · Bell Market',true);
@@ -216,6 +229,11 @@ export function cityDesk(game) {
     const a=s.site,w=wardAt(a),lot=propertyAt(a,s.p);
     let note='';
     if(verb==='clear'){s.target=null;return null;}
+    if(verb==='well'&&config.living&&Number.isInteger(n)&&planet.skywells.anchors[n]){
+      const {i,k}=planet.skywells.anchors[n],well=shaft(config.seed,i,k);
+      aim({name:well.name,id:'well/'+well.id,x:well.x,y:well.top,z:well.z});
+      return null;
+    }
     if(verb==='track'&&journal.active===null)return 'No active commission';
     if(verb==='aim'||verb==='ride'||verb==='local'||verb==='track'){
       const dest=verb==='local'&&w?planTown(config,w.town).list[n]:

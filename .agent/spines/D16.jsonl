@@ -1,3 +1,4 @@
 {"id":"D16","title":"Ecology and wildlife","master":".agent/spine.jsonl","role":"Domain record. Preserve R08 facts and append evidence with the tested revision.","sources":["source/src/regions/depth.js","source/src/regions/soar-air.js","source/src/regions/fungi.js"]}
 {"release":"9f34a9ec485e04c8d4d3411fcf0e594f73063054","baseline":"Weather and habitat fields exist. Full wildlife simulation is proposed."}
 {"state":"proposed","milestones":["R12","R16"],"check":"Compare loaded and unloaded population histories against equal weather. Bound memory and preserve mostly nonpredatory behavior."}
+{"date":"2026-12-27","state":"technical evidence, review open","build":"45bd9858d89c9de04a25027a86051ab31a0ebff4a9d356a57d5ec4c2aa8da6a0","evidence":".agent/evidence/living-world.json","change":"Seasonal supply, insects and catch-up share site conditions. Population summaries exist for grazers and decomposers. Full wildlife behavior and balance need review."}

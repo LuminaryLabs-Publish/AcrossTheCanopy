@@ -2,3 +2,4 @@
 {"release":"9f34a9ec485e04c8d4d3411fcf0e594f73063054","baseline":"Five technology levels coexist with separate wealth and social variables."}
 {"state":"proposed","milestones":["R14","R15","R17"],"check":"Verify resident schedules, slot ownership, alternate choices and persistent upgrades after unloading."}
 {"date": "2026-12-16", "state": "sandbox validated", "base": "744ecc9", "evidence": ".agent/evidence/civilizations/playback.json", "change": "Eight settlement classes, 500 composite recipes and a 1,200 plot Braidwood census."}
+{"date":"2026-12-27","state":"technical evidence, review open","build":"45bd9858d89c9de04a25027a86051ab31a0ebff4a9d356a57d5ec4c2aa8da6a0","evidence":".agent/evidence/living-world.json","change":"Generated 8,000 distinct stable resident names. The browser returned to a changed market. Campaign pauses and old saves remain isolated."}

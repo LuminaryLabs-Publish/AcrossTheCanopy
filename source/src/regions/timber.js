@@ -298,6 +298,7 @@ export function timber(site, stand, lod = 0) {
   const old = trees.filter((t) => t.role === 'ancient').length;
   const out = new Mesh(lod ? (lod === 2 ? 200 : 3000) : 12000 + old * 6300);
   const preserve=site.config?.wilds;
+  const closeAxes=!!site.config?.living;
   if(preserve && site.j===0)out.limits=crownLimits(trees);
   if (lod === 2 && !preserve) {
     distant(out, trees, site);
@@ -308,12 +309,12 @@ export function timber(site, stand, lod = 0) {
     for (const t of trees) {
       const small = t.role === 'sapling';
       const path = preserve?t.path:sample(t.path, small ? (site.r8 ? 3 : 4) : t.joint === 'intertwined' ? 17 : 11);
-      simpleWood(path, preserve ? (small ? 4 : lod===2 ? 9 : 11) : small ? 3 : t.role === 'fallen' ? 4 : old >= 4 ? 6 : 7, out);
+      simpleWood(path, preserve ? (small ? 4 : lod===2 ? 9 : 11) : small ? 3 : t.role === 'fallen' ? 4 : old >= 4 ? 6 : 7, out, 0, closeAxes);
       for (const b of t.branches) {
         if (!preserve && (b.role === 'twig' || (small && old >= 3))) continue;
         const coarse = old >= 4 || b.role === 'root';
         const samples = b.role === 'runner' ? 13 : small ? 2 : site.r8 && old >= 4 && b.role === 'root' ? 3 : old >= 3 ? 4 : 5;
-        simpleWood(preserve?b.path:sample(b.path, samples), preserve ? (small || coarse ? 4 : lod===2 ? 5 : 6) : small || coarse ? 3 : 4, out);
+        simpleWood(preserve?b.path:sample(b.path, samples), preserve ? (small || coarse ? 4 : lod===2 ? 5 : 6) : small || coarse ? 3 : 4, out, 0, closeAxes);
       }
     }
   }

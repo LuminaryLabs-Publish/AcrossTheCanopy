@@ -4,9 +4,9 @@
 
 ## Before editing
 
-1. verify exact remote `main` and fetch the latest `LuminaryLabs-Dev/NexusEngine` `main`
-2. read `AGENTS.md`, `.agent/start-here.md`, and the two canonical docs
-3. run `cd source && npm update nexusengine` before validation or implementation so the lockfile resolves the latest engine branch head
+1. verify the remote game revision and installed Engine pin
+2. read `AGENTS.md`, `.agent/start-here.md`, the active spine and the world and hardware guides
+3. reproduce the locked Engine with `cd source && npm ci`
 4. edit application source only under `source/`
 5. preserve stable IDs and Nexus/product ownership boundaries
 6. do not hand-edit root hashed build output as a substitute for rebuilding
@@ -43,7 +43,9 @@ When intentionally refreshing committed root static output, generate it from `so
 
 Race-check `main`, fast-forward with `force=false`, re-read every changed doc from live GitHub, and record source findings in `.agent/feedback.md`.
 
-## NexusGL migration loop
+## Historical NexusGL migration loop
+
+The remaining sections record the earlier, separately scoped NexusGL migration. The game now has a pinned dependency, an independent Pages release step and a living-world evidence bundle.
 
 At each iteration, reread `AGENTS.md`, `.agent/goal.md`, `.agent/start-here.md`, this workflow, the newest `.agent/change-log.md` entry and relevant `.agent/feedback.md` findings. Check `git status`, `HEAD`, remote `main`, and repository Actions state before selecting one unblocked task.
 

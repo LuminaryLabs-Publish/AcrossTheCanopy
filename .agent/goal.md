@@ -1,5 +1,11 @@
 # Goal
 
+## Living world
+
+A traveler should grow from walking a landing to flying among recognizable communities. Ecology and local work should change what the traveler finds, even after a long absence. Preserve the open world, authored choices, future campaign hooks, factory replay, old saves and the no-ground horizon. The long-term visual target remains a sustained, physically presented 4K60.
+
+[The spine](spine.jsonl) links the current pass and [evidence](evidence/living-world.json). Simon owns the remaining narrative. Keep hardware, independent play and visual approval open until measured on the corresponding build.
+
 ## 2026-12-27 · Native UHD presentation
 
 Preserve the world, saves, traversal and no-ground rule while improving PBR and reaching a visible 3840 × 2160 at 60 FPS on high-end PCs. The explicit Engine target for this work is 0.0.7 at `a671e5427b605448f72f4fadd4411ea7d4c13abf`. Keep the lockfile pin for reproduction. The older Engine main investigation below is historical.

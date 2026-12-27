@@ -2,30 +2,30 @@
 
 # Across the Canopy agent operating contract
 
-Across the Canopy is a third-person point-and-click (optional first-person) 3D story greybox. The editable application lives under `source/`; the repository also contains committed root build output, while GitHub Pages CI rebuilds and deploys `source/dist`.
+Across the Canopy opens in a persistent forest. A traveler can learn to glide, trade, build, survey and enter either authored adventure from the same landing. The editable application is in `source/`. The root build is historical. Pages builds from `source/dist`.
 
 ## Read order
 
 1. `AGENTS.md`
 2. `.agent/start-here.md`
-3. `.agent/repository-profile.md`
+3. `.agent/spine.jsonl`, then `.agent/passes/living-world/plan.md` and the affected records in `.agent/spines/`
 4. `.agent/memory.md`
 5. `.agent/workflow.md`
 6. `README.md`
-7. `docs/GREYBOX_VERTICAL_SLICE.md`
-8. `docs/NEXUS_COMPOSITION_LEDGER.md`
-9. relevant `source/src/` and tests
+7. `docs/LIVING-WORLD.md` and `docs/NATIVE_4K.md`
+8. `source/production/AcrossTheCanopy.nexus`, relevant recipe dependencies and data
+9. relevant `source/src/` and tests. Use `docs/Previous-editions.md` for older workflows.
 
 ## Architecture
 
-- Build gameplay and rendering features through NexusEngine’s semantic domain architecture. Put reusable state, lifecycle, and contracts under the existing domain/DSK that owns them; let the game composition assemble those services. Keep story and product-specific rules in the AcrossTheCanopy product Kit. Use public domain services and avoid parallel registries or duplicate state owners. Check the latest NexusEngine `main` before choosing an owner or API.
+- Build gameplay and rendering features through NexusEngine’s semantic domain architecture. Put reusable state, lifecycle, and contracts under the existing domain/DSK that owns them; let the game composition assemble those services. Keep story and product-specific rules in the AcrossTheCanopy product Kit. Use public domain services and avoid parallel registries or duplicate state owners. Verify the public contract at the revision recorded in the manifest and lockfile.
 
 ## Hard boundaries
 
 - `source/` is the editable source authority. Do not hand-edit root hashed build assets as product source.
-- GitHub Pages normally rebuilds `source/dist`. Repository Actions and its workflow are disabled for this migration; keep them disabled and validate locally. A push must not trigger deployment.
-- The current product is **The Upward Signal**, version `0.1.0-greybox.0`.
-- Current authored world has five locations and seven traversal routes; the return consequence comes back to Hanging Rows rather than adding a sixth authored location.
+- GitHub Pages normally rebuilds `source/dist`. Check live workflow state before a main update. Preserve the no-deployment boundary and validate locally. A push must not trigger deployment.
+- Keep the regional world and both adventures accessible through one main page. Preserve all three save formats.
+- **The Upward Signal** has five authored locations and seven routes. Its return consequence belongs to Hanging Rows.
 - The deterministic 2,300-tree forest uses cell visibility and LOD for atmosphere/streaming context and must not own authored story route placement.
 - Preserve the no-visible-conventional-ground rule.
 - Gameplay logic targets stable IDs and roles, not primitive mesh names/colors.

@@ -1,6 +1,8 @@
 # Maintainer memory
 
-## Product facts
+The shared world uses NexusEngine 0.0.7 at `a671e5427`. The [current evidence](evidence/living-world.json) and [authoring guide](../docs/LIVING-WORLD.md) cover the game. The memory below describes The Upward Signal and its original dependency history.
+
+## Historical story facts
 
 - slice: `The Upward Signal`
 - package version: `0.1.0-greybox.0`

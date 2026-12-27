@@ -2,3 +2,4 @@
 {"release":"9f34a9ec485e04c8d4d3411fcf0e594f73063054","baseline":"Graft collars and hollow shells have sample coverage."}
 {"state":"proposed","milestones":["R10","R11"],"check":"Inspect sockets at three detail levels for cracks, flipped normals and stretching."}
 {"date": "2026-12-16", "state": "sandbox validated", "base": "e4ed83c", "evidence": ".agent/evidence/caverns/playback.json", "change": "Lobed swept sections for wood, transported frames and three levels of detail. Detailed reconstruction remains open."}
+{"date":"2026-12-27","state":"technical evidence, review open","build":"45bd9858d89c9de04a25027a86051ab31a0ebff4a9d356a57d5ec4c2aa8da6a0","evidence":".agent/evidence/living-world.json","change":"The first reduced Braidwood mesh had 864 boundary edges. Reused the shared seal and normal computation. Nine imported GLBs showed zero boundary, winding or nonmanifold edges. Near grafts are joined. Reduced sweeps remain separate solids."}

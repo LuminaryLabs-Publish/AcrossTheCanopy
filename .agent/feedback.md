@@ -1,5 +1,15 @@
 # Feedback and deferred findings
 
+## 2026-12-27 · Living world
+
+- An unrecorded Sequence run returned the output directly. Reading it as a receipt broke startup. Use the same Planet and Campaign providers in both paths and test a new browser profile.
+- The first population pass repeated names. The current identity test covers 8,000 residents. Missing origin defaults hid moving actors. The revised capture shows the player and residents after a cold load.
+- A market stall hid the mast. Both construction sites now clear the principal routes. The first reduced Braidwood mesh had 864 open edges. A shared end closure restored closed wood across all nine opening GLB round trips.
+- An earlier check combined a newer source with an older served bundle. The build guard rejected the mismatch. Discarded runs from the earlier revision do not count toward [this review](evidence/living-world.json). The horizon audit follows indexed triangles.
+- A fixed approach missed a landing after the 10 km descent. Steering into the sampled wind made the next landing possible within the existing player controls. Recall supplied the return to Braidwood. A continuous unassisted climb is unverified.
+- The eight [browser captures](evidence/living-world/) show repeated silhouettes, simplified characters and the original Signal markers. Review in motion, especially low-light transitions, resident contact and glider clearance. Complete hardware testing on a physical display, two GPU families and a phone. Preserve the original device results as historical measurements.
+- A 720-minute target identifies the intended campaign scale. The current chapter framework preserves the two existing adventures. Simon supplies later chapters. No full-length playthrough is claimed.
+
 ## 2026-12-27 · UHD qualification is open
 
 The current game runs against the requested Engine 0.0.7 commit. The older ATC-019 finding concerns a different revision.

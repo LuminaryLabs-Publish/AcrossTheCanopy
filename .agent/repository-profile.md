@@ -1,6 +1,8 @@
 # Repository profile
 
-## Identity
+The [living world](../docs/LIVING-WORLD.md) is the current game. Start in `source/`, use `npm ci` and follow the [production spine](spine.jsonl). The profile below preserves the earlier Upward Signal slice and its build history.
+
+## Historical identity
 
 - Owner: `LuminaryLabs-Publish`
 - Repository: `AcrossTheCanopy`

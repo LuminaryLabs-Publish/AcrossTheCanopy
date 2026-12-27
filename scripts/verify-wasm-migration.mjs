@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { mkdir, writeFile } from 'node:fs/promises';
 import { pathToFileURL } from 'node:url';
+import { resolve, sep } from 'node:path';
 import { setup } from './gameplay-video-adapter.mjs';
 import { createAcrossTheCanopyRuntime } from '../source/src/game/nexus-runtime.js';
 import { createGameSession } from '../source/src/game/game-session.js';
@@ -78,7 +79,8 @@ try {
     measurements: { warmupFrames: 20, sampleCount: samples.length, renderMs: { p50: percentile(.5), p95: percentile(.95), max: times.at(-1) }, sampledPeakRssBytes: Math.max(...samples.map(value => value.rssBytes)), processHighWaterRssBytes: process.resourceUsage().maxRSS * 1024 },
     boundary: 'Real NexusGL WASM and game/session/capture path; scripted semantic actions, not browser input. FPS HUD and frame hash depend on measured timing. RSS includes the whole Node process, not just the renderer.'
   };
-  const output = new URL('../.agent/evidence/', import.meta.url);
+  const output = process.argv[2] ? pathToFileURL(resolve(process.argv[2]) + sep)
+    : new URL('../.agent/evidence/', import.meta.url);
   await mkdir(output, { recursive: true });
   await writeFile(new URL('wasm-migration-proof.json', output), `${JSON.stringify(evidence, null, 2)}\n`);
   console.log(JSON.stringify({ completed: true, choice: snapshot.story.choice, ...evidence.measurements }));

@@ -1,4 +1,7 @@
 # Living world · Pass 1
+
+[Master spine](../../spine.jsonl) · [Current checks](../../evidence/living-world.json) · [Captured play](../../evidence/living-world/) · [Reproduce](../../../docs/LIVING-WORLD.md#repeat-the-production-checks)
+
 Keep one world where a traveler can earn flight, choose a livelihood and change a place they recognize years later. The same forest supports local climates, human infrastructure and future authored adventures. Simon owns the narrative. Preserve both existing stories and all legacy save readers.
 
 1–4. Reconcile the repo spine, product entry, pinned 0.0.7 runtime, data and production contracts. Keep Sequence as the executor.

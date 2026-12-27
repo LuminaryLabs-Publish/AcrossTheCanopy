@@ -2,6 +2,10 @@
 
 # Start here
 
+## Living world
+
+Start with [the player and author guide](../docs/LIVING-WORLD.md), [the active pass](passes/living-world/plan.md) and [its evidence](evidence/living-world.json). Use the main page for a new landing and the Journal for adventures. Edit the data and the smallest owning recipe first. Compare the live stream with factory output using the same input and day.
+
 ## 2026-12-27 · Current source
 
 Use `source/` and [the UHD build and verification guide](../docs/NATIVE_4K.md). Reproduce the locked Engine 0.0.7 revision with `npm ci`. Leave the repository-root snapshot separate. `?quality=4k` requests the fixed playfield. The factory entry point is `source/production/AcrossTheCanopy.nexus`. See [measured results](evidence/native-4k.json) before making performance claims.

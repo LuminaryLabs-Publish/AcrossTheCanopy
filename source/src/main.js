@@ -132,11 +132,13 @@ async function start(){
    document.querySelector('#app').replaceChildren(notice)
    return
  }
+ document.title='The Upward Signal · Across the Canopy'
  await bootstrap()
  const link=document.createElement('a')
  link.className='signal-back'
  link.href='./'
- link.textContent='Return to the canopy ↗'
+ link.textContent='Canopy ↗'
+ link.setAttribute('aria-label','Return to the canopy')
  document.body.append(link)
 }
 start().catch((error) => {

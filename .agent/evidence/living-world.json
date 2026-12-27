@@ -1,0 +1,1484 @@
+{
+  "schema": "atc.living-world.review/1",
+  "build": "45bd9858d89c9de04a25027a86051ab31a0ebff4a9d356a57d5ec4c2aa8da6a0",
+  "engine": "a671e5427b605448f72f4fadd4411ea7d4c13abf",
+  "node": "v24.24.0",
+  "sourceAtLaunch": {
+    "base": "33152a6dc40d85e668f4f611edfaefda045778a9",
+    "uncommitted": true
+  },
+  "tests": {
+    "tests": 276,
+    "pass": 276,
+    "fail": 0,
+    "cancelled": 0,
+    "skipped": 0,
+    "todo": 0
+  },
+  "reproducedBuild": {
+    "files": 25,
+    "sha256": "4bb0a2337add2bcb13f257f1184f3416d7ec301167edf0d1b80df1582fe28ba3"
+  },
+  "production": {
+    "build": "45bd9858d89c9de04a25027a86051ab31a0ebff4a9d356a57d5ec4c2aa8da6a0",
+    "engine": "a671e5427b605448f72f4fadd4411ea7d4c13abf",
+    "root": "AcrossTheCanopy",
+    "childRecipes": 38,
+    "lock": "sha256:2beb360b7cafaea464b38e31000f68a5adccf27ee18d36205a57ac2cf339bdec",
+    "output": "sha256:4dfd80e683d0640b2ebc9b951d20daaa3ac6bafc70690b402597b71da79189ba",
+    "textureSize": 4096,
+    "worldResources": 25,
+    "worldBytes": 282725512,
+    "liftMeshes": 50,
+    "forestCases": 10,
+    "forestMeshesReopened": 1,
+    "regionConfigurations": 114,
+    "levelsPerRegion": 3
+  },
+  "regionalCompatibility": {
+    "properties": 47,
+    "depths": [
+      0,
+      100,
+      250,
+      500,
+      1000,
+      3000
+    ],
+    "settingsPerProfile": 282,
+    "checked": 4512,
+    "minimumResponse": 0.8262615786136056,
+    "meshes": 558
+  },
+  "livingCoverage": {
+    "habitats": 36,
+    "seasonalOpenings": 36,
+    "meshesCompared": 702,
+    "jobs": 72,
+    "results": [
+      {
+        "seed": 41731,
+        "layout": 0,
+        "address": [
+          0,
+          0,
+          0
+        ],
+        "day": 1,
+        "name": "Braidwood",
+        "checked": 15,
+        "output": "sha256:e19b272ac043c8f78b9ef33933156c40bf0b2475fd52d82b6671457cc049c65f"
+      },
+      {
+        "seed": 41731,
+        "layout": 0,
+        "address": [
+          0,
+          0,
+          0
+        ],
+        "day": 13,
+        "name": "Braidwood",
+        "checked": 15,
+        "output": "sha256:4ac4a9beb6fe4d70bc6e7d8a82d56604e4266ee8b226a114e328ce13e6da9b4f"
+      },
+      {
+        "seed": 41731,
+        "layout": 0,
+        "address": [
+          0,
+          0,
+          0
+        ],
+        "day": 25,
+        "name": "Braidwood",
+        "checked": 15,
+        "output": "sha256:d48f2792ec43fdbcd25750dda73d8a10e926bb9786d80c45c8ed5a1becffd322"
+      },
+      {
+        "seed": 41731,
+        "layout": 0,
+        "address": [
+          0,
+          0,
+          0
+        ],
+        "day": 37,
+        "name": "Braidwood",
+        "checked": 15,
+        "output": "sha256:25da635605488a0141f18a4d54d9ad58afab06a46dc1264ee0c23f826c300e48"
+      },
+      {
+        "seed": 41731,
+        "layout": 1,
+        "address": [
+          0,
+          0,
+          0
+        ],
+        "day": 1,
+        "name": "Fallen Canopy",
+        "checked": 15,
+        "output": "sha256:a5380ec9f178ddba6c2390c3306aeca8635892a3666de8a18d80f993a29058d5"
+      },
+      {
+        "seed": 41731,
+        "layout": 1,
+        "address": [
+          0,
+          0,
+          0
+        ],
+        "day": 13,
+        "name": "Fallen Canopy",
+        "checked": 15,
+        "output": "sha256:ab188f849f87e3fea31ad755d40cb5b0c4f232b31e059b842fa2e5aa3bbeccd7"
+      },
+      {
+        "seed": 41731,
+        "layout": 1,
+        "address": [
+          0,
+          0,
+          0
+        ],
+        "day": 25,
+        "name": "Fallen Canopy",
+        "checked": 15,
+        "output": "sha256:428ceaaab7beb4b9c96df7f6dd8beed86321512377751899368183143f16f8d6"
+      },
+      {
+        "seed": 41731,
+        "layout": 1,
+        "address": [
+          0,
+          0,
+          0
+        ],
+        "day": 37,
+        "name": "Fallen Canopy",
+        "checked": 15,
+        "output": "sha256:dbcdbf26abb656a252ecd901a6e57d23680285ae0669cd6e23d2569707e3e95d"
+      },
+      {
+        "seed": 41731,
+        "layout": 2,
+        "address": [
+          0,
+          0,
+          0
+        ],
+        "day": 1,
+        "name": "Windlands",
+        "checked": 12,
+        "output": "sha256:e9584b7b210a95a29ab2299d6f50f02cc528a6e0dafa66d502d99f4c647bc929"
+      },
+      {
+        "seed": 41731,
+        "layout": 2,
+        "address": [
+          0,
+          0,
+          0
+        ],
+        "day": 13,
+        "name": "Windlands",
+        "checked": 12,
+        "output": "sha256:b944f01ca9856eddb3d1c512e8508d29366d71a059941d6aae2f55eef9973cb6"
+      },
+      {
+        "seed": 41731,
+        "layout": 2,
+        "address": [
+          0,
+          0,
+          0
+        ],
+        "day": 25,
+        "name": "Windlands",
+        "checked": 12,
+        "output": "sha256:23813edfd029870c77b5ab062b1b47a5ad9a01d4398c8ba977d7727a86fced32"
+      },
+      {
+        "seed": 41731,
+        "layout": 2,
+        "address": [
+          0,
+          0,
+          0
+        ],
+        "day": 37,
+        "name": "Windlands",
+        "checked": 12,
+        "output": "sha256:d6547269fbea903ba3d612618088e0d1028e15e07f120e7f05bc9fc7e2938229"
+      },
+      {
+        "seed": 115202,
+        "layout": 0,
+        "address": [
+          0,
+          0,
+          0
+        ],
+        "day": 1,
+        "name": "Braidwood",
+        "checked": 12,
+        "output": "sha256:783a6d4261ff5833fbae67f63c462e586736b2e3a08cce5252e584b13f3040bd"
+      },
+      {
+        "seed": 115202,
+        "layout": 0,
+        "address": [
+          0,
+          0,
+          0
+        ],
+        "day": 13,
+        "name": "Braidwood",
+        "checked": 12,
+        "output": "sha256:2482247e98642f3a3db44d3b277091166226775cb05298fe033104de01d8220f"
+      },
+      {
+        "seed": 115202,
+        "layout": 0,
+        "address": [
+          0,
+          0,
+          0
+        ],
+        "day": 25,
+        "name": "Braidwood",
+        "checked": 12,
+        "output": "sha256:31d1d0acf72a73e5f92c58bdfb7ff1744df76af4d15b14f2d47761d6749a037c"
+      },
+      {
+        "seed": 115202,
+        "layout": 0,
+        "address": [
+          0,
+          0,
+          0
+        ],
+        "day": 37,
+        "name": "Braidwood",
+        "checked": 12,
+        "output": "sha256:0e72d8dbc232063d0b8b0ddeb9186360ce31364f5f50f4d0173a581ad1a58743"
+      },
+      {
+        "seed": 115202,
+        "layout": 1,
+        "address": [
+          0,
+          0,
+          0
+        ],
+        "day": 1,
+        "name": "Fallen Canopy",
+        "checked": 12,
+        "output": "sha256:4c1ca2407c61899a558b25abbe2715d7165868eb4c7d9b1d494415899641db46"
+      },
+      {
+        "seed": 115202,
+        "layout": 1,
+        "address": [
+          0,
+          0,
+          0
+        ],
+        "day": 13,
+        "name": "Fallen Canopy",
+        "checked": 12,
+        "output": "sha256:cb319a257e3279a5fce247b316abced29f541278256005c70a774e2b9c23a54d"
+      },
+      {
+        "seed": 115202,
+        "layout": 1,
+        "address": [
+          0,
+          0,
+          0
+        ],
+        "day": 25,
+        "name": "Fallen Canopy",
+        "checked": 12,
+        "output": "sha256:eb649b7cb41b8d30d822cc5a75ee31705a72e2b26cf9d92140d0541070afe472"
+      },
+      {
+        "seed": 115202,
+        "layout": 1,
+        "address": [
+          0,
+          0,
+          0
+        ],
+        "day": 37,
+        "name": "Fallen Canopy",
+        "checked": 12,
+        "output": "sha256:2058e6c7f234c5078b238416e9e8399bb3c0a2a7a7f10bbd599070df04898546"
+      },
+      {
+        "seed": 115202,
+        "layout": 2,
+        "address": [
+          0,
+          0,
+          0
+        ],
+        "day": 1,
+        "name": "Windlands",
+        "checked": 12,
+        "output": "sha256:304211af5cd041158688da8e99aa57ce096bc2359e9c1c87805803cec0c37cde"
+      },
+      {
+        "seed": 115202,
+        "layout": 2,
+        "address": [
+          0,
+          0,
+          0
+        ],
+        "day": 13,
+        "name": "Windlands",
+        "checked": 12,
+        "output": "sha256:04b2f92aff58a61558d4fab4bd8999c20c08a374d7414bdf8cb4e8df3131e3ee"
+      },
+      {
+        "seed": 115202,
+        "layout": 2,
+        "address": [
+          0,
+          0,
+          0
+        ],
+        "day": 25,
+        "name": "Windlands",
+        "checked": 12,
+        "output": "sha256:58486df35e085231b0c2a0d0f3918d1ec1f58b55424701a8ebbf4b56c3932c9c"
+      },
+      {
+        "seed": 115202,
+        "layout": 2,
+        "address": [
+          0,
+          0,
+          0
+        ],
+        "day": 37,
+        "name": "Windlands",
+        "checked": 12,
+        "output": "sha256:1f0b4cfe988ece921daa6f2ca89b53c933ffea51b25168f54fce74f80fbce631"
+      },
+      {
+        "seed": 779943,
+        "layout": 0,
+        "address": [
+          0,
+          0,
+          0
+        ],
+        "day": 1,
+        "name": "Braidwood",
+        "checked": 15,
+        "output": "sha256:da1a57ab4a4f5890e1fcf7701e8c7040a6c1b7b8ca27a5944637cb82e817aefc"
+      },
+      {
+        "seed": 779943,
+        "layout": 0,
+        "address": [
+          0,
+          0,
+          0
+        ],
+        "day": 13,
+        "name": "Braidwood",
+        "checked": 15,
+        "output": "sha256:1b94a617ef5808bf726c7eb47764ce33c8eb39a65cad1b148301e0f0d950b1d6"
+      },
+      {
+        "seed": 779943,
+        "layout": 0,
+        "address": [
+          0,
+          0,
+          0
+        ],
+        "day": 25,
+        "name": "Braidwood",
+        "checked": 15,
+        "output": "sha256:b3b5fa4f16fb1dc7baf5a1a4d4f1defef9f70a6565c605044be508ada0cdf156"
+      },
+      {
+        "seed": 779943,
+        "layout": 0,
+        "address": [
+          0,
+          0,
+          0
+        ],
+        "day": 37,
+        "name": "Braidwood",
+        "checked": 15,
+        "output": "sha256:d36dd6ea5315d3854dcf964f8462a3a7d7cf4b42dc41e327e4629575c636b55f"
+      },
+      {
+        "seed": 779943,
+        "layout": 1,
+        "address": [
+          0,
+          0,
+          0
+        ],
+        "day": 1,
+        "name": "Fallen Canopy",
+        "checked": 15,
+        "output": "sha256:e6ac9b7586cfa827ac20cfdbf2eea8313d644c965f4246cf167b25fc85a4f5c3"
+      },
+      {
+        "seed": 779943,
+        "layout": 1,
+        "address": [
+          0,
+          0,
+          0
+        ],
+        "day": 13,
+        "name": "Fallen Canopy",
+        "checked": 15,
+        "output": "sha256:677ff8ae6f7793841d6819664d69126ce23bed278053d9074d43a576fd990bcc"
+      },
+      {
+        "seed": 779943,
+        "layout": 1,
+        "address": [
+          0,
+          0,
+          0
+        ],
+        "day": 25,
+        "name": "Fallen Canopy",
+        "checked": 15,
+        "output": "sha256:f89e0d175c46cbed41b4c9a7f115f79a763d06b65731ca42e37f83bde3d420d0"
+      },
+      {
+        "seed": 779943,
+        "layout": 1,
+        "address": [
+          0,
+          0,
+          0
+        ],
+        "day": 37,
+        "name": "Fallen Canopy",
+        "checked": 15,
+        "output": "sha256:f72e23a0fae1deede6a3b41063c16b09ad2ccd12b88bc7372f3823be7924b65d"
+      },
+      {
+        "seed": 779943,
+        "layout": 2,
+        "address": [
+          0,
+          0,
+          0
+        ],
+        "day": 1,
+        "name": "Windlands",
+        "checked": 12,
+        "output": "sha256:8fd179d6830d27a7bc3a43e3dba00e6a541d8bfd74c05d55db257ed89699b71f"
+      },
+      {
+        "seed": 779943,
+        "layout": 2,
+        "address": [
+          0,
+          0,
+          0
+        ],
+        "day": 13,
+        "name": "Windlands",
+        "checked": 12,
+        "output": "sha256:3ff80e76a1596b98c61088a05be4251e569532e564cd30ea757b089e23e52f6e"
+      },
+      {
+        "seed": 779943,
+        "layout": 2,
+        "address": [
+          0,
+          0,
+          0
+        ],
+        "day": 25,
+        "name": "Windlands",
+        "checked": 12,
+        "output": "sha256:3aeee76490703bb7c15ab5fdfde3b8365fffa6cbc89c84b7e31bf4c5ed652c69"
+      },
+      {
+        "seed": 779943,
+        "layout": 2,
+        "address": [
+          0,
+          0,
+          0
+        ],
+        "day": 37,
+        "name": "Windlands",
+        "checked": 12,
+        "output": "sha256:0e1cde2b55b2b68531a8120eaa37656f622cf965e2297eaaee6f9487f68650b1"
+      },
+      {
+        "seed": 41731,
+        "layout": 0,
+        "address": [
+          138,
+          -49,
+          232
+        ],
+        "day": 1,
+        "name": "Skywell Fringe",
+        "checked": 6,
+        "output": "sha256:2eb4f615033e0581d5ac5aeb0662f5f2287b4b3fd0de6500e14f5d6130702bb8"
+      },
+      {
+        "seed": 41731,
+        "layout": 2,
+        "address": [
+          -134,
+          -46,
+          5
+        ],
+        "day": 13,
+        "name": "Dense Canopy",
+        "checked": 6,
+        "output": "sha256:a58b678648e2bdfe10a072def293b3b22780cb561a17e753f6150d5913047b56"
+      },
+      {
+        "seed": 115202,
+        "layout": 2,
+        "address": [
+          98,
+          -85,
+          -78
+        ],
+        "day": 25,
+        "name": "Braidwood",
+        "checked": 6,
+        "output": "sha256:472790734b685d545bd6a5c59db0fc604f9bca8528012d5afb931969af172529"
+      },
+      {
+        "seed": 41731,
+        "layout": 1,
+        "address": [
+          -71,
+          -87,
+          23
+        ],
+        "day": 37,
+        "name": "Hollow Giants",
+        "checked": 6,
+        "output": "sha256:3c83adeb7736e1358188d607974c1928c59a85edde4916adcfeb46e0dc11a9bb"
+      },
+      {
+        "seed": 115202,
+        "layout": 1,
+        "address": [
+          32,
+          -92,
+          -332
+        ],
+        "day": 1,
+        "name": "Fungal Canopy",
+        "checked": 6,
+        "output": "sha256:cc26aba590fe360e900dae33bad8a6f48bcae11797028a3360b49f8b893db08a"
+      },
+      {
+        "seed": 779943,
+        "layout": 2,
+        "address": [
+          -237,
+          -41,
+          -323
+        ],
+        "day": 13,
+        "name": "Fallen Canopy",
+        "checked": 6,
+        "output": "sha256:a9ccbff4b21ee77b57e202d96e7c291b6d4a26ca1aba6342ab8d38c37b6d8bb0"
+      },
+      {
+        "seed": 41731,
+        "layout": 0,
+        "address": [
+          -300,
+          0,
+          -341
+        ],
+        "day": 25,
+        "name": "Hanging Forest",
+        "checked": 6,
+        "output": "sha256:da23a879203b7b8f8d39b6ad3d2ec958135b1d52feab35e585c7af731088d864"
+      },
+      {
+        "seed": 41731,
+        "layout": 1,
+        "address": [
+          -105,
+          -27,
+          185
+        ],
+        "day": 37,
+        "name": "Windlands",
+        "checked": 6,
+        "output": "sha256:ac84f805e075b0634b2c9a7cd130b82b826909c0b0a3acf80c643191f776f614"
+      },
+      {
+        "seed": 115202,
+        "layout": 1,
+        "address": [
+          -131,
+          -141,
+          241
+        ],
+        "day": 1,
+        "name": "Basin Boughs",
+        "checked": 6,
+        "output": "sha256:491f813e3bdbab06c656fcacec60bd6f4814a9c2f326e687037ae9fedb39e985"
+      },
+      {
+        "seed": 115202,
+        "layout": 0,
+        "address": [
+          -265,
+          -28,
+          311
+        ],
+        "day": 13,
+        "name": "Fog Basins",
+        "checked": 6,
+        "output": "sha256:4fa6ee28514633fa7e5e35323b0a058b6416e1b49587335e967f7e02c692d641"
+      },
+      {
+        "seed": 115202,
+        "layout": 2,
+        "address": [
+          261,
+          -36,
+          32
+        ],
+        "day": 25,
+        "name": "Nursery Forest",
+        "checked": 6,
+        "output": "sha256:e47a7e2201dc62b969a19b838c58d070357c716434fc0f1aaf6e7d5f4d4c7d8d"
+      },
+      {
+        "seed": 41731,
+        "layout": 1,
+        "address": [
+          -217,
+          -23,
+          -168
+        ],
+        "day": 37,
+        "name": "Veilwood",
+        "checked": 6,
+        "output": "sha256:8f375b0d278ca81d814e670c5374bb5a413e3398049f9a8e3dc683daec0b9a89"
+      },
+      {
+        "seed": 779943,
+        "layout": 0,
+        "address": [
+          -145,
+          -63,
+          -125
+        ],
+        "day": 1,
+        "name": "Shatterwood",
+        "checked": 6,
+        "output": "sha256:33fc9729a2aebf233a7324c45e85bee56639f15562f538d7419e0cdc6498e722"
+      },
+      {
+        "seed": 115202,
+        "layout": 0,
+        "address": [
+          -51,
+          -69,
+          178
+        ],
+        "day": 13,
+        "name": "Amber Groves",
+        "checked": 12,
+        "output": "sha256:a5850340b99ddf8d6ca7d7d846d118b785574e19336f01e4262ae072b085b65a"
+      },
+      {
+        "seed": 779943,
+        "layout": 0,
+        "address": [
+          181,
+          -108,
+          95
+        ],
+        "day": 25,
+        "name": "Lightning Crown",
+        "checked": 6,
+        "output": "sha256:f7dd213ff4cad1ed3a7eb3d4e389b844342c460fdbad470a2fa68514c60ae114"
+      },
+      {
+        "seed": 779943,
+        "layout": 2,
+        "address": [
+          -271,
+          -124,
+          -161
+        ],
+        "day": 37,
+        "name": "Sunscar",
+        "checked": 6,
+        "output": "sha256:8883a528d3bb54b0d2a21da0ac86fe098123f768f65f773ccce97f4e2fb09a4a"
+      },
+      {
+        "seed": 779943,
+        "layout": 0,
+        "address": [
+          1,
+          -127,
+          66
+        ],
+        "day": 1,
+        "name": "Pearl Crowns",
+        "checked": 6,
+        "output": "sha256:41955709c9f6937707f5c4b7a34078d116324c66254a99860e3cbbfdbed16c30"
+      },
+      {
+        "seed": 115202,
+        "layout": 1,
+        "address": [
+          -277,
+          -77,
+          50
+        ],
+        "day": 13,
+        "name": "Silverleaf Heights",
+        "checked": 6,
+        "output": "sha256:3ebda48a1c0deadb6089945aa2e93355eb4844285f7e30a5e1ef3cc5c965350d"
+      },
+      {
+        "seed": 779943,
+        "layout": 0,
+        "address": [
+          -128,
+          -93,
+          -206
+        ],
+        "day": 25,
+        "name": "Sunfruit Orchards",
+        "checked": 6,
+        "output": "sha256:4aa1e49c38416afa592763a48f6f8e57294d5ae1bee804f9cddf0b790a2ebac2"
+      },
+      {
+        "seed": 41731,
+        "layout": 1,
+        "address": [
+          75,
+          -8,
+          214
+        ],
+        "day": 37,
+        "name": "Copperwood",
+        "checked": 6,
+        "output": "sha256:a50b6c7947fcaa4ba585ea199f7b79839afc2c4f0e913babdd624f1537adaf7c"
+      },
+      {
+        "seed": 41731,
+        "layout": 2,
+        "address": [
+          -151,
+          -16,
+          86
+        ],
+        "day": 1,
+        "name": "Rainstep Terraces",
+        "checked": 6,
+        "output": "sha256:eb5b7cd3d5f0f222d6b7306a2bba7c1570a892e0a95b064f2b992090a7576c2b"
+      },
+      {
+        "seed": 779943,
+        "layout": 0,
+        "address": [
+          -257,
+          -59,
+          205
+        ],
+        "day": 13,
+        "name": "Stormbreak Pines",
+        "checked": 6,
+        "output": "sha256:545b5d5b711ad6261baa03623a3252a118b763a2d6095e0e43972351383afeee"
+      },
+      {
+        "seed": 41731,
+        "layout": 0,
+        "address": [
+          -188,
+          -4,
+          12
+        ],
+        "day": 25,
+        "name": "Wind Harps",
+        "checked": 6,
+        "output": "sha256:f4e51c91cf457c56508bba90d9134882b6d23ad15f2864b94460621013a13335"
+      },
+      {
+        "seed": 41731,
+        "layout": 2,
+        "address": [
+          158,
+          -31,
+          -296
+        ],
+        "day": 37,
+        "name": "Glass Ferns",
+        "checked": 6,
+        "output": "sha256:b838359c14889d7a7d4d83bc8bead5d50eed617b24b0510befc127172146d7eb"
+      },
+      {
+        "seed": 41731,
+        "layout": 1,
+        "address": [
+          -234,
+          -136,
+          -87
+        ],
+        "day": 1,
+        "name": "Orchid Veils",
+        "checked": 6,
+        "output": "sha256:4c98e2666cba4ae05f16e55ce9d54ef99e3798b02ddbb263d9b8a13a94898237"
+      },
+      {
+        "seed": 41731,
+        "layout": 0,
+        "address": [
+          -8,
+          -128,
+          41
+        ],
+        "day": 13,
+        "name": "Knotwood",
+        "checked": 6,
+        "output": "sha256:25e9eef7b548b63257d4fc77a58feb4957a64da914f811cef71836b89ed3b67d"
+      },
+      {
+        "seed": 779943,
+        "layout": 0,
+        "address": [
+          198,
+          -138,
+          14
+        ],
+        "day": 25,
+        "name": "Mossback Ridges",
+        "checked": 6,
+        "output": "sha256:9f025a99d87cbe8f9b278dc8d19775960afc8ea7a2a64306216256da25606d31"
+      },
+      {
+        "seed": 779943,
+        "layout": 0,
+        "address": [
+          -111,
+          -123,
+          -287
+        ],
+        "day": 37,
+        "name": "Cloud Cisterns",
+        "checked": 6,
+        "output": "sha256:d554c8982fc421e4e33761fdd4e0f634decbdb9f04f02699d71c80306c5edfae"
+      },
+      {
+        "seed": 779943,
+        "layout": 1,
+        "address": [
+          247,
+          -101,
+          -334
+        ],
+        "day": 1,
+        "name": "Strangler Groves",
+        "checked": 6,
+        "output": "sha256:d2da607832190ae669c03e7f11263b9cb2a4d9efe590cdd1883ab89550dc75cd"
+      },
+      {
+        "seed": 115202,
+        "layout": 0,
+        "address": [
+          241,
+          -54,
+          -123
+        ],
+        "day": 13,
+        "name": "Hanging Reedbeds",
+        "checked": 6,
+        "output": "sha256:a198a64ddd4aa467dec114dc785b06f406416aef8dc20034a6010a7565d68e42"
+      },
+      {
+        "seed": 779943,
+        "layout": 0,
+        "address": [
+          35,
+          -44,
+          -96
+        ],
+        "day": 25,
+        "name": "Resin Hollows",
+        "checked": 6,
+        "output": "sha256:bf5a6b0c4005908cd79b14afcfcb973636f1bb7032809dad7b7dcb94bff1f8b3"
+      },
+      {
+        "seed": 779943,
+        "layout": 2,
+        "address": [
+          55,
+          -26,
+          59
+        ],
+        "day": 37,
+        "name": "Ashen Arches",
+        "checked": 6,
+        "output": "sha256:36c38aca01dd659f24077c48c0073abd4c136ca69c6e49f56ef05259177a9007"
+      },
+      {
+        "seed": 779943,
+        "layout": 1,
+        "address": [
+          -45,
+          -116,
+          -33
+        ],
+        "day": 1,
+        "name": "Lantern Gills",
+        "checked": 6,
+        "output": "sha256:62a9ef76b5205a60f77b24fd984fdfcafcc7ba3a28c44308d2f571d3c9015eb2"
+      },
+      {
+        "seed": 779943,
+        "layout": 1,
+        "address": [
+          -174,
+          -82,
+          -305
+        ],
+        "day": 13,
+        "name": "Spore Reefs",
+        "checked": 6,
+        "output": "sha256:a97137cc93e1a935d7efc3f4907186606f396c4cc1af4152adcad44a41fb4927"
+      },
+      {
+        "seed": 115202,
+        "layout": 1,
+        "address": [
+          -294,
+          -47,
+          131
+        ],
+        "day": 25,
+        "name": "Blue Root Vaults",
+        "checked": 6,
+        "output": "sha256:ea06264499ca7b9061708b0f5273d4f829bd14d18215722f333177450d5d20fe"
+      },
+      {
+        "seed": 41731,
+        "layout": 0,
+        "address": [
+          -154,
+          -64,
+          -150
+        ],
+        "day": 37,
+        "name": "Ember Mycelium",
+        "checked": 6,
+        "output": "sha256:b5ad500599d57e6268f462fdefaa0a0f42506b8de07222489d670a5d13988c37"
+      }
+    ]
+  },
+  "blender": [
+    {
+      "layout": 0,
+      "level": 0,
+      "blender": "4.3.2",
+      "triangles": 29014,
+      "components": 3,
+      "openEdges": 0,
+      "resource": "d7999f62cb51f3a768f6ea28724f89552a2616e0b00b895d49df9c98a53e87ae",
+      "glb": "8c3d567dbe08f60981816f0ed61b2623803fb072b5769999db53158db522f4ba"
+    },
+    {
+      "layout": 0,
+      "level": 1,
+      "blender": "4.3.2",
+      "triangles": 15604,
+      "components": 101,
+      "openEdges": 0,
+      "resource": "91f441a3fd71539bd1107a739fb13ce00dd010106ab69260c70583dae32039fc",
+      "glb": "84ee5ca832cd5a1227773987c74722296d30b2416009678fd40d637424ff65ae"
+    },
+    {
+      "layout": 0,
+      "level": 2,
+      "blender": "4.3.2",
+      "triangles": 15188,
+      "components": 101,
+      "openEdges": 0,
+      "resource": "17a06bbb5fb8deb111e8e7f64553f866a58d8ff08217525bdc9b3bf3c2abd51d",
+      "glb": "09fecb433cbc112ae64b135de6b63f7235d3a883832356e0bfcab42723815cd0"
+    },
+    {
+      "layout": 1,
+      "level": 0,
+      "blender": "4.3.2",
+      "triangles": 29370,
+      "components": 5,
+      "openEdges": 0,
+      "resource": "3a284271545da2b41dcab1df5da38c0de74be2b015d8b71d9594a4e6ca21b052",
+      "glb": "8d93e8e5ee63d0bd3c252df7f4ef4cadd348cb0e49c16db8b63fd9fcd8e8f9c7"
+    },
+    {
+      "layout": 1,
+      "level": 1,
+      "blender": "4.3.2",
+      "triangles": 19504,
+      "components": 106,
+      "openEdges": 0,
+      "resource": "c696e43c682108c56c38ab046ea9eeefb1c8098236b9e6655edbfbcb9f68cef7",
+      "glb": "0d00c20049ee9c814b5255dfb6a7709c5c074e785845367c5c6b9d869bb8cbd3"
+    },
+    {
+      "layout": 1,
+      "level": 2,
+      "blender": "4.3.2",
+      "triangles": 19008,
+      "components": 106,
+      "openEdges": 0,
+      "resource": "ac4ae61d3562a80313d4ba64290f2becb3e8405749bc4a9821d6227a7b29d820",
+      "glb": "49ca88dc363f7cec723b89744d354292d68c317a0f69491482c8b33df495e608"
+    },
+    {
+      "layout": 2,
+      "level": 0,
+      "blender": "4.3.2",
+      "triangles": 17866,
+      "components": 1,
+      "openEdges": 0,
+      "resource": "313006f269d585514e506fe20aac9c23a6b59b2daf7d16b9c7306ae98273202c",
+      "glb": "9b087bc7181a4aed7886d7791eada9a93d5b376f812165c9d44239ebf55ddf02"
+    },
+    {
+      "layout": 2,
+      "level": 1,
+      "blender": "4.3.2",
+      "triangles": 8610,
+      "components": 44,
+      "openEdges": 0,
+      "resource": "c4834616afcd63f1b007b10d24a7d189a17e1e9e002b5c8e588656bc025eae8a",
+      "glb": "25ac4d8942d898cda6232431e680e37d9137370d419049b0e9e5ffeedf3ed463"
+    },
+    {
+      "layout": 2,
+      "level": 2,
+      "blender": "4.3.2",
+      "triangles": 8038,
+      "components": 44,
+      "openEdges": 0,
+      "resource": "3294ed122c09a1d8a53fb2ea22d6818cc54334470f886d41fb99d8f3bf484ea6",
+      "glb": "acea239b2c22e06308c54e2227e80b40c63b436297f77787392e6d7a88759085"
+    }
+  ],
+  "journeys": {
+    "build": "45bd9858d89c9de04a25027a86051ab31a0ebff4a9d356a57d5ec4c2aa8da6a0",
+    "mode": "player commands and rest, no rendering",
+    "replays": 2,
+    "journeys": [
+      {
+        "seed": 41731,
+        "layout": 0,
+        "town": "Braidwood",
+        "source": "0:0:0",
+        "buyer": "0:-1:0",
+        "daysAdvanced": 360,
+        "seasons": 4,
+        "donated": 6,
+        "saveBytes": 1462,
+        "digest": "f8bf9d01c01510b7111342d3f205ec4ef012a172e56537c9ebafe30fed015270"
+      },
+      {
+        "seed": 41731,
+        "layout": 1,
+        "town": "Braidwood",
+        "source": "0:0:0",
+        "buyer": "0:-1:0",
+        "daysAdvanced": 360,
+        "seasons": 4,
+        "donated": 6,
+        "saveBytes": 1462,
+        "digest": "09309308d5620c41538d569579b74ea973c1ca54fd4548740829c4356ae63fe7"
+      },
+      {
+        "seed": 41731,
+        "layout": 2,
+        "town": "Braidwood",
+        "source": "0:0:0",
+        "buyer": "0:-1:0",
+        "daysAdvanced": 360,
+        "seasons": 4,
+        "donated": 6,
+        "saveBytes": 1462,
+        "digest": "7ec70b6adf9051db60fffd98729190b245cd4adce55a69a31eaddfe64b070191"
+      },
+      {
+        "seed": 115202,
+        "layout": 0,
+        "town": "Braidwood",
+        "source": "0:0:0",
+        "buyer": "0:-1:0",
+        "daysAdvanced": 360,
+        "seasons": 4,
+        "donated": 6,
+        "saveBytes": 1463,
+        "digest": "d12f314af316c8d688a6eb30a44731b097a24ac94277b1295fbadf193e76f74c"
+      },
+      {
+        "seed": 115202,
+        "layout": 1,
+        "town": "Braidwood",
+        "source": "0:0:0",
+        "buyer": "0:-1:0",
+        "daysAdvanced": 360,
+        "seasons": 4,
+        "donated": 6,
+        "saveBytes": 1463,
+        "digest": "027e0d4032150640f81ff0d4dec4b28f82c219863e4a9d9899af9e9e4291ab13"
+      },
+      {
+        "seed": 115202,
+        "layout": 2,
+        "town": "Braidwood",
+        "source": "0:0:0",
+        "buyer": "0:-1:0",
+        "daysAdvanced": 360,
+        "seasons": 4,
+        "donated": 6,
+        "saveBytes": 1463,
+        "digest": "3a652f44be597c2eb5ff0b5f9f1d86ea0d22b747de79eb8e5c2af8e32d1f3436"
+      },
+      {
+        "seed": 779943,
+        "layout": 0,
+        "town": "Braidwood",
+        "source": "0:0:0",
+        "buyer": "0:-1:0",
+        "daysAdvanced": 360,
+        "seasons": 4,
+        "donated": 6,
+        "saveBytes": 1463,
+        "digest": "fc157f4e8fc345d9875838dea40707a0ca3532516fa1387404d3a7ae2c205434"
+      },
+      {
+        "seed": 779943,
+        "layout": 1,
+        "town": "Braidwood",
+        "source": "0:0:0",
+        "buyer": "0:-1:0",
+        "daysAdvanced": 360,
+        "seasons": 4,
+        "donated": 6,
+        "saveBytes": 1463,
+        "digest": "a249ff9919c21c90f3d3f624e36bb748d6cf85e3c3a3ccb53db5a9d03cf5cad4"
+      },
+      {
+        "seed": 779943,
+        "layout": 2,
+        "town": "Braidwood",
+        "source": "0:0:0",
+        "buyer": "0:-1:0",
+        "daysAdvanced": 360,
+        "seasons": 4,
+        "donated": 6,
+        "saveBytes": 1463,
+        "digest": "0dda1501bcec0c7e79c80a6d86232e7cfaf55061600aaf57d829f204aedaaf1c"
+      }
+    ]
+  },
+  "flight": {
+    "build": "45bd9858d89c9de04a25027a86051ab31a0ebff4a9d356a57d5ec4c2aa8da6a0",
+    "mode": "fixed 60 Hz input, 10 Hz camera and residency, no rendering",
+    "seed": 41731,
+    "steps": 29713,
+    "peakSelected": 42,
+    "contacts": 15,
+    "descentMetres": 10000,
+    "surveyMetres": 1084,
+    "recovery": "Recall to 0:0:0",
+    "uniqueCells": 227,
+    "landing": "0:0:-1",
+    "impactMps": 1.398,
+    "motion": [
+      {
+        "second": 60,
+        "cell": "-1:0:-10",
+        "altitude": 101,
+        "nodeHeapMiB": 25
+      },
+      {
+        "second": 120,
+        "cell": "-1:0:-15",
+        "altitude": 107,
+        "nodeHeapMiB": 27
+      },
+      {
+        "second": 180,
+        "cell": "-1:-34:-31",
+        "altitude": -2349,
+        "nodeHeapMiB": 34
+      },
+      {
+        "second": 240,
+        "cell": "-1:-35:-32",
+        "altitude": -2413,
+        "nodeHeapMiB": 34
+      },
+      {
+        "second": 300,
+        "cell": "-1:-40:-35",
+        "altitude": -2750,
+        "nodeHeapMiB": 33
+      },
+      {
+        "second": 360,
+        "cell": "1:-59:-46",
+        "altitude": -4174,
+        "nodeHeapMiB": 35
+      },
+      {
+        "second": 420,
+        "cell": "-1:-97:-63",
+        "altitude": -6863,
+        "nodeHeapMiB": 37
+      },
+      {
+        "second": 480,
+        "cell": "-1:-134:-79",
+        "altitude": -9550,
+        "nodeHeapMiB": 40
+      }
+    ]
+  },
+  "replay": {
+    "seconds": 300,
+    "choice": "answer_signal",
+    "location": "atc:location/hanging-rows",
+    "frame": {
+      "width": 640,
+      "height": 360,
+      "worldWidth": 320,
+      "worldHeight": 180,
+      "sha256": "308ef5ab0ac3174cac73e40d9a745f6937fa362763b046c131849738b249cad2",
+      "independentlyOwned": true
+    },
+    "budgetRecovery": {
+      "rejected": true,
+      "rejection": {
+        "name": "Error",
+        "message": "scene exceeds total rendering memory budget"
+      },
+      "retainedPixels": true,
+      "subsequentFrame": true
+    },
+    "resourcesAfterDispose": 0
+  },
+  "browser": {
+    "build": "45bd9858d89c9de04a25027a86051ab31a0ebff4a9d356a57d5ec4c2aa8da6a0",
+    "browser": "143.0.7499.0",
+    "checks": [
+      {
+        "name": "home",
+        "seed": 41731,
+        "site": "0:0:0",
+        "journal": {
+          "version": 1,
+          "flight": "walking",
+          "walked": 0,
+          "active": null,
+          "finished": {},
+          "masts": {},
+          "gardens": {},
+          "visits": {
+            "0:0:0": 1
+          },
+          "paused": false
+        },
+        "weather": "Mist",
+        "town": "Braidwood · Bell Market",
+        "glide": false,
+        "production": 1,
+        "panel": ""
+      },
+      {
+        "name": "walking, fitting and building",
+        "mast": 1
+      },
+      {
+        "name": "charted bearing"
+      },
+      {
+        "name": "cold load and backup restore"
+      },
+      {
+        "name": "both adventures and return"
+      },
+      {
+        "name": "cinema",
+        "seed": 115202,
+        "site": "0:0:-14",
+        "journal": {
+          "version": 1,
+          "flight": "free",
+          "walked": 0,
+          "active": null,
+          "finished": {},
+          "masts": {},
+          "gardens": {},
+          "visits": {
+            "0:0:0": 1
+          },
+          "paused": false
+        },
+        "weather": "Clear air",
+        "town": "Windlands",
+        "glide": true,
+        "production": 1,
+        "panel": ""
+      },
+      {
+        "name": "first generation slot"
+      },
+      {
+        "name": "returned to original slot"
+      }
+    ],
+    "errors": [],
+    "complete": true,
+    "captures": [
+      {
+        "image": "arrival.jpg",
+        "sha256": "fe362bea7a687443e13cb2d269b766b60e38a9deaac6678440fa3c5f152211fe"
+      },
+      {
+        "image": "journal.jpg",
+        "sha256": "50134d929ca8ddba79c14a2b85a81cc72af9218ae655a4bae8aa662b23fadd3f"
+      },
+      {
+        "image": "changed.jpg",
+        "sha256": "565377e2eccaedef869648c63af6cfcddc36a919efad92dc9c1fdec20a242687"
+      },
+      {
+        "image": "lift.jpg",
+        "sha256": "d1755b77c5a53bb569a54fe6501285a9fa973e91b7d5a11dee151480a5126d2e"
+      },
+      {
+        "image": "signal.jpg",
+        "sha256": "291c616f82505b7e5a7c0c00368892a9d2a631aec154ad30901ed55ac435951a"
+      },
+      {
+        "image": "portrait.jpg",
+        "sha256": "b618b3959361e2729cdebffe7a72b50be5f3b9ebdc5f8a954b2436e2d35d388b"
+      },
+      {
+        "image": "canopy.jpg",
+        "sha256": "345b02875cfc6911057941e89acfa9cc5aac5776c285ed090d8a9084c07727df"
+      },
+      {
+        "image": "descent.jpg",
+        "sha256": "332e8a3d964354359917ec65af3c779cb8f095c18cf86e7c1dadcd920d135221"
+      }
+    ]
+  },
+  "readback": {
+    "gpu": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+    "screen": [
+      1280,
+      720
+    ],
+    "nativePerformanceQualified": false,
+    "mode": "One diagnostic frame per route, without waiting for texture residency",
+    "routes": [
+      {
+        "route": "settlement",
+        "size": [
+          3840,
+          2160
+        ],
+        "frames": 1,
+        "resident": false,
+        "format": "RGBA16F",
+        "sha256": "5531c4359bf29a8ab49c3dad5c0142d5c5cd6a19366c33e6e963f904bea9a5ed"
+      },
+      {
+        "route": "flight",
+        "size": [
+          3840,
+          2160
+        ],
+        "frames": 1,
+        "resident": false,
+        "format": "RGBA16F",
+        "sha256": "fdc2b6d6fa59a6b209c02beca641b0381d4399e35b2850a7e1dc523ac273f874"
+      },
+      {
+        "route": "cavern",
+        "size": [
+          3840,
+          2160
+        ],
+        "frames": 1,
+        "resident": false,
+        "format": "RGBA16F",
+        "sha256": "aed7095f8f6ebc23d5d69e1df22bacf7cdf98fd70c611132d10a6032f496585f"
+      },
+      {
+        "route": "lift",
+        "size": [
+          3840,
+          2160
+        ],
+        "frames": 1,
+        "resident": false,
+        "format": "RGBA16F",
+        "sha256": "7bf57631079453aaee235230e5577880a519c9e808b53898dbc1e065e8c0dd87"
+      },
+      {
+        "route": "storyNormal",
+        "size": [
+          3840,
+          2160
+        ],
+        "frames": 1,
+        "resident": false,
+        "format": "RGBA16F",
+        "sha256": "c28f590e12cf0ca6a2e9b417470aa6744ad46d0c286bada68a54a22c8646f902"
+      },
+      {
+        "route": "signal",
+        "size": [
+          3840,
+          2160
+        ],
+        "frames": 1,
+        "resident": false,
+        "format": "RGBA16F",
+        "sha256": "4e28639f48b65304435713ead65721d7e480b667b79ac9d1a471d6241e757048"
+      }
+    ]
+  },
+  "release": {
+    "accepted": false,
+    "open": [
+      "Independent player and visual review including motion, characters and materials",
+      "Physical 4K60 on NVIDIA and AMD with sustained timing, residency and memory evidence",
+      "Phone endurance and touch play on a physical device"
+    ],
+    "scope": "Two existing adventures and a chapter system. The remaining narrative belongs to Simon."
+  }
+}

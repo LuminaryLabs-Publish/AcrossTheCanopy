@@ -1,6 +1,8 @@
 """Build and round-trip an editable grove from the actual regional renderer.
 
 blender -b --factory-startup -t 4 -P scripts/region-timber-blender.py -- OUTPUT_DIR [layout]
+Set CANOPY_LIVING=1 to consume the current world factory's wood and texture
+outputs. CANOPY_LOD selects level 0, 1 or 2 for that mode.
 Requires Node on PATH. Writes a .blend, .glb and JSON audit. Layout 0 uses
 the opening Braidwood graft. GLSL weather, fog and motion are runtime-only.
 """
@@ -25,13 +27,31 @@ def generate(layout):
       import {growStand} from './src/regions/growth.js';
       import {timber} from './src/regions/timber.js';
       import {makeTextureData} from './src/forest/surface.js';
-      const config=makeConfig(41731,{version:Number(process.env.CANOPY_VERSION||1),layout:Number(process.argv[1])});
-      const site=siteAt(config,0,0,0), stand=growStand(site), mesh=timber(site,stand);
+      import {currentRecipe} from './src/living/foundations.js';
+      import {worldFactory} from './production/world.mjs';
+      import {buildId} from './build-id.mjs';
+      const living=process.env.CANOPY_LIVING==='1';
+      const recipe=living?currentRecipe:{version:Number(process.env.CANOPY_VERSION||1)};
+      const config=makeConfig(41731,{...recipe,layout:Number(process.argv[1])});
+      const site=siteAt(config,0,0,0), stand=growStand(site,living?1:0);
+      const bundle=living?await worldFactory().build({recipe:config,seed:config.seed,address:[0,0,0],day:1,size:256}):null;
+      const detail=Number(process.env.CANOPY_LOD||0);
+      const asset=bundle?.world.assets;
+      const resource=asset?.GiantTree.meshes.find(x=>x.id==='wood-'+detail);
+      const mesh=living?bundle.blobs.get(resource.sha256):timber(site,stand);
+      if(living&&asset.GiantTree.trees.join()!==stand.trees.map(t=>t.id).join())throw Error('Host mismatch');
       const grafts=stand.trees.flatMap(t=>t.branches).filter(b=>b.joint==='graft').length;
-      console.log(JSON.stringify({config,site,components:stand.trees.length-grafts,
+      console.log(JSON.stringify({config,site,build:buildId(),detail:living?detail:0,
+        recipe:bundle?.receipt.id,output:bundle?.receipt.output,resource,
+        // Near grafts are physical unions. The two reduced levels keep one
+        // independent closed solid for each axis, including roots and twigs.
+        components:living&&detail?stand.trees.length+asset.GiantTree.branchCount:stand.trees.length-grafts,
         trees:stand.trees.length,grafts,bytes:mesh.byteLength}));
       process.stdout.write(Buffer.from(mesh.buffer,mesh.byteOffset,mesh.byteLength));
-      for(const i of [0,1]) {
+      if(living){
+        for(const tile of asset.TextureGeneration.tiles)
+          for(const map of [tile.albedo,tile.normalAO]) process.stdout.write(bundle.blobs.get(map.sha256));
+      }else for(const i of [0,1]) {
         const tex=makeTextureData(i,256);
         for(const map of [tex.data,tex.normal]) process.stdout.write(Buffer.from(map));
       }
@@ -41,6 +61,9 @@ def generate(layout):
     n = meta['bytes']
     assert n % 120 == 0 and n > 0 and len(data) == n + 4 * 256**2 * 4
     meta['sha256'] = sha256(data[:n]).hexdigest()
+    if 'resource' in meta:
+        assert meta['resource']['sha256'] == meta['sha256']
+        assert meta['resource']['triangles'] * 120 == n
     groups = defaultdict(list)
     for q in struct.iter_unpack('<10f', data[:n]):
         assert all(map(math.isfinite, q)) and abs(math.hypot(*q[3:6])-1) < .001

@@ -69,5 +69,7 @@ void main(){
   color+=vec3(.063,.077,.024)*smoothstep(.76,1.,vUv.y);
   vec3 mist=mix(mistColor(atmosphere.x),vaultMist(ray,dist),chamber);
   vec3 lit=mix(color,mist,1.-exp(-dist*.00086));
-  outColor=vec4(mix(lit,vec3(.003,.008,.016),abyssWeight(ray,dist)),1.);
+  float through=abyssWeight(ray,dist);
+  if(through>0.)lit=mix(lit,shaftHaze(ray,dist),through*.88);
+  outColor=vec4(lit,1.);
 }`;

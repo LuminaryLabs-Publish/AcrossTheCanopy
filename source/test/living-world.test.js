@@ -199,3 +199,42 @@ test('authored decisions require facts and inventory, reward once and unlock onl
   assert.equal(canStart(s.chronicle,{id:'next',requires:[{id:ch.id,choice:'give'}]}),true);
   assert.equal(canStart(s.chronicle,{id:'next',requires:[{id:ch.id,choice:'keep'}]}),false);
 });
+
+import {cityDesk,locationName} from '../src/regions/dispatch.js';
+import {shaft} from '../src/regions/ecology.js';
+import {survey} from '../src/living/chronicle.js';
+import {skylinePatch} from '../src/regions/long-view.js';
+
+test('the atlas sets a real Skywell bearing and retains the deepest descent through reload',()=>{
+  const store=makeStore(),g=load(store),desk=cityDesk(g);
+  const [,atlas]=desk.page('atlas');
+  for(const [i,a] of planet.skywells.anchors.entries()){
+    const well=shaft(config.seed,a.i,a.k);
+    assert.ok(atlas.includes(a.name));
+    desk.action('well-'+i);
+    assert.equal(locationName(g.s.target),a.name);
+    assert.equal(g.s.target.z,well.z);
+    const s=g.s;
+    s.site={well};
+    s.p={x:well.x,z:well.z,y:well.top-235};
+    survey(s);
+    assert.equal(s.target,null);
+    s.p.y+=50;
+    survey(s);
+    assert.equal(s.chronicle.wells[well.id],235);
+    g.command('recall');
+  }
+  assert.equal(g.save(),true);
+  assert.deepEqual(load(store).s.chronicle.wells,g.s.chronicle.wells);
+});
+test('living horizon sockets extend into the lower forest through a change of rendering origin',()=>{
+  const tile=offset=>skylinePatch(config.seed,240,0,0,offset,true,config);
+  const a=tile([0,0,0]),offset=[1024,-1024,2048],b=tile(offset);
+  let low=Infinity;
+  assert.equal(a.length,b.length);
+  for(let i=0;i<a.length;i+=10){
+    low=Math.min(low,a[i+1]);
+    for(let k=0;k<3;k++)assert.ok(Math.abs((a[i+k]-offset[k])-b[i+k])<.001);
+  }
+  assert.ok(low<-690);
+});

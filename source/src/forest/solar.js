@@ -18,6 +18,15 @@ float abyssWeight(vec3 ray,float distanceM){
 }
 uniform float chamber;
 uniform vec3 forestOrigin;
+// Wisps occupy fixed points below the crown. Parallax changes through
+// descent, including across a render origin shift. There is no ground plane.
+vec3 shaftHaze(vec3 ray,float distanceM){
+  vec3 q=skyEye+forestOrigin+ray*min(distanceM,800.);
+  float depth=smoothstep(50.,1550.,96.-q.y);
+  float curl=.5+.5*sin(q.x*.008+q.z*.013+.62*sin(q.y*.039)+.32*cos(q.z*.06));
+  vec3 hue=mix(vec3(.106,.281,.292),vec3(.023,.08,.124),depth);
+  return hue*(.75+.36*curl)+vec3(.074,.082,.053)*curl*curl*(1.-depth);
+}
 vec3 vaultMist(vec3 ray,float dist){
   vec3 a=mix(vec3(.032,.115,.155),vec3(.31,.64,.68),smoothstep(-.85,.12,ray.y));
   a=mix(a,vec3(.098,.28,.29),smoothstep(.12,.94,ray.y));
@@ -107,7 +116,9 @@ vec3 heavens(vec3 ray){
  result+=vec3(1.,.80,.44)*(1.-vapor*.79)*beam*(disc*2.+.57*pow(angle,270.)+.24*pow(angle,18.));
  result+=vec3(.38,.28,.148)*shafts(ray,70.);
  vec3 sky=chamber>0.?mix(result,vaultMist(ray,4700.),chamber):result;
- return mix(sky,vec3(.002,.006,.012),abyssWeight(ray,4700.));
+ float through=abyssWeight(ray,4700.);
+ if(through>0.)sky=mix(sky,shaftHaze(ray,4700.)+vec3(.016,.043,.048)*bank,through);
+ return sky;
 }
 `;
 export const deepSurface = `
@@ -128,7 +139,7 @@ void livingLight(){
  float glow=1.-smoothstep(100.,355.,dist);
  vec3 mist=mistColor(atmosphere.x);
  if(chamber>0.)mist=mix(mist,vaultMist(ray,dist),chamber);
- mist=mix(mist,vec3(.003,.008,.016),abyssWeight(ray,dist));
+ if(pit.z>0.)mist=mix(mist,shaftHaze(ray,dist),abyssWeight(ray,dist));
  if(vMaterial==24.){
    outColor=vec4(mix(vec3(vUv,vShade)*mix(1.,.54,night),mist,1.-exp(-dist*.0023)),1.);
    return;
@@ -337,7 +348,8 @@ void main(){
    mist=mix(mist,vec3(.31,.46,.49),.34*aerial*(1.-smoothstep(50.,530.,atmosphere.x)));
    float dark=abyssWeight(ray,dist);
    vec3 light=mix(c,mist,fog)+vec3(.34,.31,.19)*shafts(ray,dist);
-   outColor=vec4(mix(light,vec3(.003,.008,.016),dark*.98),1.);
+   if(dark>0.)light=mix(light,shaftHaze(ray,dist),dark*.88);
+   outColor=vec4(light,1.);
    return;
  }
 

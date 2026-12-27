@@ -326,12 +326,8 @@ function emit(faces, out, wraps) {
   }
 }
 
-/** Hero wood, closed in position space. Branch IDs resolve within a tree. */
-export function joinedWood(trees, out, dense = false, relief) {
-  const faces = [],
-    surfaces = new Map(),
-    wraps = [];
-  const tri = (a, b, c) => {
+function collectFaces(faces) {
+  return (a, b, c) => {
     const abx = b[0] - a[0],
       aby = b[1] - a[1],
       abz = b[2] - a[2];
@@ -352,6 +348,14 @@ export function joinedWood(trees, out, dense = false, relief) {
     c[5] += nz;
     faces.push(a, b, c);
   };
+}
+
+/** Hero wood, closed in position space. Branch IDs resolve within a tree. */
+export function joinedWood(trees, out, dense = false, relief) {
+  const faces = [],
+    surfaces = new Map(),
+    wraps = [];
+  const tri = collectFaces(faces);
   for (const tree of trees) {
     const small = tree.role === 'sapling';
     const trunk = sweep(
@@ -421,8 +425,16 @@ export function joinedWood(trees, out, dense = false, relief) {
 }
 
 // Secondary silhouettes use the same growth axes, without machining joints.
-export function simpleWood(path, n, out, material = 0) {
+export function simpleWood(path, n, out, material = 0, closed = false) {
   const s = sweep(path, n, 0, material, 0.04);
+  // A distant bough overlaps its parent instead of cutting a socket. Close
+  // each axis so the camera cannot see through its tip while approaching.
+  if (closed) {
+    const triangles = [];
+    seal(s, collectFaces(triangles), false);
+    emit(triangles, out);
+    return;
+  }
   for (let i = 0; i < path.length; i++)
     for (const p of s.rings[i]) {
       const d = unit(difference(p, path[i]));

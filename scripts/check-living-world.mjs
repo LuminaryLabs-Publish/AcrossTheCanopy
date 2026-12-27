@@ -76,6 +76,11 @@ try{
   assert.equal((await snap()).journal.masts[initial.site],mast);
   assert.ok((await snap()).journal.gardens[initial.site]);
   await capture('changed');
+  await page.keyboard.press('m');
+  assert.ok((await page.locator('dialog section').innerText()).includes('Rimwatch'));
+  await click('city-well-1');
+  assert.equal((await snap()).panel,'');
+  trace('charted bearing');
   await click('logbook');
   await page.locator('.leaflet summary').click({force:true});
   const pending=page.waitForEvent('download');
@@ -104,6 +109,8 @@ try{
   await click('log-signal');
   await ready('__ACROSS_THE_CANOPY__');
   await frame();await capture('signal');
+  const rect=await page.locator('a.signal-back').boundingBox();
+  assert.ok(rect&&rect.y+rect.height<.8*page.viewportSize().height);
   await page.locator('a.signal-back').click({force:true});
   await ready('__REGIONS__');
   assert.equal((await snap()).journal.active,'signal');
@@ -129,6 +136,7 @@ try{
   await open();
   assert.equal((await snap()).journal.flight,'earned');
   assert.equal((await snap()).seed,41731);
+  trace('returned to original slot');
   assert.deepEqual(report.errors,[]);
   report.complete=true;
 } catch(error){

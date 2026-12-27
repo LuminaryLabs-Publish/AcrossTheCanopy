@@ -1,4 +1,8 @@
-# NexusGL migration evidence
+# Across the Canopy evidence
+
+Use [the living world review](living-world/) for the latest screenshots, [the matching candidate report](living-world.json) for production results and [the hardware guide](../../docs/NATIVE_4K.md) for release requirements. The earlier [UHD diagnostics](native-4k.json) and migration records describe their own revisions.
+
+## Historical NexusGL migration evidence
 
 This records the functional greybox migration tested on 2026-10-22. It does not certify final art, production performance, mobile/Quest, native hosting or the full Phase 1 release. Delivery revision is recorded in the newest `.agent/change-log.md` entry.
 

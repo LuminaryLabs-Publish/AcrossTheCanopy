@@ -390,12 +390,14 @@ function integration() {
       for (let frame = 0; frame < 350; frame++) visible = horizon(p, origin, reduced);
       assert.ok(visible.size > 0 && visible.size <= 343);
       let triangles = 0;
-      for (const [id, { data }] of visible) {
-        assert.ok(id.startsWith(reduced ? 'l/' : 'h/') && data.length > 0 && data.length % 30 === 0);
+      for (const [id, { data, indices }] of visible) {
+        assert.ok(id.startsWith(reduced ? 'l/' : 'h/') && data.length > 0 && data.length % 10 === 0);
+        assert.ok(indices instanceof Uint32Array && indices.length > 0 && indices.length % 3 === 0);
+        assert.ok(indices.every(i => i < data.length / 10));
         for (let i = 0; i < data.length; i += 10) {
           assert.ok(Math.hypot(data[i], data[i + 1], data[i + 2]) < 2000);
         }
-        triangles += data.length / 30;
+        triangles += indices.length / 3;
       }
       result.horizon.push({ reduced, j, visibleBlocks: visible.size, triangles });
     }

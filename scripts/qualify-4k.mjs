@@ -11,7 +11,9 @@ import {NEXUS_COMMIT} from '../source/src/game/content.js';
 const {chromium}=await import(process.env.PLAYWRIGHT_MODULE??'playwright');
 const root=new URL(process.argv[2]??'http://127.0.0.1:4173/');
 const dir=resolve(process.argv[3]??'evidence/native-4k');
-const quick=process.argv.includes('--smoke');
+const readback=process.argv.includes('--readback');
+const quick=readback||process.argv.includes('--smoke');
+const frameLimit=readback?1:3;
 const probe=process.argv.includes('--probe');
 if(quick && probe)throw Error('Select one diagnostic mode');
 const diagnostic=quick||probe;
@@ -25,7 +27,7 @@ const browser=await chromium.launch({headless:diagnostic,channel:process.env.CHR
     ...(quick?['--enable-unsafe-swiftshader','--use-angle=swiftshader']:[])]});
 const report={game,dirty,engine:NEXUS_COMMIT,build:buildId(),platform:platform(),
   cpu:cpus()[0]?.model,ram:totalmem(),
-  started:new Date().toISOString(),browser:browser.version(),smoke:quick,offscreenGPU:probe,runs:[]};
+  started:new Date().toISOString(),browser:browser.version(),smoke:quick,readback,offscreenGPU:probe,runs:[]};
 const routes=[['settlement','wilds=1&vista=city'],['flight','wilds=1'],['cavern','caverns=1'],
   ['lift','world=lift'],['storyNormal','story=signal'],['signal','story=signal&capture=1']];
 await mkdir(dir,{recursive:true});
@@ -40,19 +42,19 @@ async function run([name,query],seconds,index) {
   page.on('console',m=>{if(m.type()==='error')errors.push(m.text());});
   const url=new URL('?quality=4k&benchmark=1&seed=41731&'+query,root);
   try {
-    if(quick)await page.addInitScript(()=>{
+    if(quick)await page.addInitScript(limit=>{
       // Software smoke checks prove framebuffer allocation and readback.
-      // Stop after three submissions so the CPU renderer can finish the
+      // Limit submissions so the CPU renderer can finish the
       // queued 4K draws. GPU probes and release runs retain the real clock.
       const next=window.requestAnimationFrame.bind(window);
       const frames=window.__CANOPY_SMOKE__=[];
       window.requestAnimationFrame=cb=>next(time=>{
-        if(frames.length>=3)return;
+        if(frames.length>=limit)return;
         cb(time);
         const frame=window.__CANOPY_FRAME__;
         if(frame && frame.time!==frames.at(-1)?.time)frames.push({...frame});
       });
-    });
+    },frameLimit);
     const start=Date.now();
     await page.goto(url.href,{waitUntil:'domcontentloaded',timeout:120000});
     await page.waitForFunction(()=>window.__CANOPY_FRAME__||document.querySelector('.boot-error'),null,{polling:100,timeout:120000});
@@ -75,7 +77,7 @@ async function run([name,query],seconds,index) {
     if(name==='lift')await page.keyboard.down('ArrowRight');
     // Replay the existing review vistas through the game input path. Each
     // key resets direction, so bank again after each return to the air.
-    if(quick)await page.waitForFunction(()=>window.__CANOPY_SMOKE__.length>=3,null,{polling:100,timeout:180000});
+    if(quick)await page.waitForFunction(n=>window.__CANOPY_SMOKE__.length>=n,frameLimit,{polling:100,timeout:180000});
     const frames=quick?await page.evaluate(()=>window.__CANOPY_SMOKE__):await page.evaluate(async ({seconds,route,probe})=>{
       const list=[];
       let prior,hop=0;
@@ -104,7 +106,7 @@ async function run([name,query],seconds,index) {
       });
       return list;
     },{seconds,route:name,probe});
-    const result=measure(frames,seconds,name);
+    const result=readback?{frames:frames.length,pass:false,reason:'Single readback, no timing sample'}:measure(frames,seconds,name);
     const glError=await page.evaluate(()=>document.querySelector('.forest-layer').getContext('webgl2').getError());
     if(glError)errors.push('WebGL error '+glError);
     const stem=name+'-'+index;
@@ -133,7 +135,7 @@ try{
   if(diagnostic && !smokeRoutes.length)throw Error('Unknown smoke route');
   const cases=diagnostic?smokeRoutes:[...Array.from({length:3},()=>routes).flat(),routes[1]];
   for(const [i,route] of cases.entries()){
-    const seconds=quick?2:probe?(route[0]==='flight'?30:18):i===cases.length-1?1800:120;
+    const seconds=readback?0:quick?2:probe?(route[0]==='flight'?30:18):i===cases.length-1?1800:120;
     const result=await run(route,seconds,i);
     report.runs.push(result);
     report.complete=report.runs.length===cases.length;

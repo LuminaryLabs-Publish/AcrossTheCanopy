@@ -6,7 +6,7 @@ import { timber } from '../src/regions/timber.js';
 
 // Weld only exact post-quantization positions. Exclude all deliberately
 // open details. A graft joins two solids, a catch or a sapling does not.
-function shell(mesh, stand) {
+function shell(mesh, stand, separateAxes = false) {
   const points = new Map(),
     edges = new Map(),
     parent = [],
@@ -45,8 +45,19 @@ function shell(mesh, stand) {
   // Each edge must have one forward and one reverse incident triangle.
   for (const value of edges.values()) assert.equal(value, 1001);
   const grafts = stand.trees.flatMap((t) => t.branches).filter((b) => b.joint === 'graft');
-  assert.equal(new Set(parent.map(find)).size, stand.trees.length - grafts.length);
+  const expected = separateAxes ? stand.trees.reduce((total, tree) => total + 1 + tree.branches.length, 0)
+    : stand.trees.length - grafts.length;
+  assert.equal(new Set(parent.map(find)).size, expected);
 }
+
+test('living timber closes every branch at both reduced levels in every opening layout', async () => {
+  const {currentRecipe} = await import('../src/living/foundations.js');
+  for (const layout of [0, 1, 2]) {
+    const site = siteAt(makeConfig(41731, {...currentRecipe, layout}), 0, 0, 0);
+    const stand = growStand(site, 1);
+    for (const level of [1, 2]) shell(timber(site, stand, level), stand, true);
+  }
+});
 
 test('closed hero shells, including grafts, hollow logs and separately rooted descendants', () => {
   for (const profile of [3, 4, 11]) {

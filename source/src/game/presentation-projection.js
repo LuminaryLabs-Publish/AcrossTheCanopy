@@ -86,7 +86,7 @@ function buildUi({ story, camera, treeCount, focusId, capture, fps }) {
 
   ui.push(panel('hud-location-panel', 2.5, 3, 43, 16, { fill: '#10251FCB' }));
   ui.push(text('hud-title', 'ACROSS THE CANOPY', 4, 5, { scale: 2, color: '#F7F1D3' }));
-  ui.push(text('hud-slice', 'GREYBOX STORY SLICE  /  THE UPWARD SIGNAL', 4, 9.5, { color: PRIMITIVE_COLORS.trigger }));
+  ui.push(text('hud-slice', 'THE UPWARD SIGNAL', 4, 9.5, { color: PRIMITIVE_COLORS.trigger }));
   ui.push(text('hud-location', location.label, 4, 13, { scale: 1.25 }));
   ui.push(text('hud-elevation', location.elevation, 4, 16, { color: '#B9C6B3' }));
 
@@ -96,7 +96,7 @@ function buildUi({ story, camera, treeCount, focusId, capture, fps }) {
   ui.push(text('hud-status', story.feedback, 4, 31.5, { color: '#B9C6B3', maxWidth: 37 }));
 
   ui.push(panel('hud-legend-panel', 79, 3, 18.5, 28, { fill: '#10251FBA' }));
-  ui.push(text('hud-legend-title', 'PRIMITIVE KEY', 81, 5, { color: '#D8E4D4' }));
+  ui.push(text('hud-legend-title', 'MARKER KEY', 81, 5, { color: '#D8E4D4' }));
   buildLegend().forEach(([role, label], index) => {
     const color = PRIMITIVE_COLORS[Object.keys(PRIMITIVE_COLORS)[index]];
     ui.push(panel(`legend-swatch-${index}`, 81, 8 + index * 2.55, 1.4, 1.4, { fill: color, stroke: color }));
@@ -154,7 +154,7 @@ function buildUi({ story, camera, treeCount, focusId, capture, fps }) {
 
   if (story.completed) {
     ui.push(panel('complete-panel', 24, 36, 52, 20, { fill: '#0A2018F2', stroke: PRIMITIVE_COLORS.safe }));
-    ui.push(text('complete-title', 'VERTICAL SLICE COMPLETE', 50, 40, { align: 'center', scale: 2, color: PRIMITIVE_COLORS.safe }));
+    ui.push(text('complete-title', 'THE UPWARD SIGNAL COMPLETE', 50, 40, { align: 'center', scale: 2, color: PRIMITIVE_COLORS.safe }));
     ui.push(text('complete-copy', story.choice === 'answer_signal' ? 'THE MOVING BELOW  /  THE ROWS PREPARE TO MOVE' : 'A VOICE TRADED FOR LIGHT  /  THE ROWS STAY BRIGHT', 50, 47, { align: 'center', scale: 1.2, maxWidth: 45 }));
     ui.push(text('complete-save', 'AUTOSAVE VERIFIED', 50, 53, { align: 'center', color: PRIMITIVE_COLORS.trigger }));
   }

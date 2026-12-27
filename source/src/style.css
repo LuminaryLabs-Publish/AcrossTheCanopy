@@ -54,7 +54,7 @@ html[data-boot='failed'] #world {
 .forest-layer { grid-area: 1 / 1; width:min(100vw,177.7778vh); height:min(100vh,56.25vw); pointer-events:none } #world { grid-area:1 / 1; position:relative }
 
 .boot-error a{color:#ffe6a9;font-weight:bold}
-.signal-back{position:fixed;right:8px;bottom:8px;padding:12px;background:#17372f;border:1px solid #daa864;border-radius:5px;color:#fff2d0;min-height:44px}
+.signal-back{position:fixed;right:2.5vw;top:36%;padding:12px;font:600 clamp(12px,1.6vw,16px) system-ui;background:#17372f;border:1px solid #daa864;border-radius:5px;color:#fff2d0;min-height:44px}
 
 /* Lock the playfield aspect ratio when a UHD frame is shown on a smaller display. */
 #app[data-quality="4k"] { background:#07161c; }

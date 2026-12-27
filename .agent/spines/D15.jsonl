@@ -2,3 +2,4 @@
 {"release":"9f34a9ec485e04c8d4d3411fcf0e594f73063054","baseline":"Cargo frames, forge, cable reinforcement and lift journeys are playable. Some machinery is scenic."}
 {"state":"proposed","milestones":["R14","R15","R17"],"check":"Stop the hoist, restore it through actual supply and verify one receipt and one inventory change."}
 {"date": "2026-12-16", "state": "sandbox validated", "base": "744ecc9", "evidence": ".agent/evidence/civilizations/playback.json", "change": "Deck-to-street transitions, connected lift ownership, and scheduled passage with a world clock cost."}
+{"date":"2026-12-27","state":"technical evidence, review open","build":"45bd9858d89c9de04a25027a86051ab31a0ebff4a9d356a57d5ec4c2aa8da6a0","evidence":".agent/evidence/living-world.json","change":"The command journeys closed and repaired a vent, built a shelter and kept a reinforced deck after travel. The settlement mast reduces cable travel times."}

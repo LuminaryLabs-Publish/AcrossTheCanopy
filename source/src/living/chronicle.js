@@ -40,6 +40,8 @@ export function validLog(c,day=Number.MAX_SAFE_INTEGER){
     (c.flight==='earned'&&c.walked<campaign.walkMetres)||typeof c.paused!=='boolean'||
     !object(c.finished)||!Object.entries(c.finished).every(([id,v])=>object(v)&&Object.hasOwn(choices(id),v.choice)&&
       Number.isSafeInteger(v.day)&&v.day>0&&v.day<=day)||!(c.active===null||campaign.chapters.some(ch=>ch.id===c.active)&&!Object.hasOwn(c.finished,c.active)))return false;
+  if(c.wells!==undefined&&(!object(c.wells)||!Object.entries(c.wells).every(([k,n])=>
+    /^-?\d+,-?\d+$/.test(k)&&Number.isSafeInteger(n)&&n>=0)))return false;
   if(!object(c.gardens)||!Object.entries(c.gardens).every(([id,g])=>address.test(id)&&object(g)&&
     [g.day,g.last,g.donated].every(n=>Number.isSafeInteger(n)&&n>=0)&&g.day>0&&g.last>=g.day&&g.last<=day))return false;
   return [c.masts,c.visits].every(table=>object(table)&&Object.entries(table).every(([id,when])=>
@@ -51,6 +53,13 @@ export function canStart(c,chapter){
 }
 export function canBuild(s){
   return !s.chronicle.masts[s.site.id]&&Object.entries(campaign.project.cost).every(([k,v])=>s.book.civic.bag[k]>=v);
+}
+export function survey(s){
+  const c=s.chronicle,w=s.site.well,p=s.p;
+  if(!c||!w?.name||p.y>w.top||p.y<w.bottom||Math.hypot(p.x-w.x,p.z-w.z)>w.radius)return;
+  c.wells??={};
+  c.wells[w.id]=Math.max(c.wells[w.id]??0,Math.floor(w.top-p.y));
+  if(s.target?.id==='well/'+w.id)s.target=null;
 }
 export function recordWalk(c,metres){
   if(c?.flight!=='walking'||!Number.isFinite(metres))return;

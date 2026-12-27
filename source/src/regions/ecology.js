@@ -84,7 +84,8 @@ export function shaft(seed,i,k){
   const x=i*spacing+(home?0:(t%1201)-600);
   const z=k*spacing+planet.skywells.offset+(home?0:((t>>>12)%1201)-600);
   const depth=home?home.depth:1440+72*(t%17);
-  return {x,z,top:96,radius:width/2,depth,bottom:96-depth,id:i+','+k,seed:t};
+  return {x,z,top:planet.crownMetres,radius:width/2,depth,bottom:planet.crownMetres-depth,
+    ...(home?{name:home.name}:{}),id:i+','+k,seed:t};
 }
 export function localShaft(seed,x,z){
   const w=shaft(seed,Math.round(x/spacing),Math.round((z-planet.skywells.offset)/spacing));
