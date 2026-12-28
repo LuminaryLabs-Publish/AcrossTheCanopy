@@ -98,7 +98,7 @@ export function skylinePatch(seed,pitch,i,k,origin,volume=true,cfg=recipe(seed,v
   return m.finish();
 }
 
-export function longView(config){
+export function longView(config,cells){
   let cache=new Map(),anchor;
   // A camera turn can evict a horizon tile for only a few frames. Keep
   // recently hidden CPU data, without retaining GPU drawables or simulation.
@@ -109,13 +109,6 @@ export function longView(config){
     let bytes=0;
     if(anchor && anchor!==origin){
       dormant.clear();dormantBytes=0;
-      // Preserve the completed shells through an origin change. Replacing
-      // the record signals the renderer to upload the translated buffer.
-      for(const [key,record] of cache){
-        const data=record.data.slice();
-        for(let n=0;n<data.length;n+=10)for(let j=0;j<3;j++)data[n+j]+=anchor[j]-origin[j];
-        cache.set(key,{data});bytes+=data.byteLength;
-      }
     }
     anchor=origin;
     function submit(id,make,queue=wood){
@@ -123,7 +116,14 @@ export function longView(config){
       if(!record&&dormant.has(id)){
         record=dormant.get(id);dormant.delete(id);dormantBytes-=record.data.byteLength;
       }
-      if(!record){record={data:make()};bytes+=record.data.byteLength;}
+      // Only translate the portion of the previous view still being drawn.
+      // Avoid touching a distant stand that was dropped on this same frame.
+      if(record && record.origin!==origin){
+        const data=record.data.slice(),prior=record.origin;
+        for(let n=0;n<data.length;n+=10)for(let j=0;j<3;j++)data[n+j]+=prior[j]-origin[j];
+        record={data,origin};bytes+=data.byteLength;
+      }
+      if(!record){record={data:make(),origin};bytes+=record.data.byteLength;}
       next.set(id,record);regions.set(id,record);queue.push(id);
     }
     const sx=Math.round(p.x/spacing),sz=Math.round((p.z-planet.skywells.offset)/spacing);
@@ -181,13 +181,27 @@ export function longView(config){
       pending.sort((a,b)=>a.range-b.range);
       // Finish a refinement in the same frame if dropping its parent
       // would open a hole in the previously resident horizon.
-      const prior=[...cache.keys()].filter(key=>key.startsWith('horizon/'));
-      const wanted=new Set(pending.map(t=>t.id));
-      const changing=prior.some(id=>!wanted.has(id));
-      let remaining=cards&&!changing?6:Infinity;
+      const ancestors=({pitch,i,k})=>{
+        const ids=[];
+        while(pitch<3840){
+          pitch*=4;i=Math.floor(i/4);k=Math.floor(k/4);
+          ids.push('horizon/'+pitch+'/'+i+'/'+k);
+        }
+        return ids;
+      };
+      const replacing=new Set();
+      for(const id of cache.keys())if(id.startsWith('horizon/')){
+        const [,pitch,i,k]=id.split('/').map(Number);
+        for(const key of ancestors({pitch,i,k}))replacing.add(key);
+      }
+      const cold=pending.filter(t=>!cache.has(t.id)&&!dormant.has(t.id)&&
+        !replacing.has(t.id)&&!ancestors(t).some(id=>cache.has(id)));
+      const staged=cells?.horizon(cold,origin);
+      const deferred=new Set(cold.map(t=>t.id));
+      let remaining=cards?6:Infinity;
       for(const {range,id,pitch,i,k} of pending){
-        if(!cache.has(id)&&remaining--<=0)continue;
-        submit(id,()=>skylinePatch(config.seed,pitch,i,k,origin,!!config.volumetric,config));
+        if(deferred.has(id)&&(staged?!staged.has(id):remaining--<=0))continue;
+        submit(id,()=>staged?.get(id)??skylinePatch(config.seed,pitch,i,k,origin,!!config.volumetric,config));
         const mesh=regions.get(id);
         if(cards&&mesh.data.length&&range>1540&&range<8000&&pitch<=960){
           cards.push({id,key:id,regional:true,range:range*.22+370,

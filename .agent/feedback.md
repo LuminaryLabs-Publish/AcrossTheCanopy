@@ -167,3 +167,9 @@ Historical documentation findings and current renderer migration results are rec
 - Continuous movement state is bounded, with no per-sample receipt accumulation. That repair is demonstrated independently from frame-time consistency.
 - Host activity was not controlled; `host-load.json` is an observation, not proof of causation. The 30 FPS target is not consistent.
 - Status: OPEN for controlled per-phase profiling and remaining long frames. Functional implementation and 1440p output are delivered; general smoothness/AAA qualification is not complete.
+
+## Dense forest · native UHD pacing remains open
+
+- Game build `7ead265fd416640663f590806935f2124e45148b939c7c6f588b48ebfd9beb41` uses the unchanged Monarch 0.0.8 pin. See [diagnostics](../docs/DENSE-FOREST-RESULTS.md).
+- The final flight peak fell to 18.56 MB of counted geometry work. The arrival frame still counted 43.30 MB over 255.7 ms. Frame-wide streaming limits must include direct swaps, initial cells and scripted scenery. Section limits cover only their own batch.
+- Measure task scheduling, delivery, allocation and presentation separately in AcrossTheCanopy. The two Signal cases had long frames without regional uploads. GPU p99 alone cannot explain these stalls. No required engine upgrade has been demonstrated.

@@ -1,3 +1,4 @@
+import {skylinePatch} from './long-view.js';
 import {sectionMesh} from './sections.js';
 import {bounds} from '../forest/grove-atlas.js';
 import {proxyWood} from './timber.js';
@@ -7,6 +8,13 @@ import {cellMeshes,streamMeshes, placeCell} from './cell.js';
 
 let config,terrain;
 self.onmessage=({data})=>{
+  if(data.horizon){
+    const {origin,requests}=data.horizon;
+    const horizon=requests.map(({id,pitch,i,k})=>({id,
+      vertices:skylinePatch(config.seed,pitch,i,k,origin,!!config.volumetric,config)}));
+    self.postMessage({horizon,origin},horizon.map(({vertices})=>vertices.buffer));
+    return;
+  }
   if(data.details){
     const details=data.details.map(({key,section,level})=>({key,vertices:sectionMesh(section,level)}));
     self.postMessage({details},details.map(({vertices})=>vertices.buffer));

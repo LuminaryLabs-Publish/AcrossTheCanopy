@@ -1,0 +1,609 @@
+{
+  "physicalDisplay": [
+    2560,
+    1440,
+    60
+  ],
+  "scope": "Offscreen diagnostics. No physical release certification.",
+  "probe": {
+    "game": "ad90a638d6237fc295427945ade1e7dc89725d9c",
+    "dirty": true,
+    "engine": "7f5f0125d267c2b42e067b9f914b9d0c8bec60b3",
+    "build": "7ead265fd416640663f590806935f2124e45148b939c7c6f588b48ebfd9beb41",
+    "platform": "win32",
+    "cpu": "Intel(R) Core(TM) i9-14900K",
+    "ram": 68447965184,
+    "started": "2026-12-28T03:39:44.775Z",
+    "browser": "159.0.8154.113",
+    "smoke": false,
+    "readback": false,
+    "offscreenGPU": true,
+    "runs": [
+      {
+        "name": "settlement",
+        "index": 0,
+        "seconds": 18,
+        "device": {
+          "build": "7ead265fd416640663f590806935f2124e45148b939c7c6f588b48ebfd9beb41",
+          "gpu": "ANGLE (NVIDIA, NVIDIA GeForce RTX 4070 SUPER (0x00002783) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+          "screen": [
+            3840,
+            2160
+          ],
+          "dpr": 1,
+          "resolution": [
+            3840,
+            2160
+          ],
+          "vendor": "WebKit"
+        },
+        "firstFrameMs": 5915,
+        "pass": false,
+        "failures": [
+          "Below 60 FPS",
+          "1% low below 55 FPS"
+        ],
+        "native": true,
+        "frames": 1079,
+        "elapsed": 18001.5,
+        "fps": 59.883898564008554,
+        "onePercentLow": 30.46247576647388,
+        "missed": 26,
+        "overBudget": 472,
+        "streamStalls": 23,
+        "flight": 0,
+        "sites": 1,
+        "maxBuildMs": 3.100000023841858,
+        "maxCellBytes": 5889120,
+        "frameP99": 28.600000023841858,
+        "longest": 44.90000009536743,
+        "cpuSubmitP99": 4.799999952316284,
+        "gpuSamples": 1018,
+        "gpuP99": 10.279936,
+        "heapGrowthBytes": 85837996,
+        "peakGeometryBytes": 139395008,
+        "maxUploadBytes": 0,
+        "peakSections": 54,
+        "peakSectionBytes": 0,
+        "sectionWorker": true,
+        "errors": [],
+        "timingPassed": false
+      },
+      {
+        "name": "flight",
+        "index": 1,
+        "seconds": 30,
+        "device": {
+          "build": "7ead265fd416640663f590806935f2124e45148b939c7c6f588b48ebfd9beb41",
+          "gpu": "ANGLE (NVIDIA, NVIDIA GeForce RTX 4070 SUPER (0x00002783) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+          "screen": [
+            3840,
+            2160
+          ],
+          "dpr": 1,
+          "resolution": [
+            3840,
+            2160
+          ],
+          "vendor": "WebKit"
+        },
+        "firstFrameMs": 2113,
+        "pass": false,
+        "failures": [
+          "Below 60 FPS",
+          "1% low below 55 FPS"
+        ],
+        "native": true,
+        "frames": 1790,
+        "elapsed": 30020.100000023842,
+        "fps": 59.59340575143251,
+        "onePercentLow": 25.185392470685695,
+        "missed": 21,
+        "overBudget": 674,
+        "streamStalls": 16,
+        "flight": 1,
+        "sites": 3,
+        "maxBuildMs": 10,
+        "maxCellBytes": 18562320,
+        "frameP99": 25.59999990463257,
+        "longest": 135.79999995231628,
+        "cpuSubmitP99": 2.200000047683716,
+        "gpuSamples": 1765,
+        "gpuP99": 7.972864,
+        "heapGrowthBytes": -145488108,
+        "peakGeometryBytes": 89014224,
+        "maxUploadBytes": 0,
+        "peakSections": 54,
+        "peakSectionBytes": 71760,
+        "sectionWorker": true,
+        "errors": [],
+        "timingPassed": false
+      },
+      {
+        "name": "cavern",
+        "index": 2,
+        "seconds": 18,
+        "device": {
+          "build": "7ead265fd416640663f590806935f2124e45148b939c7c6f588b48ebfd9beb41",
+          "gpu": "ANGLE (NVIDIA, NVIDIA GeForce RTX 4070 SUPER (0x00002783) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+          "screen": [
+            3840,
+            2160
+          ],
+          "dpr": 1,
+          "resolution": [
+            3840,
+            2160
+          ],
+          "vendor": "WebKit"
+        },
+        "firstFrameMs": 2119,
+        "pass": false,
+        "failures": [
+          "Below 60 FPS",
+          "1% low below 55 FPS"
+        ],
+        "native": true,
+        "frames": 1082,
+        "elapsed": 18017.100000023842,
+        "fps": 59.998556926396006,
+        "onePercentLow": 46.452702735441854,
+        "missed": 1,
+        "overBudget": 334,
+        "streamStalls": 0,
+        "flight": 0,
+        "sites": 1,
+        "maxBuildMs": 2.299999952316284,
+        "maxCellBytes": 0,
+        "frameP99": 20.199999928474426,
+        "longest": 25.5,
+        "cpuSubmitP99": 0.7999999523162842,
+        "gpuSamples": 1079,
+        "gpuP99": 6.191104,
+        "heapGrowthBytes": -157899541,
+        "peakGeometryBytes": 61070160,
+        "maxUploadBytes": 0,
+        "errors": [],
+        "timingPassed": false
+      },
+      {
+        "name": "lift",
+        "index": 3,
+        "seconds": 18,
+        "device": {
+          "build": "7ead265fd416640663f590806935f2124e45148b939c7c6f588b48ebfd9beb41",
+          "gpu": "ANGLE (NVIDIA, NVIDIA GeForce RTX 4070 SUPER (0x00002783) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+          "screen": [
+            3840,
+            2160
+          ],
+          "dpr": 1,
+          "resolution": [
+            3840,
+            2160
+          ],
+          "vendor": "WebKit"
+        },
+        "firstFrameMs": 2672,
+        "pass": false,
+        "failures": [
+          "Below 60 FPS",
+          "1% low below 55 FPS"
+        ],
+        "native": true,
+        "frames": 1082,
+        "elapsed": 18017.100000023842,
+        "fps": 59.998556926396006,
+        "onePercentLow": 37.80068728522337,
+        "missed": 5,
+        "overBudget": 447,
+        "streamStalls": 0,
+        "flight": 0,
+        "sites": 0,
+        "maxBuildMs": 0,
+        "maxCellBytes": 0,
+        "frameP99": 22.300000071525574,
+        "longest": 33.200000047683716,
+        "cpuSubmitP99": 2.5,
+        "gpuSamples": 1061,
+        "gpuP99": 6.805504,
+        "heapGrowthBytes": -172940694,
+        "peakGeometryBytes": 56475120,
+        "maxUploadBytes": 0,
+        "errors": [],
+        "timingPassed": false
+      },
+      {
+        "name": "storyNormal",
+        "index": 4,
+        "seconds": 18,
+        "device": {
+          "build": "7ead265fd416640663f590806935f2124e45148b939c7c6f588b48ebfd9beb41",
+          "gpu": "ANGLE (NVIDIA, NVIDIA GeForce RTX 4070 SUPER (0x00002783) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+          "screen": [
+            3840,
+            2160
+          ],
+          "dpr": 1,
+          "resolution": [
+            3840,
+            2160
+          ],
+          "vendor": "WebKit"
+        },
+        "firstFrameMs": 3100,
+        "pass": false,
+        "failures": [
+          "Below 60 FPS",
+          "1% low below 55 FPS"
+        ],
+        "native": true,
+        "frames": 801,
+        "elapsed": 18031,
+        "fps": 44.3680328323443,
+        "onePercentLow": 25.141420486490144,
+        "missed": 281,
+        "overBudget": 452,
+        "streamStalls": 0,
+        "flight": 0,
+        "sites": 0,
+        "maxBuildMs": 0,
+        "maxCellBytes": 0,
+        "frameP99": 36.89999997615814,
+        "longest": 43.799999952316284,
+        "cpuSubmitP99": 2.5999999046325684,
+        "gpuSamples": 793,
+        "gpuP99": 8.379392,
+        "heapGrowthBytes": -112084214,
+        "peakGeometryBytes": 15973200,
+        "maxUploadBytes": 0,
+        "errors": [],
+        "timingPassed": false
+      },
+      {
+        "name": "signal",
+        "index": 5,
+        "seconds": 18,
+        "device": {
+          "build": "7ead265fd416640663f590806935f2124e45148b939c7c6f588b48ebfd9beb41",
+          "gpu": "ANGLE (NVIDIA, NVIDIA GeForce RTX 4070 SUPER (0x00002783) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+          "screen": [
+            3840,
+            2160
+          ],
+          "dpr": 1,
+          "resolution": [
+            3840,
+            2160
+          ],
+          "vendor": "WebKit"
+        },
+        "firstFrameMs": 3116,
+        "pass": false,
+        "failures": [
+          "Below 60 FPS",
+          "1% low below 55 FPS"
+        ],
+        "native": true,
+        "frames": 795,
+        "elapsed": 18033.200000047684,
+        "fps": 44.02990040580155,
+        "onePercentLow": 23.795359901443632,
+        "missed": 288,
+        "overBudget": 464,
+        "streamStalls": 0,
+        "flight": 0,
+        "sites": 0,
+        "maxBuildMs": 0,
+        "maxCellBytes": 0,
+        "frameP99": 39.60000002384186,
+        "longest": 46.800000071525574,
+        "cpuSubmitP99": 3.100000023841858,
+        "gpuSamples": 777,
+        "gpuP99": 8.242176,
+        "heapGrowthBytes": -80602020,
+        "peakGeometryBytes": 15605280,
+        "maxUploadBytes": 0,
+        "errors": [],
+        "timingPassed": false
+      },
+      {
+        "name": "skywell",
+        "index": 6,
+        "seconds": 18,
+        "device": {
+          "build": "7ead265fd416640663f590806935f2124e45148b939c7c6f588b48ebfd9beb41",
+          "gpu": "ANGLE (NVIDIA, NVIDIA GeForce RTX 4070 SUPER (0x00002783) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+          "screen": [
+            3840,
+            2160
+          ],
+          "dpr": 1,
+          "resolution": [
+            3840,
+            2160
+          ],
+          "vendor": "WebKit"
+        },
+        "firstFrameMs": 2135,
+        "pass": false,
+        "failures": [
+          "Below 60 FPS",
+          "1% low below 55 FPS"
+        ],
+        "native": true,
+        "frames": 1068,
+        "elapsed": 18003.299999952316,
+        "fps": 59.26691217736893,
+        "onePercentLow": 19.261075117388863,
+        "missed": 18,
+        "overBudget": 450,
+        "streamStalls": 3,
+        "flight": 0.23314606741573032,
+        "sites": 2,
+        "maxBuildMs": 45.10000002384186,
+        "maxCellBytes": 43297920,
+        "frameP99": 27.899999976158142,
+        "longest": 255.70000004768372,
+        "cpuSubmitP99": 3.700000047683716,
+        "gpuSamples": 985,
+        "gpuP99": 14.152704,
+        "heapGrowthBytes": 72326407,
+        "peakGeometryBytes": 136533368,
+        "maxUploadBytes": 0,
+        "peakSections": 54,
+        "peakSectionBytes": 168000,
+        "sectionWorker": true,
+        "errors": [],
+        "timingPassed": false
+      }
+    ],
+    "complete": true,
+    "pass": false
+  },
+  "journey": {
+    "build": "7ead265fd416640663f590806935f2124e45148b939c7c6f588b48ebfd9beb41",
+    "browser": "159.0.8154.113",
+    "errors": [],
+    "steps": [
+      {
+        "name": "warning",
+        "site": "0:0:-16",
+        "elapsed": 5.099999999999987,
+        "escape": "warning",
+        "items": 0,
+        "sections": 0,
+        "gliding": false,
+        "panel": ""
+      },
+      {
+        "name": "flight",
+        "site": "0:0:-16",
+        "elapsed": 7.316666666666646,
+        "escape": "flying",
+        "items": 0,
+        "sections": 0,
+        "gliding": true,
+        "panel": ""
+      },
+      {
+        "name": "landing",
+        "site": "0:0:0",
+        "elapsed": 10.050000000000079,
+        "escape": "landed",
+        "items": 0,
+        "sections": 30,
+        "gliding": false,
+        "panel": ""
+      },
+      {
+        "name": "crew",
+        "site": "0:0:0",
+        "elapsed": 10.216666666666754,
+        "escape": "landed",
+        "items": 1,
+        "choice": "ferry",
+        "sections": 54,
+        "gliding": false,
+        "panel": "logbook"
+      },
+      {
+        "name": "resume",
+        "site": "0:0:0",
+        "elapsed": 0.31666666666666665,
+        "escape": "landed",
+        "items": 1,
+        "choice": "ferry",
+        "sections": 0,
+        "gliding": false,
+        "panel": ""
+      },
+      {
+        "name": "recovered",
+        "site": "0:0:0",
+        "elapsed": 1.2833333333333337,
+        "escape": "landed",
+        "items": 1,
+        "choice": "ferry",
+        "sections": 15,
+        "gliding": false,
+        "panel": ""
+      }
+    ],
+    "complete": true,
+    "device": {
+      "gpu": "ANGLE (NVIDIA, NVIDIA GeForce RTX 4070 SUPER (0x00002783) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+      "size": [
+        3840,
+        2160
+      ]
+    }
+  },
+  "captures": {
+    "flight": "DA0E23384FAC0E5F2064DB925099E602E1CDCDBF6FAF90E279939A83DCFA17FE",
+    "landing": "CE6825F27FBA57DAE748FDD3503C86CEB8F99111C65F32AF8921237311526988",
+    "warning": "C1914E9F9F55BA542904F33C5BDF9AB765534F18EFAAA28B0825D7F7DF929D2F"
+  },
+  "before": [
+    {
+      "game": "db171c374af93bcb4bb26a51bebb94f789db679e",
+      "engine": "7f5f0125d267c2b42e067b9f914b9d0c8bec60b3",
+      "build": "5a75da80a6b1554f6383fd9b288b8d8efe5612a918a473e97f65494ca9eb860b",
+      "flight": {
+        "name": "flight",
+        "index": 1,
+        "seconds": 30,
+        "device": {
+          "build": "5a75da80a6b1554f6383fd9b288b8d8efe5612a918a473e97f65494ca9eb860b",
+          "gpu": "ANGLE (NVIDIA, NVIDIA GeForce RTX 4070 SUPER (0x00002783) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+          "screen": [
+            3840,
+            2160
+          ],
+          "dpr": 1,
+          "resolution": [
+            3840,
+            2160
+          ],
+          "vendor": "WebKit"
+        },
+        "firstFrameMs": 2142,
+        "pass": false,
+        "failures": [
+          "Below 60 FPS",
+          "1% low below 55 FPS"
+        ],
+        "native": true,
+        "frames": 1772,
+        "elapsed": 30021.5,
+        "fps": 58.99105640957314,
+        "onePercentLow": 17.22817764440588,
+        "missed": 23,
+        "overBudget": 670,
+        "streamStalls": 22,
+        "flight": 1,
+        "sites": 3,
+        "maxBuildMs": 8.200000047683716,
+        "maxCellBytes": 78586320,
+        "frameP99": 25.600000023841858,
+        "longest": 352.7999999523163,
+        "cpuSubmitP99": 2.3000000715255737,
+        "gpuSamples": 1742,
+        "gpuP99": 8.072192,
+        "heapGrowthBytes": -117704823,
+        "peakGeometryBytes": 91009208,
+        "maxUploadBytes": 0,
+        "errors": [
+          "Failed to load resource: the server responded with a status of 404 (Not Found)"
+        ],
+        "timingPassed": false
+      }
+    },
+    {
+      "game": "ad90a638d6237fc295427945ade1e7dc89725d9c",
+      "engine": "7f5f0125d267c2b42e067b9f914b9d0c8bec60b3",
+      "build": "f6c08f043445ee046733d0f675e548fa3dc233b232689b411c68a55777e5adba",
+      "flight": {
+        "name": "flight",
+        "index": 1,
+        "seconds": 30,
+        "device": {
+          "build": "f6c08f043445ee046733d0f675e548fa3dc233b232689b411c68a55777e5adba",
+          "gpu": "ANGLE (NVIDIA, NVIDIA GeForce RTX 4070 SUPER (0x00002783) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+          "screen": [
+            3840,
+            2160
+          ],
+          "dpr": 1,
+          "resolution": [
+            3840,
+            2160
+          ],
+          "vendor": "WebKit"
+        },
+        "firstFrameMs": 2069,
+        "pass": false,
+        "failures": [
+          "Below 60 FPS",
+          "1% low below 55 FPS"
+        ],
+        "native": true,
+        "frames": 1771,
+        "elapsed": 30002.800000071526,
+        "fps": 58.99449384710028,
+        "onePercentLow": 17.182130589667004,
+        "missed": 20,
+        "overBudget": 585,
+        "streamStalls": 18,
+        "flight": 1,
+        "sites": 3,
+        "maxBuildMs": 9.100000023841858,
+        "maxCellBytes": 78586320,
+        "frameP99": 26.09999990463257,
+        "longest": 354.10000002384186,
+        "cpuSubmitP99": 2.1999999284744263,
+        "gpuSamples": 1741,
+        "gpuP99": 8.035328,
+        "heapGrowthBytes": -201826011,
+        "peakGeometryBytes": 81832968,
+        "maxUploadBytes": 0,
+        "peakSections": 54,
+        "peakSectionBytes": 71760,
+        "sectionWorker": true,
+        "errors": [
+          "Failed to load resource: the server responded with a status of 404 (Not Found)"
+        ],
+        "timingPassed": false
+      }
+    }
+  ],
+  "slowFlightFrames": {
+    "units": [
+      "secondsFromStart",
+      "frameMs",
+      "gpuMs",
+      "cpuSubmitMs",
+      "cellBytes",
+      "queued",
+      "sections"
+    ],
+    "rows": [
+      [
+        20.15,
+        135.8,
+        5.82,
+        1.9,
+        411600,
+        2,
+        0
+      ],
+      [
+        10.13,
+        115.7,
+        5.49,
+        11.6,
+        18562320,
+        0,
+        0
+      ],
+      [
+        20.2,
+        41,
+        1.95,
+        2.1,
+        7247040,
+        2,
+        0
+      ],
+      [
+        21.32,
+        34.4,
+        5.6,
+        1,
+        0,
+        0,
+        46
+      ]
+    ]
+  }
+}

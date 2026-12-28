@@ -7,6 +7,7 @@ import {rimForest} from '../src/living/rimwood.js';
 import {canopyRules as policy,habitat,planCanopy,canopyMesh} from '../src/regions/dense.js';
 import {blueprint,sectionMesh,sectionStream,forecast} from '../src/regions/sections.js';
 import {cellStream} from '../src/regions/cell-stream.js';
+import {longView,skylinePatch} from '../src/regions/long-view.js';
 import {budget} from '../src/forest/finishes.js';
 
 const config=makeConfig(115202,currentRecipe),site=siteAt(config,0,0,0);
@@ -87,4 +88,52 @@ test('one bounded worker batch, stale day discarded, local results rebase, failu
   assert.ok(!sync.worker&&sync.builds>0);
   for(const part of blueprint(site,stand).sections)assert.ok(sectionMesh(part,0).byteLength<=policy.detail.bytes);
   cells.dispose();
+});
+
+test('horizon uploads are bounded, survive a turn and reject the previous origin',()=>{
+  const sent=[];
+  const worker={postMessage(msg){if(msg.horizon)sent.push(msg.horizon);},terminate(){}};
+  const cells=cellStream(config,terrain,{},()=>worker);
+  const origin=[0,0,0],other=[1024,0,0];
+  const tiles=Array.from({length:9},(_,i)=>({id:'horizon/240/'+i+'/0',i,k:0,pitch:240}));
+  const deliver=()=>{
+    const batch=sent.shift();
+    assert.ok(batch.requests.length<=4);
+    worker.onmessage({data:{origin:batch.origin,horizon:batch.requests.map(t=>({id:t.id,vertices:new Float32Array(30)}))}});
+  };
+  assert.equal(cells.horizon(tiles,origin).size,0);
+  cells.horizon(tiles,origin);
+  assert.equal(sent.length,1);
+  deliver();
+  assert.equal(cells.horizon(tiles,other).size,0);
+  deliver();
+  assert.deepEqual([...cells.horizon(tiles.slice(2),other).keys()],tiles.slice(2,4).map(t=>t.id));
+  assert.equal(sent[0].requests[0].id,tiles[4].id);
+  worker.onerror();
+  assert.equal(cells.horizon(tiles,other),null);
+  cells.dispose();
+});
+
+test('the long view does not translate dropped tiles or generate deferred requests on the main thread',()=>{
+  const p={x:0,y:160,z:0},frame=[0,0,0],next=[1024,0,0];
+  let warmed=false,visible=true;
+  const frustum={...p,visible:(x,y,z,r,h)=>visible&&h===1840};
+  const worker={horizon(tiles,origin){
+    const transfers=new Map();
+    if(warmed)return transfers;
+    for(const {id,pitch,i,k} of tiles){
+      const data=skylinePatch(config.seed,pitch,i,k,origin,true,config);
+      if(data.length){transfers.set(id,data);warmed=true;break;}
+    }
+    return transfers;
+  }};
+  const draw=longView(config,worker);
+  const regions=new Map();
+  const first=draw(p,frame,frustum,regions,[],[],[]);
+  assert.equal(regions.size,1);
+  assert.equal(first,[...regions.values()][0].data.byteLength);
+  visible=false;
+  const nothing=new Map();
+  assert.equal(draw(p,next,frustum,nothing,[],[],[]),0);
+  assert.equal(nothing.size,0);
 });

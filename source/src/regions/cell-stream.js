@@ -6,14 +6,14 @@ import {streamMeshes,placeCell} from './cell.js';
 // frustum and flight path instead of appending to an unbounded FIFO.
 export function cellStream(config,terrain,renderer,makeWorker=()=>new Worker(new URL('./cell-worker.js',import.meta.url),{type:'module'})){
   const pending=new Map(), ready=new Map(), cards=new Map();
-  let cardInFlight, batch;
+  let cardInFlight, batch, horizon;
   const detailed=new Map();
   let worker,failed=false;
   const key=(a,day,lod)=>a.id+'@'+day+'/'+lod;
   const cancel=()=>{
     worker?.terminate();
     worker=null;
-    ready.clear();pending.clear();cards.clear();cardInFlight=null;batch=null;detailed.clear();
+    ready.clear();pending.clear();cards.clear();cardInFlight=null;batch=null;detailed.clear();horizon=null;
   };
   const fallback=()=>{failed=true;cancel();};
   if(makeWorker && (!renderer.software || renderer.mode || config.living)){
@@ -22,6 +22,10 @@ export function cellStream(config,terrain,renderer,makeWorker=()=>new Worker(new
       worker.onerror=fallback;
       worker.onmessageerror=fallback;
       worker.onmessage=({data})=>{
+        if(data.horizon){
+          if(worker && horizon)horizon.ready=data;
+          return;
+        }
         if(data.details){
           if(!worker||!batch)return;
           for(const {key,vertices} of data.details)if(batch.has(key))detailed.set(key,vertices);
@@ -46,6 +50,29 @@ export function cellStream(config,terrain,renderer,makeWorker=()=>new Worker(new
   }
   return {
     dispose:cancel,
+    // A single low-priority batch. Discard obsolete addresses or an obsolete
+    // origin before returning any geometry to the renderer.
+    horizon(requests,origin){
+      if(!worker)return null;
+      const tiles=new Map();
+      if(horizon?.ready){
+        const {ready}=horizon;
+        if(ready.origin.every((x,i)=>origin[i]===x)){
+          const keep=new Set(requests.map(t=>t.id));
+          for(const {id,vertices} of ready.horizon)if(keep.has(id))tiles.set(id,vertices);
+        }
+        horizon=null;
+      }
+      if(!horizon && requests.length && pending.size<2){
+        const fresh=requests.filter(t=>!tiles.has(t.id)).slice(0,4);
+        if(fresh.length){
+          horizon={};
+          try{worker.postMessage({horizon:{origin,requests:fresh}});}
+          catch{fallback();return null;}
+        }
+      }
+      return tiles;
+    },
     // At most one transferable section batch. Never queue obsolete camera
     // frames behind cell requests. Apply translations only when consuming.
     details(requests){

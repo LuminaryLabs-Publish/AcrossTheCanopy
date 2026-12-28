@@ -174,7 +174,7 @@ export function openView(canvas, s, safeMode=false) {
     last = 0;
   const boom = {};
   const drift=[0,0,0];
-  const expansive=s.config.wilds?longView(s.config):null;
+  const expansive=s.config.wilds?longView(s.config,cells):null;
   const arches=new Map();
   const groups=(s.config.caverns||s.config.wilds)?boughs(s.config).groups:[];
   let archOrigin;
@@ -194,10 +194,9 @@ export function openView(canvas, s, safeMode=false) {
       camera.fov=70+9*lift;
     }
     const positions = [p.x, p.y, p.z];
+    const previousOrigin=origin;
     if (positions.some((v, i) => Math.abs(v - origin[i]) > 768)) {
       const next = positions.map((v) => Math.round(v / 1024) * 1024);
-      for (const [id, old] of visible)
-        visible.set(id, { ...old, data: assemble([old.data], ...origin.map((v, i) => v - next[i])) });
       origin = next;
     }
     let windChange;
@@ -209,10 +208,18 @@ export function openView(canvas, s, safeMode=false) {
     const near = stream.update(p, camera,windChange).filter(r=>!r.site.empty);
     const chosen = new Set(near.map((r) => r.site.id));
     for (const id of visible.keys()) if (!chosen.has(id)) visible.delete(id);
+    // A crossing can drop the whole old neighborhood. Only translate survivors.
+    let rebased=0;
+    if(previousOrigin!==origin)for(const [id,old] of visible){
+      const data=assemble([old.data],...previousOrigin.map((n,i)=>n-origin[i]));
+      visible.set(id,{...old,data});
+      rebased+=data.byteLength;
+    }
     const requests=near.map(({site,lod,distance})=>({
       site,lod:reduced && depths && lod===1 && distance>(visible.get(site.id)?.lod===1?145:124)?2:lod
     }));
     let {builds,bytes}=cells.pump(requests,visible,book.day,origin,stream.observeLoad);
+    bytes+=rebased;
     const built = performance.now();
     const player = positions.map((v, i) => v - origin[i]);
     const local = { ...p, x: player[0], y: player[1], z: player[2] };
