@@ -25,7 +25,8 @@ vec3 shaftHaze(vec3 ray,float distanceM){
   float depth=smoothstep(50.,1550.,96.-q.y);
   float curl=.5+.5*sin(q.x*.008+q.z*.013+.62*sin(q.y*.039)+.32*cos(q.z*.06));
   vec3 hue=mix(vec3(.106,.281,.292),vec3(.023,.08,.124),depth);
-  return hue*(.75+.36*curl)+vec3(.074,.082,.053)*curl*curl*(1.-depth);
+  float shade=smoothstep(280.,820.,skyEye.y+forestOrigin.y)*smoothstep(.55,.93,-ray.y);
+  return mix(hue*(.75+.36*curl)+vec3(.074,.082,.053)*curl*curl*(1.-depth),vec3(.006,.011,.024),shade);
 }
 vec3 vaultMist(vec3 ray,float dist){
   vec3 a=mix(vec3(.032,.115,.155),vec3(.31,.64,.68),smoothstep(-.85,.12,ray.y));
@@ -269,6 +270,23 @@ void main(){
  float dist=max(.01,length(delta));
  vec3 ray=delta/dist;
  vec3 mist=mix(mistColor(atmosphere.x),vaultMist(ray,dist),chamber);
+ if(vMaterial==39.){
+   vec3 p=vWorld+forestOrigin;
+   vec2 q=p.xz+vec2(.63,.32)*p.y;
+   vec4 mass=texture(fibres,q*.0037);
+   vec4 leaves=texture(fibres,q*.044+mass.rg*.14);
+   float grain=dot(leaves.rgb,vec3(.5,.3,.2));
+   vec3 n=normalize(vNormal+.66*(mass.rgb-.5)+.39*(leaves.bgr-.5));
+   float sun=max(0.,dot(n,normalize(vec3(-.68,1.,.38))));
+   float top=smoothstep(-.62,.84,vShade+.58*(mass.r-.5));
+   vec3 base=mix(vec3(.072,.206,.097),vec3(.43,.54,.125),vUv.x*.72+vUv.y*.28);
+   vec3 color=base*(.36+.84*sun)*(.45+.69*top)*(.52+.73*grain+.38*mass.g);
+   float shade=smoothstep(.0,.22,abs(dot(ray,n)));
+   if(shade<.45&&grain<.38)discard;
+   float fog=1.-exp(-.000074*dist);
+   outColor=vec4(mix(color,mist,fog),1.);
+   return;
+ }
  if(vMaterial==38.){
    float range=length(delta.xz);
    if(range<740. || dist>25000.)discard;

@@ -3,7 +3,8 @@
   "version": "1",
   "inputs": {
     "job": "object",
-    "Variation": "object"
+    "Variation": "object",
+    "Skywell": "object"
   },
   "outputs": {
     "asset": "object"
@@ -15,7 +16,8 @@
       "use": "canopy.Branch",
       "bind": {
         "job": "input.job",
-        "Variation": "input.Variation"
+        "Variation": "input.Variation",
+        "Skywell": "input.Skywell"
       }
     }
   ],

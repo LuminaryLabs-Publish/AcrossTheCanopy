@@ -1,5 +1,6 @@
 // Signed world metres. A section is a view of the same seeded tree axes at
 // every LOD. It owns its lower branches, never its neighbour's caps.
+import {orchard} from './orchard.js';
 import {planet} from './planet.js';
 import spec from '../../data/expedition.json' with {type:'json'};
 import {hash,hash32} from '../regions/spatial-noise.js';
@@ -40,7 +41,7 @@ export function localProfile(seed,x,y,z){
   const w=rimwatch(seed);
   if(y<w.bottom-260||hypot(x-w.x,z-w.z)>w.maxReach)return null;
   const radius=boundary(w,x,y,z);
-  return hypot(x-w.x,z-w.z)<=radius+370?{...w,radius}:null;
+  return y>w.top+115||hypot(x-w.x,z-w.z)<=radius+370?{...w,radius}:null;
 }
 
 export function axis(w,n,y){
@@ -129,12 +130,13 @@ export function growBand(w,j){
       }
       shoots.push(path);
       const tip=path.at(-1);
-      const size=Math.min(22+27*noise(4),.53*(abs(tip[2]-w.z)-22));
+      const size=Math.min(40+36*noise(4),.64*(abs(tip[2]-w.z)-22));
       sprigs.push([...tip.slice(0,3),size,a,(n+k)%4]);
     }
   }
   for(const path of shoots)add(path);
-  return {top,paths,foliage,sprigs,near:(x,z)=>grid.get(Math.floor(x/128)+':'+Math.floor(z/128))??[]};
+  const trees=j?[]:orchard(w,paths,boundary,add);
+  return {top,paths,foliage,sprigs,trees,near:(x,z)=>grid.get(Math.floor(x/128)+':'+Math.floor(z/128))??[]};
 }
 const resident=new WeakMap();
 export function bands(w){

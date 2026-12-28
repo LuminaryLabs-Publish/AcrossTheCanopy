@@ -4,7 +4,8 @@
   "inputs": {
     "job": "object",
     "Branch": "object",
-    "Geometry": "object"
+    "Geometry": "object",
+    "GiantTree": "object"
   },
   "outputs": {
     "asset": "object"
@@ -17,7 +18,8 @@
       "bind": {
         "job": "input.job",
         "Branch": "input.Branch",
-        "Geometry": "input.Geometry"
+        "Geometry": "input.Geometry",
+        "GiantTree": "input.GiantTree"
       }
     }
   ],

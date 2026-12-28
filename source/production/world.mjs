@@ -1,3 +1,6 @@
+import {bands} from '../src/living/rimwatch.js';
+import {crowns,growth,horizon} from '../src/living/orchard.js';
+import {Joinery} from '../src/regions/village-mesh.js';
 import {planCanopy,canopyMesh} from '../src/regions/dense.js';
 import {mkdirSync, readFileSync, writeFileSync} from 'node:fs';
 import {resolve} from 'node:path';
@@ -43,10 +46,10 @@ export function normalize(input={}) {
 // merely because two dependencies happen to be typed as objects.
 const ports={
   Planet:[],Campaign:['Planet'],Skywell:['Planet'],Wind:['Skywell'],Fire:['Skywell','Wind'],Geometry:['Planet'],Variation:['Geometry'],PBRMaterials:['Variation'],TextureGeneration:['PBRMaterials'],LOD:['Geometry'],
-  Bark:['TextureGeneration'],Branch:['Variation'],Root:['Branch'],Leaf:['TextureGeneration','Variation'],
+  Bark:['TextureGeneration'],Branch:['Variation','Skywell'],Root:['Branch'],Leaf:['TextureGeneration','Variation'],
   Moss:['Variation','PBRMaterials'],Fungi:['Variation','LOD'],Timber:['TextureGeneration'],
   Rope:['PBRMaterials'],Fabric:['PBRMaterials'],Metalwork:['PBRMaterials'],Fasteners:['Metalwork','Timber'],
-  GiantTree:['Bark','Branch','Root','LOD'],CanopyVolume:['Branch','Geometry'],
+  GiantTree:['Bark','Branch','Root','LOD'],CanopyVolume:['Branch','Geometry','GiantTree'],
   FoliageCluster:['CanopyVolume','LOD'],Vegetation:['Leaf','Moss','GiantTree','FoliageCluster'],
   Buildings:['Timber','Metalwork','Fabric','Fasteners','LOD'],Bridges:['Timber','Fasteners','Rope','LOD'],
   Platforms:['Timber','Fasteners','LOD'],Characters:['Fabric','Metalwork'],Creatures:['Variation','PBRMaterials'],
@@ -54,9 +57,9 @@ const ports={
   Settlement:['Buildings','Bridges','Platforms','Characters','Glider','Skywell','Forest'],Biome:['Variation','Forest'],
   Cohort:['Forest','Biome'],Airflow:['Planet','Biome','Wind'],Community:['Settlement','Campaign','Cohort'],
   Atmosphere:['Biome','PBRMaterials','Airflow'],Region:['Atmosphere','Settlement','Forest','Biome','Cohort','Community','Campaign'],
-  Optimization:['Region','LOD'],TreeBlueprint:['Branch','Geometry'],TreeSection:['TreeBlueprint','LOD'],
+  Optimization:['Region','LOD'],TreeBlueprint:['Branch','Geometry'],TreeSection:['TreeBlueprint','LOD','FoliageCluster'],
   Entity:['TreeBlueprint','Community'],Encounter:['Campaign','Skywell','Wind','Fire'],GameState:['Campaign','Encounter'],
-  Streaming:['Optimization','TreeSection','Entity','GameState'],Validation:['Streaming','Region'],
+  Streaming:['Optimization','TreeSection','Entity','GameState','Forest'],Validation:['Streaming','Region'],
   WorldBuild:['Validation','Streaming','Region']
 };
 function checkGraph(root,documents){
@@ -139,7 +142,11 @@ export function worldFactory(documents=loadDocuments()) {
     },
     LOD:({Geometry})=>({stride:Geometry.stride,levels,impostor:'grove-atlas'}),
     Bark:({TextureGeneration})=>TextureGeneration.tiles[0],
-    Branch:({Variation})=>({seed:Variation.seed,limbs:state.terrain.stand.trees.flatMap(t=>t.branches.map(b=>({id:b.id,role:b.role,path:b.path})))}),
+    Branch:({Variation,Skywell})=>{
+      state.orchard=state.config.living?bands(Skywell.well).rows[0].trees:[];
+      state.outskirts=state.config.living?horizon(Skywell.well):[];
+      return {orchard:{count:state.orchard.length,hash:digest(JSON.stringify(state.orchard)),growth},seed:Variation.seed,limbs:state.terrain.stand.trees.flatMap(t=>t.branches.map(b=>({id:b.id,role:b.role,path:b.path})))};
+    },
     Root:({Branch})=>({paths:Branch.limbs.filter(b=>b.role==='root').map(b=>b.path)}),
     Leaf:({TextureGeneration,Variation})=>({...TextureGeneration.tiles[1],host:Variation.profile}),
     Moss:({PBRMaterials,Variation})=>({...pigment('moss'),coverage:PBRMaterials.humidity,host:Variation.profile}),
@@ -150,19 +157,26 @@ export function worldFactory(documents=loadDocuments()) {
     Metalwork:({PBRMaterials:{library}})=>({...pigment('bronze',library),weathered:library.verdigris}),
     Fasteners:({Metalwork,Timber})=>({pin:Metalwork.material,socket:Timber.material,radius:.038}),
     GiantTree:({LOD,Root,Branch,Bark})=>({meshes:family('wood',LOD.levels),rootCount:Root.paths.length,
-      branchCount:Branch.limbs.length,finish:Bark,trees:state.terrain.stand.trees.map(t=>t.id)}),
-    CanopyVolume({Branch,Geometry}){
+      orchard:Branch.orchard,branchCount:Branch.limbs.length,finish:Bark,trees:state.terrain.stand.trees.map(t=>t.id)}),
+    CanopyVolume({Branch,Geometry,GiantTree}){
       if(Branch.seed!==state.site.seed||Geometry.site!==state.site.id)throw Error('Mismatched host stand');
-      return planCanopy(state.site,state.terrain.stand);
+      return {...planCanopy(state.site,state.terrain.stand),orchard:GiantTree.orchard};
     },
     FoliageCluster({CanopyVolume,LOD}){
       const meshes=state.config.living?LOD.levels.flatMap(l=>{
         const data=canopyMesh(CanopyVolume,l);
-        return data.length?[mesh('canopy-'+l,data)]:[];
+        const out=data.length?[mesh('canopy-'+l,data)]:[];
+        if(CanopyVolume.orchard.count){
+          const m=new Joinery(2048);
+          crowns(m,state.orchard,l);
+          crowns(m,state.outskirts,2);
+          out.push(mesh('orchard-'+l,m.finish()));
+        }
+        return out;
       }):[];
-      return {meshes,attachments:CanopyVolume.roots.length};
+      return {meshes,orchard:CanopyVolume.orchard,attachments:CanopyVolume.roots.length};
     },
-    Vegetation:({GiantTree,Leaf,Moss,FoliageCluster})=>({hosts:GiantTree.trees,foliage:Leaf,understory:Moss,canopy:FoliageCluster.meshes}),
+    Vegetation:({GiantTree,Leaf,Moss,FoliageCluster})=>({hosts:GiantTree.trees,foliage:Leaf,understory:Moss,orchard:FoliageCluster.orchard,canopy:FoliageCluster.meshes}),
     Buildings:({LOD,Timber,Metalwork,Fabric,Fasteners})=>({meshes:[...family('village',LOD.levels),...family('streets',LOD.levels)],
       palette:[Timber.material,Metalwork.material,Fabric.material],joint:Fasteners}),
     Bridges:({LOD,Rope,Fasteners,Timber})=>({deck:Timber.material,meshes:family('bridge',LOD.levels),handline:Rope,joint:Fasteners}),
@@ -173,7 +187,7 @@ export function worldFactory(documents=loadDocuments()) {
     Glider:({Characters,Rope,Fasteners,Fabric})=>({wing:Fabric.material,pilot:Characters.bind.sha256,line:Rope.material,pin:Fasteners.radius,
       deployed:mesh('rig',regionalPilot({x:0,y:0,z:0,facing:0,vy:0,wings:1,gliding:true},0,true,false))}),
     Forest:({GiantTree,Vegetation,Fungi,Creatures,Skywell})=>({
-      rim:{well:Skywell.well.id,sections:Skywell.well.sections,stems:Skywell.well.stems},wood:GiantTree.meshes,hosts:Vegetation.hosts,
+      orchard:Vegetation.orchard,rim:{well:Skywell.well.id,sections:Skywell.well.sections,stems:Skywell.well.stems},wood:GiantTree.meshes,hosts:Vegetation.hosts,
       understory:[...Fungi.meshes,...Vegetation.canopy],pollinators:Creatures.bind}),
     Settlement:({Buildings,Platforms,Bridges,Characters,Glider,Skywell,Forest})=>({
       well:Forest.rim.well,rooms:Skywell.rooms,market:Skywell.market,geometry:[...Buildings.meshes,...Bridges.meshes],
@@ -213,9 +227,9 @@ export function worldFactory(documents=loadDocuments()) {
         new Set(plan.sections.map(x=>x.id)).size!==plan.sections.length)throw Error('Ambiguous tree address');
       return plan;
     },
-    TreeSection({TreeBlueprint,LOD}){
+    TreeSection({TreeBlueprint,LOD,FoliageCluster}){
       const first=TreeBlueprint.sections[0];
-      return {count:TreeBlueprint.sections.length,example:first?.id??null,
+      return {orchard:FoliageCluster.orchard.hash,count:TreeBlueprint.sections.length,example:first?.id??null,
         shells:LOD.levels.map(l=>mesh('shell-'+l,timber(state.site,state.terrain.stand,l,!!state.config.living))),
         meshes:first?LOD.levels.map(l=>mesh('section-'+l,sectionMesh(first,l))):[]};
     },
@@ -223,9 +237,10 @@ export function worldFactory(documents=loadDocuments()) {
       return {site:TreeBlueprint.site,town:Community.town??null,nodes:resources(state.site,state.terrain.stand)};
     },
     Encounter:encounter,GameState:gameState,
-    Streaming:({Optimization,TreeSection,Entity,GameState})=>({budget,levels:Optimization.levels,
+    Streaming:({Optimization,TreeSection,Entity,GameState,Forest})=>({orchard:Forest.orchard,aligned:TreeSection.orchard===Forest.orchard.hash,budget,levels:Optimization.levels,
       sections:TreeSection.count,nodes:Entity.nodes.length,scenario:GameState.mode,uniqueBytes:[...blobs.values()].reduce((n,v)=>n+v.byteLength,0)}),
     Validation({Streaming,Region}) {
+      if(!Streaming.aligned)throw Error('Mismatched canopy sections');
       const {Skywell,Settlement,Fire,Forest}=state.assets;
       if(Settlement.well!==Skywell.well.id||Fire.seed!==Skywell.well.seed||
         Settlement.rooms.decks.some((d,i)=>d.tree>=Forest.rim.stems||Fire.ignitions[i].id!==d.id))

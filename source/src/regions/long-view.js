@@ -1,3 +1,4 @@
+import {crowns,horizon} from '../living/orchard.js';
 import {tuft} from './dense.js';
 import {boundary} from '../living/rimwatch.js';
 import {planet} from '../living/planet.js';
@@ -43,6 +44,7 @@ export function rimMesh(seed,well,level,lod,volume=true){
       tuft(m,p,r*(k?.68:1),angle,tile,light,0,[.19*light,.37*light,30,.146*light]);
     }
   }
+  if(row.trees?.length){crowns(m,row.trees,lod);crowns(m,horizon(well),2)}
   return m.finish();
 }
 

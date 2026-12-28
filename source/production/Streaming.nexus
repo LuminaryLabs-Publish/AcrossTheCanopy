@@ -6,7 +6,8 @@
     "Optimization": "object",
     "TreeSection": "object",
     "Entity": "object",
-    "GameState": "object"
+    "GameState": "object",
+    "Forest": "object"
   },
   "outputs": {
     "asset": "object"
@@ -21,7 +22,8 @@
         "Optimization": "input.Optimization",
         "TreeSection": "input.TreeSection",
         "Entity": "input.Entity",
-        "GameState": "input.GameState"
+        "GameState": "input.GameState",
+        "Forest": "input.Forest"
       }
     }
   ],

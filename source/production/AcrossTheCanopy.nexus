@@ -113,7 +113,8 @@
       "version": "1",
       "bind": {
         "job": "input.job",
-        "Variation": "Variation.asset"
+        "Variation": "Variation.asset",
+        "Skywell": "Skywell.asset"
       }
     },
     {
@@ -220,7 +221,8 @@
       "bind": {
         "job": "input.job",
         "Branch": "Branch.asset",
-        "Geometry": "Geometry.asset"
+        "Geometry": "Geometry.asset",
+        "GiantTree": "GiantTree.asset"
       }
     },
     {
@@ -436,7 +438,8 @@
       "bind": {
         "job": "input.job",
         "TreeBlueprint": "TreeBlueprint.asset",
-        "LOD": "LOD.asset"
+        "LOD": "LOD.asset",
+        "FoliageCluster": "FoliageCluster.asset"
       }
     },
     {
@@ -480,7 +483,8 @@
         "Optimization": "Optimization.asset",
         "TreeSection": "TreeSection.asset",
         "Entity": "Entity.asset",
-        "GameState": "GameState.asset"
+        "GameState": "GameState.asset",
+        "Forest": "Forest.asset"
       }
     },
     {
