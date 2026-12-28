@@ -2,6 +2,54 @@ import {budget} from '../forest/finishes.js';
 import {proxyWood} from './timber.js';
 import {streamMeshes,placeCell} from './cell.js';
 
+// A turn can evict an entire ward before the camera looks back. Retain only
+// non-hero meshes outside the active stream. Keys never cross a day or a
+// coordinate rebase. The same record identity owns the GPU allocation.
+export function turnReserve(capacity=80*1024*1024){
+  const cache=new Map();
+  const prior=new Map();
+  let epoch,bytes=0,hits=0;
+  const key=(id,lod)=>id+'/'+lod;
+  function remove(k,entry){
+    bytes-=entry.data.byteLength;
+    cache.delete(k);
+  }
+  return {
+    restore(requests,visible,day,origin){
+      const next=day+'@'+origin.join(',');
+      if(epoch!==next){
+        epoch=next;
+        prior.clear();cache.clear();bytes=0;
+      }
+      for(const {site,lod} of requests){
+        if(!lod||visible.get(site.id)?.lod===lod)continue;
+        const k=key(site.id,lod),entry=cache.get(k);
+        if(!entry)continue;
+        remove(k,entry);
+        visible.set(site.id,entry);
+        hits++;
+      }
+    },
+    retain(visible,day){
+      for(const [id,entry] of prior){
+        if(entry===visible.get(id)||entry.day!==day||!entry.lod||entry.data.byteLength>capacity)continue;
+        const k=key(id,entry.lod);
+        if(cache.has(k))remove(k,cache.get(k));
+        cache.set(k,entry);
+        bytes+=entry.data.byteLength;
+      }
+      prior.clear();
+      for(const [id,entry] of visible)prior.set(id,entry);
+      while(bytes>capacity||cache.size>192){
+        const k=cache.keys().next().value;
+        remove(k,cache.get(k));
+      }
+      return new Set(cache.values());
+    },
+    stats:()=>({bytes,hits,size:cache.size})
+  };
+}
+
 // At most two outstanding cells. Re-evaluate priority from the latest
 // frustum and flight path instead of appending to an unbounded FIFO.
 export function cellStream(config,terrain,renderer,makeWorker=()=>new Worker(new URL('./cell-worker.js',import.meta.url),{type:'module'})){
@@ -131,8 +179,12 @@ export function cellStream(config,terrain,renderer,makeWorker=()=>new Worker(new
       let builds=0, bytes=0;
       for(const {site,lod} of requests){
         const old=visible.get(site.id);
-        if(old?.lod===lod && old.day===day)continue;
         const id=key(site,day,lod);
+        if(old?.lod===lod && old.day===day){
+          // A reserve hit may have overtaken an outstanding worker reply.
+          if(id!==warm)ready.delete(id);
+          continue;
+        }
         if(pending.has(id))continue;
         const payload=ready.get(id);
         if(worker && !payload && (visible.size||lod>0)){

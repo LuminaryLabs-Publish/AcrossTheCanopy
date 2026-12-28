@@ -107,8 +107,13 @@ export function forecast(eye,latencyMs,wind){
 }
 
 export function sectionStream(cells) {
-  let active=new Map(), plans=new Map(), previousOrigin;
+  let active=new Map(), plans=new Map(), previousOrigin,arrival;
   return {
+    // Precompute only the known landing's immutable branch plan. Visibility
+    // and actual detail requests still use the pilot's current camera.
+    prepare(site,day,stand){
+      arrival={key:site.id+'@'+day,plan:blueprint(site,stand)};
+    },
     update(near,terrain,day,origin,eye,zoom,regions,ids,allowance,latencyMs=150,wind) {
       const offsets=forecast(eye,latencyMs,wind);
       if(previousOrigin!==origin)active.clear();
@@ -118,7 +123,9 @@ export function sectionStream(cells) {
       for(const {site,distance} of near){
         if(distance>145||!regions.has(site.id))continue;
         const key=site.id+'@'+day;
-        const plan=plans.get(key)??blueprint(site,terrain.terrain(site,day).stand);
+        const plan=plans.get(key)??(arrival?.key===key?arrival.plan:
+          blueprint(site,terrain.terrain(site,day).stand));
+        if(arrival?.key===key)arrival=null;
         current.set(key,plan);
         const camera=[eye.x-site.x,eye.y-site.y,eye.z-site.z];
         const future=offsets.map(v=>v.map((n,i)=>camera[i]+n));

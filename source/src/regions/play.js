@@ -136,6 +136,7 @@ export async function play(params) {
   }
   const prefs = { ambient: true, effects: true, mute: false };
   const music = sound(prefs, { launch: [392, 587, 784], land: [392, 294], bell: [587, 880], close: [330] });
+  music.prepare();
   let first = false,
     still = matchMedia('(prefers-reduced-motion: reduce)').matches;
   let panel = '',

@@ -68,24 +68,41 @@ export function flightMix(p) {
 }
 export function sound(prefs,notes){
   let ctx,air,gain,filter,nextBell=0,nextPop=0;
-  function unlock(){
-    if(!window.AudioContext)return;
-    if(!ctx){
-      ctx=new AudioContext();
+  // Opening the OS audio device can block the first gameplay key for
+  // several frames. Build the silent graph during boot, but never start
+  // playback or request a resume until an actual input arrives.
+  let activated=false;
+  function prepare(){
+    if(ctx||!window.AudioContext)return;
+    try{
+      ctx=new window.AudioContext();
       const buffer=ctx.createBuffer(1,ctx.sampleRate*3,ctx.sampleRate);
       const a=buffer.getChannelData(0);
       for(let i=0;i<a.length;i++)a[i]=Math.random()*2-1;
       air=ctx.createBufferSource();air.buffer=buffer;air.loop=true;
       filter=ctx.createBiquadFilter();filter.type='bandpass';filter.frequency.value=280;
       gain=ctx.createGain();gain.gain.value=0;
-      air.connect(filter).connect(gain).connect(ctx.destination);air.start();
+      air.connect(filter).connect(gain).connect(ctx.destination);
+    }catch{
+      // A browser may require a gesture even for construction. A denied
+      // device must never prevent the player from jumping.
+      ctx?.close?.()?.catch(()=>{});
+      ctx=null;
     }
+  }
+  function unlock(){
+    prepare();
+    if(!ctx)return;
     if(ctx.state==='suspended')ctx.resume().catch(()=>{});
+    if(!activated){
+      air.start();
+      activated=true;
+    }
   }
   for(const type of ['keydown','pointerdown'])addEventListener(type,unlock,{capture:true});
   function hush(){if(ctx)gain.gain.setTargetAtTime(0,ctx.currentTime,.025);}
   function atmosphere(p){
-    if(!ctx)return;
+    if(!activated)return;
     if(prefs.mute||!prefs.ambient||document.hidden)return hush();
     if(Number.isFinite(p.windY)){
       const mix=flightMix(p), t=ctx.currentTime;
@@ -122,7 +139,7 @@ export function sound(prefs,notes){
     gain.gain.setTargetAtTime((p.gliding?.108:.043)*(p.y<34?.32:1),ctx.currentTime,.15);
   }
   function cue(name){
-    if(!ctx||prefs.mute||!prefs.effects||document.hidden)return;
+    if(!activated||prefs.mute||!prefs.effects||document.hidden)return;
     // Brief filtered fabric bursts share the existing noise buffer.
     if(name==='fold'||name==='brake'||name==='spread'){
       const source=ctx.createBufferSource(), tone=ctx.createBiquadFilter(), env=ctx.createGain();
@@ -148,5 +165,5 @@ export function sound(prefs,notes){
       o.connect(v).connect(ctx.destination);o.start(t);o.stop(t+.36);
     });
   }
-  return {hush,atmosphere,cue};
+  return {prepare,hush,atmosphere,cue};
 }

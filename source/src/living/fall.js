@@ -54,8 +54,11 @@ export function fallCamera(camera,f,still) {
   camera.position=[x+pan*15,y+1.6+pan*30,z+3.8+pan*40];
   camera.pitch=-.09-.41*pan;camera.yaw=.16*pan;camera.fov=72+11*pan;
 }
-export function fallGeometry(f,origin) {
-  const m=new Joinery(3100);
+// The live renderer consumes the stream synchronously. Offline callers
+// without scratch storage still receive their own immutable snapshot.
+export function fallGeometry(f,origin,scratch) {
+  const m=scratch??new Joinery(3100);
+  m.used=0;
   const [X,Y,Z]=f.from.map((n,i)=>n-origin[i]);
   const t=f.flight?f.seconds+opening.introSeconds:f.seconds;
   const tile=tint(0x176069);
@@ -171,5 +174,5 @@ export function fallGeometry(f,origin) {
     const x=X+r*Math.cos(a),z=Z-((i*71)%280)+r*Math.sin(a);
     m.tri([x,y,z],[x+.16,y,z],[x+.3,y+.56,z+.1],i%2?glow:brass);
   }
-  return m.finish();
+  return scratch?m.data.subarray(0,m.used):m.finish();
 }

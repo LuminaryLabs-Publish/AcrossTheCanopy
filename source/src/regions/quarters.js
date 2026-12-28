@@ -351,9 +351,9 @@ export function streetscape(site,lod) {
 
 // Resident identities and shifts are queried for the visible area only. The
 // rest of the census stays deterministic under travel or save restoration.
-export function residents(site,t,book,player,camera,simple=false) {
-  const ward=wardAt(site),m=new Joinery();
-  if(!ward)return m.finish();
+export function residents(site,t,book,player,camera,simple=false,target) {
+  const ward=wardAt(site),m=target??new Joinery();
+  if(!ward)return target?undefined:m.finish();
   if(book?.civic?.log['beacon/'+site.id]){
     m.post(3.4,9,0,4.2,.14,bronze);
     m.post(3.4,9,4.2,5.7,.66,lamp,6,.45,true);
@@ -392,7 +392,7 @@ export function residents(site,t,book,player,camera,simple=false) {
     human({x:l.x-l.u*1.33-l.v*l.side*.71,z:l.z-l.v*1.33+l.u*l.side*.71,
       yaw:Math.atan2(-l.v*l.side,l.u*l.side),walking:false,onDuty:l.workshop,scale:.96+a%7*.012},a);
   }
-  return m.finish();
+  if(!target)return m.finish();
 }
 export function portMesh(cfg,{town,p,origin}){
   const m=new Joinery();

@@ -15,7 +15,7 @@ self.onmessage=({data})=>{
   const {key,task}=data;
   if(data.pose){
     const spans=[];
-    const vertices=marketPose(config,data.pose,spans);
+    const vertices=marketPose(config,data.pose,spans,data.spare);
     self.postMessage({key,vertices,spans},[vertices.buffer]);
     return;
   }

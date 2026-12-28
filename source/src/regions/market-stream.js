@@ -4,16 +4,17 @@ import {marketPose} from './market-motion.js';
 // One in-flight pose and one completed pose. Motion can never hold up the
 // pilot, and a late frame cannot put people in a different town or origin.
 export function marketStream(config,create=()=>new Worker(new URL('./scenery-worker.js',import.meta.url),{type:'module'})){
-  let worker,pending,latest,failed=false;
+  let worker,pending,latest,spare,failed=false;
   const dispose=()=>{
     worker?.terminate();
-    worker=pending=latest=null;
+    worker=pending=latest=spare=null;
   };
   const fail=()=>{failed=true;dispose();};
   if(config.living)try{
     worker=create();
     worker.onmessage=({data})=>{
       if(!worker||pending!==data.key)return;
+      spare=latest?.vertices.buffer;
       latest=data;
       pending=null;
     };
@@ -32,7 +33,8 @@ export function marketStream(config,create=()=>new Worker(new URL('./scenery-wor
         const pose={wards,clock:book.clock,day:book.day,origin,player:{x:p.x,z:p.z},camera};
         if(worker)try{
           pending=key;
-          worker.postMessage({key,pose});
+          worker.postMessage({key,pose,spare},spare?[spare]:[]);
+          spare=null;
         }catch{fail();}
         if(!worker)return marketPose(config,pose);
       }

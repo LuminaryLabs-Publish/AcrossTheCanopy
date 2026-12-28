@@ -8,7 +8,7 @@ import {skyState,planet,succession} from '../living/planet.js';
 import {districtState} from '../living/seasons.js';
 import {signalMast,hangingNursery,mastAnchor,gardenAnchor} from '../living/landmarks.js';
 import {moths} from './pollinators.js';
-import {cellStream} from './cell-stream.js';
+import {cellStream,turnReserve} from './cell-stream.js';
 import {placeCell} from './cell.js';
 import {detailAt} from './structure.js';
 import { growStand } from './growth.js';
@@ -26,7 +26,7 @@ import { regionalPilot } from './flight-pose.js';
 import { biomeAt, siteAt, STEP, HEIGHT, TOP } from './atlas.js';
 import { createStream, viewOf } from './stream.js';
 import {fallGeometry,fallCamera,opening} from '../living/fall.js';
-import {fieldGeometry} from '../living/field.js';
+import {fieldGeometry,prepareResources} from '../living/field.js';
 import { proxyWood } from './timber.js';
 import { crossings, cabin } from './routes.js';
 import { settlement } from './village.js';
@@ -163,14 +163,20 @@ export function openView(canvas, s, safeMode=false) {
     exclude: () => false,
   });
   if (!renderer) throw Error('WebGL2 is required for the forest.');
-  let rim,reserved;
+  let rim,reserved,openingMesh;
   const cells=cellStream(s.config,s.terrain,renderer);
   const scenery=s.config.wilds?sceneryStream(s.config,new URLSearchParams(location.search).get('wilds')==='1'):null;
   const market=marketStream(s.config);
+  const turns=renderer.mode && !reduced && s.config.cities?turnReserve():null;
   const towns=skylineTowns(s.config,scenery);
   const destination=s.fall?{x:s.home.x,y:s.home.y,z:s.home.z+5}:null;
   const shadow=sunlight(s.config,scenery,destination);
   const sections=sectionStream(cells);
+  if(destination && s.config.living){
+    const stand=s.terrain.terrain(s.home,s.book.day).stand;
+    sections.prepare(s.home,s.book.day,stand);
+    prepareResources(s.home,stand);
+  }
   let origin = [0, 0, 0],
     frame = 0,
     climate = null,
@@ -230,14 +236,21 @@ export function openView(canvas, s, safeMode=false) {
       cells.prepare(s.home,book.day);
       terrain.terrain(s.home,book.day);
     }else reserved=null;
+    turns?.restore(requests,visible,book.day,origin);
     let {builds,bytes}=cells.pump(requests,visible,book.day,origin,stream.observeLoad);
+    const retained=turns?.retain(visible,book.day);
     bytes+=rebased;
     const built = performance.now();
     const player = positions.map((v, i) => v - origin[i]);
     const local = { ...p, x: player[0], y: player[1], z: player[2] };
     const actors = [];
-    if(s.fall)actors.push(fallGeometry(s.fall,origin));
-    else if(s.chronicle?.field)actors.push(fieldGeometry(s,origin));
+    if(s.fall){
+      openingMesh??=new Joinery(24000);
+      fallGeometry(s.fall,origin,openingMesh);
+    }else{
+      openingMesh=null;
+      if(s.chronicle?.field)actors.push(fieldGeometry(s,origin));
+    }
     const casters = [],places=[];
     for (const { site: a, distance } of near) {
       if(s.chronicle?.gardens[a.id]&&visible.has(a.id)&&distance<120){
@@ -275,8 +288,15 @@ export function openView(canvas, s, safeMode=false) {
     if (s.ride) actors.push(cabin(local));
     if(!reduced && !site.empty && site.moisture>.28 && Math.abs(site.y-p.y)<14)
       actors.push(assemble([moths(site,book.clock,s.config.living?Math.min(14,succession(site,book.day).pollinators+districtState(site,book,s.chronicle).supply):6)],site.x-origin[0],site.y-origin[1],site.z-origin[2]));
+    // Append the pilot to the same buffer as the moving fire scene.
+    // Avoid reallocating and copying the whole Skywell on each frame.
+    if(openingMesh)for(const part of actors){
+      openingMesh.reserve(part.length);
+      openingMesh.data.set(part,openingMesh.used);
+      openingMesh.used+=part.length;
+    }
     const dynamic = [
-      ['crew', assemble(actors)],
+      ['crew', openingMesh?openingMesh.data.subarray(0,openingMesh.used):assemble(actors)],
       ['thermal', weather(s, origin)],
       ...(crowd?[['market',crowd]]:[]),
     ];
@@ -453,7 +473,7 @@ export function openView(canvas, s, safeMode=false) {
     for(const item of groves)item.zoom=frustum.zoom||1;
     renderer.executePass({
       packet: {
-        regions,groves,
+        regions,groves,retained,
         sunlight: light,
         visible: drawIds,
         boughs: woodIds,
@@ -468,7 +488,7 @@ export function openView(canvas, s, safeMode=false) {
         elevation,
         revision: ++frame,
         streamFrame:renderer.benchmarking ? {cellBytes:bytes,buildMs:built-begin,
-          ...timings,sceneryMs:queued-built,detailMs:performance.now()-queued,sceneryWorker:scenery?.stats().worker,
+          ...timings,turnReserve:turns?.stats(),sceneryMs:queued-built,detailMs:performance.now()-queued,sceneryWorker:scenery?.stats().worker,
           marketWorker:market.stats().worker,marketBytes:crowd?.byteLength??0,
           sectionCount:detail?.resident??0,sectionBytes:detail?.bytes??0,
           sectionWorker:detail?.worker??false,sectionWaiting:detail?.waiting??0,

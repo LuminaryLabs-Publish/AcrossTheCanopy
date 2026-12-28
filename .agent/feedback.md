@@ -179,3 +179,8 @@ Historical documentation findings and current renderer migration results are rec
 - [Final paired measurements](../docs/FRAME-PACING.md) use the unchanged hardware probe and criteria. Flight worst frame changed from 137.0 to 35.3 ms. Skywell arrival changed from 304.1 to 35.4 ms. The final market turn submitted worker poses on every measured frame.
 - Preserve the displaced workload in the test. The same deck is uploaded before landing and the renderer retains bounded hidden buffers for turns. Never skip a framebuffer validation after an attachment change, and match prior actors per ward when the visible list changes.
 - Native 4K60 is open. Trace frame presentation, scene work, GPU occupancy and memory separately on a physical UHD display. Keep Monarch pinned unless a repeatable engine defect is isolated.
+## Bell Market turns and Skywell launch
+
+- Compare [the paired routes and 60-second turn](../docs/MARKET-AND-JUMP.md). Keep the first 200 ms after the jump separate from touchdown and from the two artificial camera jumps in the flight probe.
+- Preserve gesture-controlled audio, immutable checked grove attachments, retired-only buffer transfers and the day, LOD and origin guards on parked cells. Budget both copies of dormant geometry and the up-front atlas allocation when investigating memory.
+- One Chrome page crashed before the first attempted market turn. New browser and same-browser repeats completed. Keep the crash open for observation. Profile the remaining touchdown and GPU p99 on a physical UHD display before claiming 4K60.

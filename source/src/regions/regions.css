@@ -70,7 +70,6 @@
   padding: 12px 17px;
   text-align: left;
   border-left: 4px solid var(--gold);
-  box-shadow: 0 5px 22px #03190f35;
 }
 .wilds #locale small,
 .reading small {
@@ -103,7 +102,8 @@
   position: absolute;
   bottom: max(env(safe-area-inset-bottom), var(--edge));
   background: #0a2522e8;
-  box-shadow: 0 3px 16px #0002;
+  /* Keep the in-flight HUD on the border-only path. First-use blur
+     rasterization can stall the jump at UHD. */
   border: 1px solid var(--line);
   padding: 10px 15px;
   border-radius: 9px;

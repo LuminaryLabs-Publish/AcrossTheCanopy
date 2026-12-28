@@ -42,12 +42,15 @@ export function resources(site,stand){
   return nodes;
 }
 const cache=new WeakMap();
+export function prepareResources(site,stand){
+  if(!cache.has(stand))cache.set(stand,resources(site,stand));
+  return cache.get(stand);
+}
 export function available(s){
   const f=s.chronicle?.field,site=s.site;
   if(!f||s.fall||s.ride||site.empty||Math.abs(s.p.y-site.y)>180)return [];
   const stand=s.terrain.terrain(site,s.book.day).stand;
-  if(!cache.has(stand))cache.set(stand,resources(site,stand));
-  return cache.get(stand).filter(n=>!f.depleted[n.id]||s.book.day-f.depleted[n.id]>=spec.materials[n.item].days);
+  return prepareResources(site,stand).filter(n=>!f.depleted[n.id]||s.book.day-f.depleted[n.id]>=spec.materials[n.item].days);
 }
 export function reachable(s){
   if(!s.p.grounded)return;

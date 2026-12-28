@@ -84,7 +84,8 @@ function frame(n){
 export function groveAtlas(gl,program){
   const bake=program(gl,captureVS,captureFS),card=program(gl,cardVS,cardFS);
   const cache=new Map(),size=96,W=size*5,H=size*2;
-  const fbo=gl.createFramebuffer(),depth=gl.createRenderbuffer(),vao=gl.createVertexArray(),vb=gl.createBuffer();
+  const free=[];
+  const depth=gl.createRenderbuffer(),vao=gl.createVertexArray(),vb=gl.createBuffer();
   gl.bindRenderbuffer(gl.RENDERBUFFER,depth);
   gl.renderbufferStorage(gl.RENDERBUFFER,gl.DEPTH_COMPONENT24,W,H);
   gl.bindVertexArray(vao);gl.bindBuffer(gl.ARRAY_BUFFER,vb);
@@ -101,42 +102,53 @@ export function groveAtlas(gl,program){
   const capacity=gl.getExtension('WEBGL_compressed_texture_s3tc_srgb')?160:88;
   let failure=null;
   let captures=0;
+  // Give every colour tile a permanent attachment. Reattaching a tile
+  // forces synchronous validation against all preceding GPU work. Depth is
+  // shared because only one capture executes at a time, and clears it.
+  function release({texture,fbo}){
+    if(fbo)gl.deleteFramebuffer(fbo);
+    if(texture)gl.deleteTexture(texture);
+  }
+  function drain(){
+    for(const entry of cache.values())release(entry);
+    cache.clear();
+    while(free.length)release(free.pop());
+  }
+  function allocate(){
+    const texture=gl.createTexture(),fbo=gl.createFramebuffer();
+    if(texture && fbo && depth!==null){
+      gl.activeTexture(gl.TEXTURE11);
+      gl.bindTexture(gl.TEXTURE_2D,texture);
+      gl.texStorage2D(gl.TEXTURE_2D,1,gl.RGBA8,W,H);
+      for(const p of [gl.TEXTURE_MIN_FILTER,gl.TEXTURE_MAG_FILTER])gl.texParameteri(gl.TEXTURE_2D,p,gl.NEAREST);
+      gl.bindFramebuffer(gl.FRAMEBUFFER,fbo);
+      gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,texture,0);
+      gl.framebufferRenderbuffer(gl.FRAMEBUFFER,gl.DEPTH_ATTACHMENT,gl.RENDERBUFFER,depth);
+      const status=gl.checkFramebufferStatus(gl.FRAMEBUFFER);
+      gl.bindFramebuffer(gl.FRAMEBUFFER,null);
+      if(status===gl.FRAMEBUFFER_COMPLETE && !gl.isContextLost())return {texture,fbo};
+      failure={status,lost:gl.isContextLost(),width:W,height:H};
+    }else failure='grove target allocation';
+    gl.bindFramebuffer(gl.FRAMEBUFFER,null);
+    release({texture,fbo});
+    drain();
+    console.warn('Grove cards disabled',failure);
+    return null;
+  }
   function capture(item){
     const source=item.source();
     if(!source)return 0;
     const data=source.vertices??source;
     if(!data.length)return 0;
     const {center,radius}=source.bounds??bounds(data);
-    // The least recently used tile already owns storage of the correct
-    // format. Validate every attachment, including recycled textures.
-    let texture;
+    let slot;
     if(cache.size===capacity){
       const key=cache.keys().next().value;
-      texture=cache.get(key).texture;
+      slot=cache.get(key);
       cache.delete(key);
-    }else{
-      texture=gl.createTexture();
-      if(!texture){failure='texture allocation';return 0;}
-      gl.activeTexture(gl.TEXTURE11);gl.bindTexture(gl.TEXTURE_2D,texture);
-      gl.texStorage2D(gl.TEXTURE_2D,1,gl.RGBA8,W,H);
-      for(const p of [gl.TEXTURE_MIN_FILTER,gl.TEXTURE_MAG_FILTER])gl.texParameteri(gl.TEXTURE_2D,p,gl.NEAREST);
-    }
-    gl.bindFramebuffer(gl.FRAMEBUFFER,fbo);
-    gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,texture,0);
-    gl.framebufferRenderbuffer(gl.FRAMEBUFFER,gl.DEPTH_ATTACHMENT,gl.RENDERBUFFER,depth);
-    // Identical immutable format, size and attachment layout on every tile.
-    const status=gl.checkFramebufferStatus(gl.FRAMEBUFFER);
-    if(status!==gl.FRAMEBUFFER_COMPLETE || gl.isContextLost()){
-      // Keep the ordinary mesh resident. A failed optional capture must never
-      // leave the main pass bound to an incomplete framebuffer.
-      failure={status,lost:gl.isContextLost(),width:W,height:H};
-      gl.bindFramebuffer(gl.FRAMEBUFFER,null);
-      gl.deleteTexture(texture);
-      for(const e of cache.values())gl.deleteTexture(e.texture);
-      cache.clear();
-      console.warn('Grove cards disabled',failure);
-      return 0;
-    }
+    }else slot=free.pop()??allocate();
+    if(!slot)return 0;
+    gl.bindFramebuffer(gl.FRAMEBUFFER,slot.fbo);
     gl.clearBufferfv(gl.COLOR,0,[0,0,0,0]);gl.clearBufferfv(gl.DEPTH,0,[1]);
     gl.enable(gl.DEPTH_TEST);gl.useProgram(bake);gl.bindVertexArray(vao);
     gl.bindBuffer(gl.ARRAY_BUFFER,vb);gl.bufferData(gl.ARRAY_BUFFER,data,gl.STREAM_DRAW);
@@ -147,10 +159,21 @@ export function groveAtlas(gl,program){
       gl.drawArrays(gl.TRIANGLES,0,data.length/10);
     });
     gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.bindVertexArray(null);
-    cache.set(item.key,{texture,center,radius});captures++;
+    cache.set(item.key,{texture:slot.texture,fbo:slot.fbo,center,radius});captures++;
     return data.length/3;
   }
   return {
+    // Allocate once before the first playable frame on high-end profiles.
+    // The total is still bounded by the existing LRU capacity.
+    reserve(){
+      if(failure || free.length+cache.size===capacity)return;
+      gl.activeTexture(gl.TEXTURE11);
+      while(!failure && free.length+cache.size<capacity){
+        const slot=allocate();
+        if(slot)free.push(slot);
+      }
+      gl.bindTexture(gl.TEXTURE_2D,null);
+    },
     prepare(items){
       if(failure || gl.isContextLost())return 0;
       const next=items.find(x=>!cache.has(x.key));
@@ -185,10 +208,10 @@ export function groveAtlas(gl,program){
       }
       return fades;
     },
-    stats:()=>({captures,resident:cache.size,failure}),
+    stats:()=>({captures,resident:cache.size,targets:free.length+cache.size,failure}),
     dispose(){
-      for(const e of cache.values())gl.deleteTexture(e.texture);
-      gl.deleteFramebuffer(fbo);gl.deleteRenderbuffer(depth);gl.deleteBuffer(vb);gl.deleteVertexArray(vao);
+      drain();
+      gl.deleteRenderbuffer(depth);gl.deleteBuffer(vb);gl.deleteVertexArray(vao);
       gl.deleteProgram(bake);gl.deleteProgram(card);
     }
   };

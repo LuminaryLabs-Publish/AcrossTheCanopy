@@ -120,19 +120,27 @@ export function createLivingForest(canvas, graphics, expedition = null) {
   }
   // A resident grove owns one buffer. Replace it only on a real geometry change.
   const residents = new Map();
-  function sync(regions) {
+  let transfers;
+  let parked=new Set();
+  function sync(regions,retained=new Set()) {
+    if(benchmarking)transfers={cells:0,rim:0,horizon:0,other:0};
     for (const [key, prior] of residents) {
       if (regions.get(key) === prior) continue;
       const record = meshes.get(key);
-      gl.deleteVertexArray(record.vao);
-      gl.deleteBuffer(record.vb);
-      gl.deleteBuffer(record.ib);
-      if(record.indexed)gl.deleteBuffer(record.indexBuffer);
+      if(retained.has(prior))meshes.set(prior,record);
+      else release(record);
       meshes.delete(key);
       residents.delete(key);
     }
     for (const [key, region] of regions) {
       if (residents.has(key)) continue;
+      const cached=meshes.get(region);
+      if(cached){
+        meshes.delete(region);
+        meshes.set(key,cached);
+        residents.set(key,region);
+        continue;
+      }
       const record=upload(key, region.data);
       if(region.indices){
         record.indexed=true;
@@ -142,8 +150,27 @@ export function createLivingForest(canvas, graphics, expedition = null) {
         record.count=region.indices.length;
         record.bytes+=region.indices.byteLength;
       }
+      if(transfers){
+        const kind=key.startsWith('horizon/')?'horizon':/^(rim|fronds)\//.test(key)?'rim':
+          /^-?\d+:-?\d+:-?\d+$/.test(key)?'cells':'other';
+        transfers[kind]+=record.bytes;
+      }
       residents.set(key, region);
     }
+    // A parked buffer has an object key, never a draw or shadow ID.
+    // Reuse removes it from that key before this eviction sweep.
+    for(const region of parked){
+      if(retained.has(region)||!meshes.has(region))continue;
+      release(meshes.get(region));
+      meshes.delete(region);
+    }
+    parked=retained;
+  }
+  function release(record){
+    gl.deleteVertexArray(record.vao);
+    gl.deleteBuffer(record.vb);
+    gl.deleteBuffer(record.ib);
+    if(record.indexed)gl.deleteBuffer(record.indexBuffer);
   }
   gl.useProgram(surface);
   const software = /swiftshader|llvmpipe/i.test(
@@ -157,6 +184,7 @@ export function createLivingForest(canvas, graphics, expedition = null) {
   const mode=qualityMode(preset,Math.round(canvas.clientWidth*devicePixelRatio),
     Math.round(canvas.clientHeight*devicePixelRatio),software);
   if(expedition?.groveCards && !software && !expedition.reduced)captures=groveAtlas(gl,program);
+  if(mode)captures?.reserve();
   const maps = setupSurface(gl, surface, { textureSize: 1024 });
   const bark=mode && typeof Worker==='function' ? barkStream(gl,maps) : null;
   const disposeProbe=skyProbe(gl,surface);
@@ -444,7 +472,7 @@ export function createLivingForest(canvas, graphics, expedition = null) {
       : select(cells, { ...c, far: 186 }, aspect);
     const cards = [];
     if(expedition){
-      if (next.regions) sync(next.regions);
+      if (next.regions) sync(next.regions,next.retained);
       const casters=(next.casters ?? next.visible).filter(id=>id!=='trunk'&&!String(id).startsWith('elder')).map(id=>meshes.get(id));
       const movingCasters=[];
       for (const [key, data] of next.dynamic) {
@@ -664,7 +692,7 @@ export function createLivingForest(canvas, graphics, expedition = null) {
       const [w,h]=stats.drawingBuffer;
       window.__CANOPY_FRAME__={
         time:completed.presentedAt, cpu:completed.submissionMs, revision:next.revision,
-        ...next.streamFrame, camera:[...c.position], yaw:c.yaw, material:bark?.state.status,
+        ...next.streamFrame, transfers, atlasCaptures:captures?.stats().captures, camera:[...c.position], yaw:c.yaw, material:bark?.state.status,
         format:pipeline?.info.format, history:pipeline?.info.history, buffer:[w,h],
         native:mode?.name==='4k' && w===3840 && h===2160 && !pipeline.info.dynamicResolution &&
           pipeline.info.format==='RGBA16F' && pipeline.info.history===2 && pipeline.info.temporalAA &&
