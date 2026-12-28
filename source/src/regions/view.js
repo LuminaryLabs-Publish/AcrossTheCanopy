@@ -1,5 +1,4 @@
 import {canopyMesh,planCanopy} from './dense.js';
-import {rimForest} from '../living/rimwood.js';
 import {sectionStream} from './sections.js';
 import {budget} from '../forest/finishes.js';
 import {vent} from '../living/thermals.js';
@@ -25,8 +24,8 @@ import { createLivingForest } from '../providers/living-forest.js';
 import { regionalPilot } from './flight-pose.js';
 import { biomeAt, siteAt, STEP, HEIGHT, TOP } from './atlas.js';
 import { createStream, viewOf } from './stream.js';
-import {fallGeometry,fallCamera,opening} from '../living/fall.js';
-import {fieldGeometry,prepareResources} from '../living/field.js';
+import {fallGeometry,fallCamera,byFire} from '../living/fall.js';
+import {fieldGeometry} from '../living/field.js';
 import { proxyWood } from './timber.js';
 import { crossings, cabin } from './routes.js';
 import { settlement } from './village.js';
@@ -163,20 +162,14 @@ export function openView(canvas, s, safeMode=false) {
     exclude: () => false,
   });
   if (!renderer) throw Error('WebGL2 is required for the forest.');
-  let rim,reserved,openingMesh;
+  let openingMesh;
   const cells=cellStream(s.config,s.terrain,renderer);
   const scenery=s.config.wilds?sceneryStream(s.config,new URLSearchParams(location.search).get('wilds')==='1'):null;
   const market=marketStream(s.config);
   const turns=renderer.mode && !reduced && s.config.cities?turnReserve():null;
   const towns=skylineTowns(s.config,scenery);
-  const destination=s.fall?{x:s.home.x,y:s.home.y,z:s.home.z+5}:null;
-  const shadow=sunlight(s.config,scenery,destination);
+  const shadow=sunlight(s.config,scenery);
   const sections=sectionStream(cells);
-  if(destination && s.config.living){
-    const stand=s.terrain.terrain(s.home,s.book.day).stand;
-    sections.prepare(s.home,s.book.day,stand);
-    prepareResources(s.home,stand);
-  }
   let origin = [0, 0, 0],
     frame = 0,
     climate = null,
@@ -228,14 +221,6 @@ export function openView(canvas, s, safeMode=false) {
     const requests=near.map(({site,lod,distance})=>({
       site,lod:reduced && depths && lod===1 && distance>(visible.get(site.id)?.lod===1?145:124)?2:lod
     }));
-    let landingOrigin;
-    if(s.fall){
-      const landing=[s.home.x,s.home.y,s.home.z+5];
-      landingOrigin=landing.some((x,i)=>Math.abs(x-origin[i])>768)
-        ?landing.map(x=>Math.round(x/1024)*1024):origin;
-      cells.prepare(s.home,book.day);
-      terrain.terrain(s.home,book.day);
-    }else reserved=null;
     turns?.restore(requests,visible,book.day,origin);
     let {builds,bytes}=cells.pump(requests,visible,book.day,origin,stream.observeLoad);
     const retained=turns?.retain(visible,book.day);
@@ -244,13 +229,13 @@ export function openView(canvas, s, safeMode=false) {
     const player = positions.map((v, i) => v - origin[i]);
     const local = { ...p, x: player[0], y: player[1], z: player[2] };
     const actors = [];
-    if(s.fall){
+    if(byFire(s)){
       openingMesh??=new Joinery(24000);
-      fallGeometry(s.fall,origin,openingMesh);
+      fallGeometry(s.rim,s.fire?.seconds??0,origin,openingMesh);
     }else{
       openingMesh=null;
-      if(s.chronicle?.field)actors.push(fieldGeometry(s,origin));
     }
+    if(s.chronicle?.field)actors.push(fieldGeometry(s,origin));
     const casters = [],places=[];
     for (const { site: a, distance } of near) {
       if(s.chronicle?.gardens[a.id]&&visible.has(a.id)&&distance<120){
@@ -272,14 +257,7 @@ export function openView(canvas, s, safeMode=false) {
       if (!inhabited(a)) continue;
       places.push({site:a,simple:false});
     }
-    let crowd;
-    if(s.fall?.flight&&destination&&!places.length&&market.stats().worker&&
-        s.fall.from[1]-p.y>opening.drop*.6){
-      // Start posing the landing crew on approach. Do not submit the
-      // offscreen crew until the corresponding deck is actually visible.
-      market.update([{site:s.home,simple:false}],book,destination,
-        [destination.x,destination.y+2,destination.z+4],landingOrigin);
-    }else crowd=market.update(places,book,p,camera.position,origin);
+    const crowd=market.update(places,book,p,camera.position,origin);
     if (!first) {
       const flying = book.rig === 'glider' && !s.ride && !p.grounded;
       actors.push(regionalPilot(local, s.phase, flying, flying && book.tool));
@@ -377,24 +355,6 @@ export function openView(canvas, s, safeMode=false) {
       const skyline=s.config.cities&&(!site.empty||site.naturalCavern)?towns(site,p,origin):new Map();
       drawIds.push(...skyline.keys());
       regions = new Map([...visible, ...far,...skyline]);
-      if(s.fall){
-        // The landing is known throughout the fall. Stage its exact mesh
-        // outside the draw and shadow lists, in the destination coordinates.
-        if(!regions.has(s.home.id)){
-          const prepared=cells.stage(s.home,book.day,landingOrigin);
-          if(prepared){
-            if(reserved!==prepared)bytes+=prepared.data.byteLength;
-            regions.set(s.home.id,prepared);
-            reserved=prepared;
-          }
-        }
-        if(rim?.origin!==origin || !rim.from.every((x,i)=>x===s.fall.from[i])){
-          rim={origin,from:s.fall.from,data:rimForest(s.fall.from,origin)};
-          bytes+=rim.data.byteLength;
-        }
-        regions.set('skywell-rim',rim);
-        drawIds.push('skywell-rim');
-      }else rim=null;
       if(groups.length && (!s.config.wilds || p.y < -690)){
         if(archOrigin!==origin){arches.clear();archOrigin=origin;}
         const draws=[];

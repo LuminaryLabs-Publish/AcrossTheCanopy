@@ -1,3 +1,4 @@
+import {byFire,incident} from '../living/fall.js';
 import spec from '../../data/expedition.json' with {type:'json'};
 import {reachable} from '../living/field.js';
 import {temperature} from '../living/thermals.js';
@@ -368,8 +369,10 @@ export async function play(params) {
   function choose(cmd) {
     if(lost)return;
     if(s.fall){
-      if(!s.fall.flight||cmd==='recall'||cmd==='glide'){clear();return game.command('recall');}
-      if(cmd==='camera')first=!first;
+      if(cmd==='glide'){
+        clear();opening.hidden=true;ui.classList.remove('arrival','escape');
+        return game.command('glide');
+      }
       return;
     }
     if(cmd==='gather'&&s.chronicle?.field){
@@ -565,7 +568,7 @@ export async function play(params) {
   addEventListener('keydown', (e) => {
     endIntro();
     if (e.altKey || e.ctrlKey || e.metaKey || e.repeat || lost) return;
-    if(s.fall&&!s.fall.flight){
+    if(s.fall){
       if(['Space','Enter','KeyG'].includes(e.code)){e.preventDefault();choose('glide');}
       return;
     }
@@ -628,7 +631,7 @@ export async function play(params) {
   host.addEventListener('pointerdown', (e) => {
     endIntro();
     if (panel||lost) return;
-    if(s.fall&&!s.fall.flight&&e.target===canvas){choose('glide');return;}
+    if(s.fall&&e.target===canvas){choose('glide');return;}
     const kind = e.target === canvas ? 'look' : pad.contains(e.target) ? 'walk' : e.target.dataset.hold;
     if (!kind) return;
     e.target.setPointerCapture(e.pointerId);
@@ -672,7 +675,7 @@ export async function play(params) {
       'Skywell · '+Math.round(p.y-w.bottom)+' m to lower canopy' :
       'Skywell · '+Math.round(distance)+' m · M to aim') : '';
     if(config.wilds && w && p.y>w.bottom && distance<w.radius+70){
-      write('#locale strong',(w.name??'Skywell')+' · '+w.radius*2+' m wide');
+      write('#locale strong',(w.name??'Skywell')+' · '+Math.round(w.radius*2)+' m wide');
     }
     if(s.target&&metric(s.target,p)<8&&p.grounded)s.target=null;
     const goal=s.target ? locationName(s.target)+' · '+directions(p,s.target):'';
@@ -757,22 +760,21 @@ export async function play(params) {
       const f=s.fall;
       ui.classList.toggle('escape',!!f);
       if(f){
-        ui.classList.toggle('arrival',!f.flight);
-        opening.hidden=f.flight;
-        if(!f.flight){
-          write('#opening small','Skywell · The rented rooms');
-          write('#opening strong',spec.opening.beats.filter(b=>b.at<=f.seconds).at(-1).caption);
-          write('#opening span','Space or tap · Jump');
-        }else{
-          const left=Math.max(0,Math.ceil(spec.opening.drop-f.from[1]+p.y));
-          write('#signal',s.ttl>0?s.note:'Dive '+left+' m to the rescue nets · '+(3-f.damage)+' hits left');
-          write('.hotkeys','A / D   Bank      Shift   Dive      R   Retry');
-          write('[data-do="glide"]','Retry');
-        }
+        ui.classList.add('arrival');
+        opening.hidden=false;
+        write('#opening small','Rimwatch · The rented rooms');
+        write('#opening strong',spec.opening.beats.filter(b=>b.at<=f.seconds).at(-1).caption);
+        write('#opening span','Space or tap · Jump');
       }else if(p.gliding){
         const dir=(Math.atan2(air.x,-air.z)+s.yaw)*4/Math.PI;
         const arrow=['↑','↗','→','↘','↓','↙','←','↖'][(Math.round(dir)+16)%8];
         write('.reading small',arrow+' '+Math.hypot(air.x,air.z).toFixed(1)+' m/s · '+temperature(site,p,book.clock)+' °C'+(air.y>1?' · Lift +'+air.y.toFixed(1):''));
+        if(s.fire&&w?.profile&&s.ttl<=0&&!s.target){
+          const at=s.rim.rooms.refuge.at;
+          const near=Math.hypot(p.x-at[0],p.y-at[1],p.z-at[2]);
+          write('#signal',near<250&&p.y>at[1]?'Mender’s Rest · '+directions(p,{x:at[0],y:at[1],z:at[2]}):
+            'Rimwatch · '+Math.max(0,Math.round(w.top-p.y))+' m down · Fly east or west between trunks');
+        }
         if(s.ttl<=0&&s.chronicle.field.condition<spec.conditions.warning)write('#signal','Torn sail · land and mend it in your journal');
       }else if(s.ttl<=0&&game.docked()&&!s.chronicle.paused&&!s.chronicle.active&&s.chronicle.field.gathered&&!s.chronicle.finished.rafts){
         write('#signal','J · Open your journal and help the raft crews');
@@ -814,7 +816,7 @@ export async function play(params) {
         game.save();
         autosave = s.elapsed;
       }
-      music.atmosphere({ ...s.p, windY:s.air.y,fire:!!s.fall,
+      music.atmosphere({ ...s.p, windY:s.air.y,fire:byFire(s)&&s.fire?.seconds<55,
         ...(s.chronicle?{windSpeed:Math.hypot(s.air.x,s.air.z),rain:skyState(s.site,s.book.clock).rain}:{}), elapsed:s.elapsed, district:wardAt(s.site)?.district });
       view.draw(first, still);
       hud();
@@ -827,6 +829,7 @@ export async function play(params) {
       structuredClone({
         config,
         production,chronicle:s.chronicle,fall:s.fall??null,
+        incident:s.fire?{...s.fire,...incident(s.rim,s.fire.seconds)}:null,
         conditions:config.living?skyState(s.site,s.book.clock):null,
         grove:config.living?succession(s.site,s.book.day):null,
         city:desk?locationName(s.site):null,
@@ -855,6 +858,6 @@ export async function play(params) {
       feedback('Could not remember the selected recipe.');
     }
   }
-  if(!s.fall&&!config.caverns&&!flightPreview&&desk&&!s.book.civic.log.arrival)intro();
+  if(!s.fire&&!config.caverns&&!flightPreview&&desk&&!s.book.civic.log.arrival)intro();
   paint(performance.now());
 }

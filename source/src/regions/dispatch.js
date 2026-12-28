@@ -203,7 +203,7 @@ export function cityDesk(game) {
     if(config.living){
       rows+='<h3>Skywells</h3>';
       for(const [index,anchor] of planet.skywells.anchors.entries()){
-        const well=shaft(config.seed,anchor.i,anchor.k);
+        const well=shaft(config.seed,anchor.i,anchor.k,config.living);
         const point={x:well.x,y:well.top,z:well.z};
         const depth=s.chronicle?.wells?.[well.id];
         rows+='<article class="route"><div><b>'+well.name+'</b><small>'+directions(s.p,point)+
@@ -232,7 +232,7 @@ export function cityDesk(game) {
     let note='';
     if(verb==='clear'){s.target=null;return null;}
     if(verb==='well'&&config.living&&Number.isInteger(n)&&planet.skywells.anchors[n]){
-      const {i,k}=planet.skywells.anchors[n],well=shaft(config.seed,i,k);
+      const {i,k}=planet.skywells.anchors[n],well=shaft(config.seed,i,k,config.living);
       aim({name:well.name,id:'well/'+well.id,x:well.x,y:well.top,z:well.z});
       return null;
     }

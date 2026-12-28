@@ -1,3 +1,5 @@
+import {tuft} from './dense.js';
+import {boundary} from '../living/rimwatch.js';
 import {planet} from '../living/planet.js';
 import {growCrown} from './crown-growth.js';
 import {structure,detailAt} from './structure.js';
@@ -12,7 +14,9 @@ export function rimMesh(seed,well,level,lod,volume=true){
   const m=new Joinery(2048),row=rimSkeleton(well).rows[level];
 
   row.paths.forEach((path,n)=>{
-    sweep(m,path,n*2.4,[11,7,5][lod]);
+    const trunk=!!well.profile&&path.length===17;
+    // Fixed boundary ring and absolute phase across mixed detail levels.
+    sweep(m,path,n*2.4,trunk?8:well.profile?[6,4,3][lod]:[11,7,5][lod],trunk);
     // Root flutes follow the curved trunk and rejoin the same contact axis.
     if(lod===0 && path.length===17){
       for(const sign of [-1,1]){
@@ -27,7 +31,17 @@ export function rimMesh(seed,well,level,lod,volume=true){
   });
   for(const [x,y,z,r,i] of row.foliage){
     const e=ecology(seed,x,y,z,profiles,volume);
-    growCrown(m,well,[x,y,z,r,i],e,level,lod);
+    const rim=well.profile?{...well,radius:boundary(well,x,y,z)}:well;
+    growCrown(m,rim,[x,y,z,r,i],e,well.profile?Math.max(1,level):level,lod);
+  }
+  for(const [x,y,z,r,a,tile] of row.sprigs??[]){
+    for(let k=0;k<4;k++){
+      const angle=a+k*2.4,d=k?.72*r:0;
+      const p=[x+d*sin(angle),y+d*.37*cos(3*angle),z+d*cos(angle)];
+      // The long-view wood pass expects triplanar colour, never card UVs.
+      const light=.84+.2*sin(angle);
+      tuft(m,p,r*(k?.68:1),angle,tile,light,0,[.19*light,.37*light,30,.146*light]);
+    }
   }
   return m.finish();
 }
@@ -107,9 +121,10 @@ function rebase(data,origin){
 
 // Scatter once in world space, then transfer both halves of the same row.
 export function rimPayload(config,{i,k,j,lod,origin}){
-  const well=shaft(config.seed,i,k);
+  const well=shaft(config.seed,i,k,config.living);
   const data=rimMesh(config.seed,well,j,lod,!!config.volumetric);
-  const plants=lod?null:rebase(canopyGarden(data,well.seed,j+20,lod,config.volumetric,well),origin);
+  const growth=!lod&&well.profile?rimSkeleton(well).rows[j].sprigs:null;
+  const plants=lod?null:rebase(canopyGarden(data,well.seed,j+20,lod,config.volumetric,well,growth),origin);
   return {data:rebase(data,origin),plants};
 }
 
@@ -118,8 +133,8 @@ export function rimPayload(config,{i,k,j,lod,origin}){
 function outline(row,origin){
   const m=new Joinery(512);
   for(const path of row.paths){
-    for(let n=4;n<path.length;n+=4){
-      const a=path[n-4],b=path[n];
+    for(let n=Math.min(4,path.length-1);n<path.length;n+=4){
+      const a=path[Math.max(0,n-4)],b=path[n];
       m.rod(a,b,a[3],[.105,.142,38,.093],3,b[3]);
     }
   }
@@ -163,15 +178,24 @@ export function longView(config,cells,scenery){
     }
     const sx=Math.round(p.x/spacing),sz=Math.round((p.z-planet.skywells.offset)/spacing);
     for(let i=sx-1;i<=sx+1;i++)for(let k=sz-1;k<=sz+1;k++){
-      const well=shaft(config.seed,i,k);
+      const well=shaft(config.seed,i,k,config.living);
       const distance=Math.hypot(p.x-well.x,p.z-well.z);
-      const range=Math.max(0,distance-well.radius);
+      const radius=boundary(well,p.x,p.y,p.z);
+      const range=well.profile?Math.max(0,Math.abs(distance-radius)-115):Math.max(0,distance-radius);
       if(range>2650 || p.y<well.bottom-540)continue;
       const rows=rimSkeleton(well).rows;
-      for(let j=0;j<rows.length;j++){
+      // Bound work at any depth. Keep the next two seconds of flight
+      // resident, including when banking across a section boundary.
+      const here=well.profile?Math.max(0,Math.floor((well.top-p.y)/well.height)):0;
+      const lead=well.profile?Math.max(0,Math.floor((well.top-p.y-2*(p.vy||0))/well.height)):0;
+      const first=well.profile?Math.max(0,Math.min(here,lead)-4):0;
+      const end=well.profile?Math.min(rows.length,Math.max(here,lead)+5):rows.length;
+      for(let j=first;j<end;j++){
         const row=rows[j],h=row.top-100;
-        if(!frustum.visible(well.x-frustum.x,h-frustum.y,well.z-frustum.z,well.radius+365,465))continue;
-        const score=Math.hypot(range,Math.max(0,Math.abs(p.y-h)-170))/(frustum.zoom||1);
+        const imminent=well.profile&&range<365&&lead!==here&&j===lead;
+        if(!imminent&&!frustum.visible(well.x-frustum.x,h-frustum.y,well.z-frustum.z,
+          well.profile?well.maxReach:well.radius+365,465))continue;
+        const score=Math.hypot(well.profile&&j===0&&radius<600?Math.max(0,distance-radius):range,Math.max(0,Math.abs(p.y-h)-170))/(frustum.zoom||1);
         const prefix='rim/'+well.id+'/'+j+'/';
         const lod=score<(cache.has(prefix+0)?289:265)?0:
           score<(cache.has(prefix+1)?924:880)?1:2;
@@ -181,7 +205,7 @@ export function longView(config,cells,scenery){
         let use=id;
         if(!find(id)){
           const build=()=>rimPayload(config,task);
-          const mesh=scenery?scenery.take(task,score+1,build):build();
+          const mesh=scenery?scenery.take(task,imminent?Math.min(score,36)+1:score+1,build):build();
           if(mesh){
             cache.set(id,{data:mesh.data,origin});
             bytes+=mesh.data.byteLength;

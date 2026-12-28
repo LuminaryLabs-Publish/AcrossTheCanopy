@@ -7,9 +7,7 @@
     ],
     "name": "The Fall",
     "launchHeight": 214,
-    "drop": 108,
     "introSeconds": 12,
-    "limitSeconds": 70,
     "beats": [
       {
         "at": 0,
@@ -73,5 +71,18 @@
     "landing": "Braking shortens an approach. Flare just before your feet meet timber.",
     "tap": "The tapping cup fills again after three dawns.",
     "deep": "Look under a cap for the pale ribs. The brightest rings mark its outer lip."
+  },
+  "rimwatch": {
+    "sections": 72,
+    "height": 288,
+    "stems": 24,
+    "maxReach": 1680
+  },
+  "fire": {
+    "ignition": 7,
+    "interval": 1.4,
+    "fallTime": 7,
+    "beamCount": 35,
+    "evacuationSeconds": 28
   }
 }

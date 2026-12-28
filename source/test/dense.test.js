@@ -3,7 +3,8 @@ import assert from 'node:assert/strict';
 import {makeConfig,siteAt} from '../src/regions/atlas.js';
 import {createTerrain} from '../src/regions/routes.js';
 import {currentRecipe} from '../src/living/foundations.js';
-import {rimForest} from '../src/living/rimwood.js';
+import {rimwatch,bands} from '../src/living/rimwatch.js';
+import {rimPayload} from '../src/regions/long-view.js';
 import {canopyRules as policy,habitat,planCanopy,canopyMesh} from '../src/regions/dense.js';
 import {blueprint,sectionMesh,sectionStream,forecast} from '../src/regions/sections.js';
 import {cellStream} from '../src/regions/cell-stream.js';
@@ -44,11 +45,22 @@ test('rooted children and crown tips are stable, native host sockets clear the w
   }
   assert.throws(()=>canopyMesh(plan,3));
 });
-test('rim fits one transfer, leaves open flight lane, rebases consistently',()=>{
-  const vertices=rimForest([0,0,0],[0,0,0]);
-  assert.ok(vertices.byteLength<=budget.uploads&&vertices.length>0);
-  assert.deepEqual(vertices,rimForest([1024,0,0],[1024,0,0]));
-  for(let k=0;k<vertices.length;k+=10)assert.ok(Math.abs(vertices[k])>=policy.well.clearance);
+test('adjacent living sections share seams across independent worker LODs and origin rebases',()=>{
+  const w=rimwatch(config.seed),{rows}=bands(w);
+  const task={i:0,k:0,j:2,lod:2,origin:[0,0,0]};
+  const a=rimPayload(config,task).data;
+  const b=rimPayload(config,{...task,origin:[1024,0,0]}).data;
+  assert.ok(a.length>0&&a.length===b.length);
+  for(let k=0;k<a.length;k+=10)assert.ok(Math.abs(a[k]-1024-b[k])<.001);
+  const c=rimPayload(config,{...task,j:3,lod:1}).data;
+  const ring=mesh=>{
+    const out=new Set();
+    for(let i=0;i<mesh.length;i+=10)if(mesh[i+1]===rows[3].top)out.add([mesh[i],mesh[i+2]].join(','));
+    return out;
+  };
+  const seam=ring(a),other=ring(c);
+  assert.ok(seam.size>=8*w.stems);
+  for(const point of seam)assert.ok(other.has(point));
 });
 test('forecast follows velocity and applies wind only to the banked path',()=>{
   const p={gliding:true,vx:10,vy:1,vz:-35,bank:.46};
@@ -136,4 +148,16 @@ test('the long view does not translate dropped tiles or generate deferred reques
   const nothing=new Map();
   assert.equal(draw(p,next,frustum,nothing,[],[],[]),0);
   assert.equal(nothing.size,0);
+});
+
+test('Rimwatch keeps the leaf atlas out of the triplanar wood shader',()=>{
+  const {data,plants}=rimPayload(config,{i:0,k:0,j:0,lod:0,origin:[0,0,0]});
+  assert.ok(plants.length>0);
+  const uses=(vertices,filter)=>{
+    for(let i=8;i<vertices.length;i+=10)if(filter(vertices[i]))return true;
+    return false;
+  };
+  assert.ok(uses(data,id=>id===30));
+  assert.ok(!uses(data,id=>id>=31&&id<=35));
+  assert.ok(uses(plants,id=>id>=31&&id<=34));
 });

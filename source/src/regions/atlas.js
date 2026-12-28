@@ -187,12 +187,15 @@ export function siteAt(config, i, j, k) {
     }
     site.pattern = growthPattern(site);
     if(cfg.wilds){
-      const w=localShaft(cfg.seed,site.x,site.z);
+      const w=localShaft(cfg.seed,site.x,site.z,site.y,cfg.living);
       const spatial=forestField(cfg.seed).sample(site.x,site.y,site.z);
       site.spatial=Object.freeze(spatial);
       site.well=w&&site.y>w.bottom-190?w:null;
+      // Ordinary groves start behind the woven trunks. Leave the broken
+      // east/west seams free of crossing streets and old cave volumes.
+      const reach=w?.profile && Math.abs(site.z-w.z)<90?270:103;
       site.empty=spatial.open > -145 || !!(site.well &&
-        Math.hypot(site.x-w.x,site.z-w.z)<w.radius+103);
+        Math.hypot(site.x-w.x,site.z-w.z)<w.radius+reach);
       if(cfg.volumetric&&!site.empty&&site.environment.chamber>.035&&
           Math.hypot(site.x,site.y-TOP,site.z)>850&&!wardAt(siteAt(cfg.foundation,i,j,k))){
         site.empty=true;
@@ -252,7 +255,7 @@ export function biomeAt(config, x, y, z) {
   if(config.wilds){
     const env=ecology(config.seed,x,y,z,profiles,!!config.volumetric,config.living);
     const t=ramp(550,1350,Math.hypot(x,z,y-TOP));
-    const well=localShaft(config.seed,x,z);
+    const well=localShaft(config.seed,x,z,y,config.living);
     const inside=well && y>well.bottom && Math.hypot(x-well.x,z-well.z)<well.radius;
     const open=forestField(config.seed).sample(x,y,z).open;
     const name=inside?'Skywells':open>0?'The Underbough':t>.5?env.name:profiles[best][0];

@@ -1,0 +1,25 @@
+{
+  "id": "Wind",
+  "version": "1",
+  "inputs": {
+    "job": "object",
+    "Skywell": "object"
+  },
+  "outputs": {
+    "asset": "object"
+  },
+  "steps": [
+    {
+      "id": "make",
+      "version": "1",
+      "use": "canopy.Wind",
+      "bind": {
+        "job": "input.job",
+        "Skywell": "input.Skywell"
+      }
+    }
+  ],
+  "publish": {
+    "asset": "make.asset"
+  }
+}

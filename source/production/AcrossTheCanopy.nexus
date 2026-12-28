@@ -26,6 +26,34 @@
       }
     },
     {
+      "id": "Skywell",
+      "use": "Skywell",
+      "version": "1",
+      "bind": {
+        "job": "input.job",
+        "Planet": "Planet.asset"
+      }
+    },
+    {
+      "id": "Wind",
+      "use": "Wind",
+      "version": "1",
+      "bind": {
+        "job": "input.job",
+        "Skywell": "Skywell.asset"
+      }
+    },
+    {
+      "id": "Fire",
+      "use": "Fire",
+      "version": "1",
+      "bind": {
+        "job": "input.job",
+        "Skywell": "Skywell.asset",
+        "Wind": "Wind.asset"
+      }
+    },
+    {
       "id": "Geometry",
       "use": "Geometry",
       "version": "1",
@@ -294,7 +322,8 @@
         "GiantTree": "GiantTree.asset",
         "Vegetation": "Vegetation.asset",
         "Fungi": "Fungi.asset",
-        "Creatures": "Creatures.asset"
+        "Creatures": "Creatures.asset",
+        "Skywell": "Skywell.asset"
       }
     },
     {
@@ -307,7 +336,9 @@
         "Bridges": "Bridges.asset",
         "Platforms": "Platforms.asset",
         "Characters": "Characters.asset",
-        "Glider": "Glider.asset"
+        "Glider": "Glider.asset",
+        "Skywell": "Skywell.asset",
+        "Forest": "Forest.asset"
       }
     },
     {
@@ -337,7 +368,8 @@
       "bind": {
         "job": "input.job",
         "Planet": "Planet.asset",
-        "Biome": "Biome.asset"
+        "Biome": "Biome.asset",
+        "Wind": "Wind.asset"
       }
     },
     {
@@ -423,7 +455,10 @@
       "version": "1",
       "bind": {
         "job": "input.job",
-        "Campaign": "Campaign.asset"
+        "Campaign": "Campaign.asset",
+        "Skywell": "Skywell.asset",
+        "Wind": "Wind.asset",
+        "Fire": "Fire.asset"
       }
     },
     {

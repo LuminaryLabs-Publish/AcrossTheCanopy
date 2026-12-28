@@ -6,6 +6,8 @@ import {marketStream} from '../src/regions/market-stream.js';
 import {currentRecipe} from '../src/living/foundations.js';
 import {makeConfig,siteAt} from '../src/regions/atlas.js';
 import {newBook} from '../src/regions/trade.js';
+import {anchors,rimwatch} from '../src/living/rimwatch.js';
+import {fire,wind} from '../src/living/weatherfront.js';
 import {fallGeometry} from '../src/living/fall.js';
 import {Joinery} from '../src/regions/village-mesh.js';
 import {groveAtlas} from '../src/forest/grove-atlas.js';
@@ -45,13 +47,14 @@ test('turn reserve eviction respects bytes, day and signed coordinate rebases',(
   }
 });
 
-test('reused fire stream matches fresh meshes through a jump, dive and retry',()=>{
+test('reused fire stream matches fresh meshes through a jump, dive and return',()=>{
   const m=new Joinery(24000);
-  for(const [flight,seconds] of [[false,4.5],[true,0],[true,3.8],[false,0]]){
-    const state={flight,seconds,from:[0,216,-1200]};
+  const well=rimwatch(41731),Skywell={well,rooms:anchors(well)};
+  const state={...Skywell,fire:fire({Skywell,Wind:wind({Skywell})})};
+  for(const seconds of [4.5,12,20,65]){
     const origin=[0,0,-1024];
-    const expected=fallGeometry(state,origin);
-    const actual=fallGeometry(state,origin,m);
+    const expected=fallGeometry(state,seconds,origin);
+    const actual=fallGeometry(state,seconds,origin,m);
     assert.equal(actual.buffer,m.data.buffer);
     assert.deepEqual(actual,expected);
   }

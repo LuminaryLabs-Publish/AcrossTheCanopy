@@ -1,6 +1,6 @@
 # Maintainer memory
 
-A fresh default expedition now starts in the fire. Restore existing slots before considering the opening. See [the expedition pass](passes/expedition/plan.md). Verify Pages workflow status from GitHub before any push. The historical manual disablement recorded below is obsolete.
+A fresh expedition starts in the generated Rimwatch forest. See [the Skywell checks](../docs/RIMWATCH.md). The jump releases the normal glider. Recall is voluntary. Regional position and the fire clock survive saves. Restore existing slots before considering the opening. See [the expedition pass](passes/expedition/plan.md). Verify Pages workflow status from GitHub before any push. The historical manual disablement recorded below is obsolete.
 
 The shared world uses NexusEngine 0.0.8 at `7f5f0125d`. The [earlier world checks](evidence/living-world.json) and [authoring guide](../docs/LIVING-WORLD.md) cover the game. The memory below describes The Upward Signal and its original dependency history.
 

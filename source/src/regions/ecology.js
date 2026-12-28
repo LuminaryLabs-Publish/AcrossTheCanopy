@@ -1,3 +1,4 @@
+import {rimwatch,bands,localProfile} from '../living/rimwatch.js';
 import {planet} from '../living/planet.js';
 import newHabitats from '../../data/habitats.json' with {type:'json'};
 import {environmentAt,habitats} from './environment.js';
@@ -25,7 +26,7 @@ const deep=[3,4,5,6,8,9,11,26,27,28,29,30,31,32,33,34,35];
 // samples the same eight ecological sources with continuous derivatives.
 export function ecology(seed,x,y,z,profiles,volume=true,living=0){
   const list=palette(profiles);
-  const environment=volume?environmentAt(seed,x,y,z,localShaft(seed,x,z),living):null;
+  const environment=volume?environmentAt(seed,x,y,z,localShaft(seed,x,z,y,living),living):null;
   const weights=volume?habitats(seed,environment,list):Array(list.length).fill(0);
   if(!volume){
   const a=x/680,b=(y-96)/390,c=z/680;
@@ -77,7 +78,8 @@ export function blendStand(site,profiles,seed){
 // The three reference shafts use the same rim builder as wilderness wells.
 // The measured dimension is the clear flyable diameter, in metres.
 export const spacing=planet.skywells.spacing;
-export function shaft(seed,i,k){
+export function shaft(seed,i,k,living=false){
+  if(living&&rimwatch(seed).id===i+','+k)return rimwatch(seed);
   const home=planet.skywells.anchors.find(a=>a.i===i&&a.k===k);
   const t=hash(seed,i,921,k);
   const width=home?home.diameter:50+Math.round(950*((t%65536)/65535)**2);
@@ -87,8 +89,13 @@ export function shaft(seed,i,k){
   return {x,z,top:planet.crownMetres,radius:width/2,depth,bottom:planet.crownMetres-depth,
     ...(home?{name:home.name}:{}),id:i+','+k,seed:t};
 }
-export function localShaft(seed,x,z){
+export function localShaft(seed,x,z,y,living=false){
+  if(living&&Number.isFinite(y)){
+    const local=localProfile(seed,x,y,z);
+    if(local)return local;
+  }
   const w=shaft(seed,Math.round(x/spacing),Math.round((z-planet.skywells.offset)/spacing));
+  if(living&&w.id===rimwatch(seed).id)return null;
   return Math.hypot(x-w.x,z-w.z)<w.radius+360?w:null;
 }
 
@@ -96,6 +103,7 @@ export function localShaft(seed,x,z){
 // angular chord between points. The same paths drive contacts and every LOD.
 const rims=new Map();
 export function rimSkeleton(well){
+  if(well.profile)return bands(well);
   const id=well.seed+'/'+well.id;
   if(rims.has(id))return rims.get(id);
   const {sin,cos,PI}=Math, radius=well.radius;

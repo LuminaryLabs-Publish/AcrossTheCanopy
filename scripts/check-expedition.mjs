@@ -52,11 +52,14 @@ try{
   assert.equal((await snap('warning')).escape,'warning');
   await page.keyboard.press('Space');
   await page.keyboard.down('ShiftLeft');
-  await wait(()=>window.__REGIONS__.snapshot().fall?.flight);
-  if(hardware)await wait(()=>window.__REGIONS__.snapshot().fall?.seconds>=1.8);
+  await wait(()=>window.__REGIONS__.snapshot().p.gliding);
+  await wait(()=>window.__REGIONS__.snapshot().p.y<60);
   assert.ok((await snap('flight')).gliding);
-  await wait(()=>window.__REGIONS__.snapshot().chronicle.field.escape==='landed');
   await page.keyboard.up('ShiftLeft');
+  assert.notEqual(report.steps.at(-1).site,'0:0:0');
+  report.marketAccess='player recall';
+  await page.keyboard.press('r');
+  await wait(()=>window.__REGIONS__.snapshot().docked);
   await wait(()=>window.__REGIONS__.snapshot().stats.sections?.resident>0);
   assert.equal((await snap('landing')).site,'0:0:0');
   await page.keyboard.press('h');
@@ -66,6 +69,7 @@ try{
   assert.equal((await snap('crew')).choice,'ferry');
   await page.reload({waitUntil:'domcontentloaded'});
   await ready();
+  await wait(()=>window.__REGIONS__.snapshot().stats.sections?.resident>0);
   const restored=await snap('resume');
   assert.equal(restored.items,1);assert.equal(restored.choice,'ferry');
   assert.equal(restored.escape,'landed');

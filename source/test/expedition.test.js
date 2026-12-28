@@ -1,3 +1,4 @@
+import {skywell,wind,fire} from '../src/living/weatherfront.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {journey,worldKey,unpack} from '../src/regions/journey.js';
@@ -5,7 +6,7 @@ import {makeConfig} from '../src/regions/atlas.js';
 import {currentRecipe,chartWorld,bindCampaign} from '../src/living/foundations.js';
 import {gameState,encounter} from '../src/living/expedition.js';
 import {blueprint,sectionMesh,selectSection,sectionStream} from '../src/regions/sections.js';
-import {fallGeometry,stepFall,fallingBeam} from '../src/living/fall.js';
+import {fallGeometry,stepFire,fallingBeam,incident,districtFloor} from '../src/living/fall.js';
 import {available,observe,reachable,fieldGeometry} from '../src/living/field.js';
 import {vent,convection,temperature} from '../src/living/thermals.js';
 import {corridor} from '../src/regions/stream.js';
@@ -20,41 +21,65 @@ function slot(){
 }
 function fresh(scenario='landed',storage=slot(),recipe=config){
   const job={seed:recipe.seed,recipe,scenario,address:[0,0,0],day:1};
-  const Planet=chartWorld({job}),Campaign=bindCampaign({Planet}),Encounter=encounter({Campaign});
+  const Planet=chartWorld({job}),Campaign=bindCampaign({Planet}),Skywell=skywell({Planet}),Wind=wind({Skywell});
+  const Encounter=encounter({Campaign,Skywell,Wind,Fire:fire({Skywell,Wind})});
   const start=gameState({job,Campaign,Encounter});
   return journey(recipe,storage,{persistentCanopy:true,opening:true,start});
 }
-function dive(g){
-  for(let i=0;i<600&&g.s.fall;i++)g.step({dive:1},1/60);
-  assert.ok(g.docked());
-  assert.equal(g.s.chronicle.field.escape,'landed');
-}
-test('a new game shows the warning, opens a glider and keeps the landing after reload',()=>{
+test('the warning waits for input and a long dive continues through reload',()=>{
   const storage=slot(),g=fresh('warning',storage);
-  assert.equal(g.s.fall.flight,false);
   for(let i=0;i<721;i++)g.step({},1/60);
-  assert.ok(g.s.p.gliding&&g.s.fall.flight);
+  assert.ok(g.s.fall&&g.s.p.grounded);
+  g.command('glide');
+  for(let i=0;i<1200;i++)g.step({dive:1},1/60);
+  assert.ok(!g.s.fall&&g.s.p.gliding&&g.s.p.y<-500&&!g.docked());
+  assert.ok(g.save());
   const resume=fresh('warning',storage);
-  assert.ok(resume.s.fall.flight);
-  dive(resume);
-  assert.equal(fresh('warning',storage).s.fall,undefined);
-  assert.ok(reachable(resume.s));
+  assert.deepEqual(resume.s.p,g.s.p);
+  assert.deepEqual(resume.s.fire,g.s.fire);
+  assert.equal(resume.s.site.id,g.s.site.id);
+  const damaged=JSON.parse(g.snapshot());damaged.passage.pilot.x='missing';
+  assert.throws(()=>unpack(config,JSON.stringify(damaged)));
+  resume.command('recall');
+  assert.ok(resume.docked()&&reachable(resume.s));
 });
-test('fire geometry and retries preserve the launch position and do not grant items',()=>{
-  const g=fresh('flying'),s=g.s;
-  const shape=fallGeometry(s.fall,s.fall.from);
+test('fire hits wear the sail without resetting flight, evacuation and destroyed decks persist',()=>{
+  const storage=slot(),g=fresh('flying',storage),s=g.s;
+  const shape=fallGeometry(s.rim,s.fire.seconds,s.rim.rooms.from);
   assert.ok(shape.length>2000&&shape.every(Number.isFinite));
-  for(let i=0;i<3;i++){
-    s.fall.cooldown=0;
-    const [x,y,z]=fallingBeam(s.fall,i);
-    Object.assign(s.p,{x,y,z});
-    assert.equal(stepFall(s,0),i<2?'flying':'retry');
-  }
   const bag=structuredClone(s.book.civic.bag);
-  g.command('recall');
-  assert.equal(s.fall.damage,0);
-  assert.deepEqual(s.book.civic.bag,bag);
-  dive(g);
+  const [a,b,c]=s.rim.rooms.decks.at(-1).at;
+  assert.equal(districtFloor(s,a,c,b+.05),b);
+  for(let i=0;i<3;i++){
+    s.fire.cooldown=0;
+    const [x,y,z]=fallingBeam(s.rim,s.fire.seconds,i);
+    Object.assign(s.p,{x,y,z});
+    stepFire(s,0);
+    assert.equal(s.fire.damage,i+1);
+    assert.equal(s.p.y,y);
+  }
+  assert.ok(s.chronicle.field.condition<100&&s.p.gliding);
+  stepFire(s,60);
+  assert.equal(districtFloor(s,a,c,b+.05),-Infinity);
+  assert.ok(g.save());
+  const restored=fresh('warning',storage).s;
+  assert.deepEqual(incident(restored.rim,restored.fire.seconds),{lost:24,evacuated:24,active:false});
+  assert.deepEqual(restored.book.civic.bag,bag);
+});
+test('steer to Mender’s Rest without recall, land on the rendered surface and relaunch',()=>{
+  const storage=slot(),g=fresh('warning',storage);
+  g.command('glide');
+  const {p,rim}=g.s,[x,y,z]=rim.rooms.refuge.at;
+  for(let i=0;i<900&&!p.grounded;i++){
+    const turn=Math.max(-1,Math.min(1,(g.s.yaw-Math.atan2(p.x-x,p.z-z))*8));
+    g.step({turn,dive:i>=90},1/60);
+  }
+  assert.ok(p.grounded&&Math.abs(p.x-x)<14&&Math.abs(p.z-z)<14);
+  assert.equal(p.y,y);
+  assert.equal(g.s.chronicle.field.escape,'landed');
+  assert.equal(fresh('warning',storage).s.p.y,y);
+  g.step({glide:true},1/60);
+  assert.ok(p.gliding);
 });
 test('a factory state installs once and survives actual save serialization in the same game',async()=>{
   const result=await worldFactory().build({scenario:'nursery',size:64});

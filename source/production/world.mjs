@@ -13,6 +13,7 @@ import {cellMeshes} from '../src/regions/cell.js';
 import {villageObstacles} from '../src/regions/village.js';
 import {blueprint,sectionMesh} from '../src/regions/sections.js';
 import {resources} from '../src/living/field.js';
+import {skywell,wind,fire} from '../src/living/weatherfront.js';
 import {encounter,gameState} from '../src/living/expedition.js';
 import {chartWorld,bindCampaign,currentRecipe} from '../src/living/foundations.js';
 import {planet,succession,skyState} from '../src/living/planet.js';
@@ -41,7 +42,7 @@ export function normalize(input={}) {
 // silently change the registered signature, drop inputs, or swap assets
 // merely because two dependencies happen to be typed as objects.
 const ports={
-  Planet:[],Campaign:['Planet'],Geometry:['Planet'],Variation:['Geometry'],PBRMaterials:['Variation'],TextureGeneration:['PBRMaterials'],LOD:['Geometry'],
+  Planet:[],Campaign:['Planet'],Skywell:['Planet'],Wind:['Skywell'],Fire:['Skywell','Wind'],Geometry:['Planet'],Variation:['Geometry'],PBRMaterials:['Variation'],TextureGeneration:['PBRMaterials'],LOD:['Geometry'],
   Bark:['TextureGeneration'],Branch:['Variation'],Root:['Branch'],Leaf:['TextureGeneration','Variation'],
   Moss:['Variation','PBRMaterials'],Fungi:['Variation','LOD'],Timber:['TextureGeneration'],
   Rope:['PBRMaterials'],Fabric:['PBRMaterials'],Metalwork:['PBRMaterials'],Fasteners:['Metalwork','Timber'],
@@ -49,12 +50,12 @@ const ports={
   FoliageCluster:['CanopyVolume','LOD'],Vegetation:['Leaf','Moss','GiantTree','FoliageCluster'],
   Buildings:['Timber','Metalwork','Fabric','Fasteners','LOD'],Bridges:['Timber','Fasteners','Rope','LOD'],
   Platforms:['Timber','Fasteners','LOD'],Characters:['Fabric','Metalwork'],Creatures:['Variation','PBRMaterials'],
-  Glider:['Characters','Rope','Fabric','Fasteners'],Forest:['GiantTree','Vegetation','Fungi','Creatures'],
-  Settlement:['Buildings','Bridges','Platforms','Characters','Glider'],Biome:['Variation','Forest'],
-  Cohort:['Forest','Biome'],Airflow:['Planet','Biome'],Community:['Settlement','Campaign','Cohort'],
+  Glider:['Characters','Rope','Fabric','Fasteners'],Forest:['GiantTree','Vegetation','Fungi','Creatures','Skywell'],
+  Settlement:['Buildings','Bridges','Platforms','Characters','Glider','Skywell','Forest'],Biome:['Variation','Forest'],
+  Cohort:['Forest','Biome'],Airflow:['Planet','Biome','Wind'],Community:['Settlement','Campaign','Cohort'],
   Atmosphere:['Biome','PBRMaterials','Airflow'],Region:['Atmosphere','Settlement','Forest','Biome','Cohort','Community','Campaign'],
   Optimization:['Region','LOD'],TreeBlueprint:['Branch','Geometry'],TreeSection:['TreeBlueprint','LOD'],
-  Entity:['TreeBlueprint','Community'],Encounter:['Campaign'],GameState:['Campaign','Encounter'],
+  Entity:['TreeBlueprint','Community'],Encounter:['Campaign','Skywell','Wind','Fire'],GameState:['Campaign','Encounter'],
   Streaming:['Optimization','TreeSection','Entity','GameState'],Validation:['Streaming','Region'],
   WorldBuild:['Validation','Streaming','Region']
 };
@@ -114,7 +115,7 @@ export function worldFactory(documents=loadDocuments()) {
       state={assets:{},cache:[]};
       return chartWorld({job});
     },
-    Campaign:bindCampaign,
+    Campaign:bindCampaign,Skywell:skywell,Wind:wind,Fire:fire,
     Geometry({job,Planet}) {
       const {address,recipe}=Planet,day=job.day;
       const config=makeConfig(recipe.seed,recipe),site=siteAt(config,...address);
@@ -171,18 +172,20 @@ export function worldFactory(documents=loadDocuments()) {
     Creatures:({Variation,PBRMaterials})=>({seed:Variation.seed,humidity:PBRMaterials.humidity,bind:mesh('moths',moths(state.site,0))}),
     Glider:({Characters,Rope,Fasteners,Fabric})=>({wing:Fabric.material,pilot:Characters.bind.sha256,line:Rope.material,pin:Fasteners.radius,
       deployed:mesh('rig',regionalPilot({x:0,y:0,z:0,facing:0,vy:0,wings:1,gliding:true},0,true,false))}),
-    Forest:({GiantTree,Vegetation,Fungi,Creatures})=>({wood:GiantTree.meshes,hosts:Vegetation.hosts,
+    Forest:({GiantTree,Vegetation,Fungi,Creatures,Skywell})=>({
+      rim:{well:Skywell.well.id,sections:Skywell.well.sections,stems:Skywell.well.stems},wood:GiantTree.meshes,hosts:Vegetation.hosts,
       understory:[...Fungi.meshes,...Vegetation.canopy],pollinators:Creatures.bind}),
-    Settlement:({Buildings,Platforms,Bridges,Characters,Glider})=>({geometry:[...Buildings.meshes,...Bridges.meshes],
+    Settlement:({Buildings,Platforms,Bridges,Characters,Glider,Skywell,Forest})=>({
+      well:Forest.rim.well,rooms:Skywell.rooms,market:Skywell.market,geometry:[...Buildings.meshes,...Bridges.meshes],
       platforms:Platforms,actors:[Characters.bind,Glider.deployed]}),
     Biome:({Variation,Forest})=>({id:state.site.profile,name:Variation.profile,weight:state.site.distribution,trees:Forest.hosts.length}),
     Cohort({job,Forest,Biome}){
       const ecosystem=succession(state.site,job.day);
       return {...ecosystem,season:season(job.day).name,hosts:Forest.hosts.length,profile:Biome.id};
     },
-    Airflow({Planet,Biome,job}){
+    Airflow({Planet,Biome,job,Wind}){
       const [x,y,z]=Planet.position,time=Math.max(0,job.day-1)*DAY_SECONDS;
-      return {profile:Biome.id,time,deck:airAt(state.site,x,y,z,time),
+      return {profile:Biome.id,time,skywell:Wind,deck:airAt(state.site,x,y,z,time),
         rim:airAt(state.site,x,y,z-26,time),conditions:skyState(state.site,time)};
     },
     Community({Settlement,Campaign,Cohort,job}){
@@ -223,6 +226,10 @@ export function worldFactory(documents=loadDocuments()) {
     Streaming:({Optimization,TreeSection,Entity,GameState})=>({budget,levels:Optimization.levels,
       sections:TreeSection.count,nodes:Entity.nodes.length,scenario:GameState.mode,uniqueBytes:[...blobs.values()].reduce((n,v)=>n+v.byteLength,0)}),
     Validation({Streaming,Region}) {
+      const {Skywell,Settlement,Fire,Forest}=state.assets;
+      if(Settlement.well!==Skywell.well.id||Fire.seed!==Skywell.well.seed||
+        Settlement.rooms.decks.some((d,i)=>d.tree>=Forest.rim.stems||Fire.ignitions[i].id!==d.id))
+        throw Error('Unbound Rimwatch supports');
       if (!Streaming.levels.every(l=>l.triangles>0) ||
           ![...Region.meshes,...Region.dynamics].every(m=>blobs.has(m.sha256))) throw Error('Incomplete geometry');
       for(const [sha,buf] of blobs)if(digest(buf)!==sha)throw Error('Resource changed after creation');

@@ -1,0 +1,27 @@
+{
+  "id": "Fire",
+  "version": "1",
+  "inputs": {
+    "job": "object",
+    "Skywell": "object",
+    "Wind": "object"
+  },
+  "outputs": {
+    "asset": "object"
+  },
+  "steps": [
+    {
+      "id": "make",
+      "version": "1",
+      "use": "canopy.Fire",
+      "bind": {
+        "job": "input.job",
+        "Skywell": "input.Skywell",
+        "Wind": "input.Wind"
+      }
+    }
+  ],
+  "publish": {
+    "asset": "make.asset"
+  }
+}

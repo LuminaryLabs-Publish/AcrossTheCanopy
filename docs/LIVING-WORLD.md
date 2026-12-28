@@ -1,6 +1,6 @@
 # Living world
 
-A fresh default world opens in the burning Skywell. Press Space or tap to jump. Steer with A and D, then hold Shift to dive below the burning spars. At Braidwood take the resin with H and press J for the raft crews. See [the expedition guide](EXPEDITION.md) for controls and recovery.
+A fresh default world opens in the burning Skywell. Press Space or tap to jump. Steer with A and D, then hold Shift to dive below the burning spars. At any depth, bank east or west into the trees and turn back. [Rimwatch](RIMWATCH.md) covers the full descent. Use R for an optional return to the last safe deck. At Braidwood take the resin with H and press J for the raft crews. See [the expedition guide](EXPEDITION.md) for controls and recovery.
 
 An older walking save retains training. Walk six metres using WASD or the touch stick. Open Journal with J, fit the glider, launch with G and brake with S or B. Use R to return to the last landing. Journal also leads to both adventures. The Deck and Craft menus keep the regional jobs, lifts, equipment, workshops and cargo routes.
 
@@ -15,16 +15,19 @@ Edit source/data/ and source/production/ in this repository. Run from source/ wi
 ```text
 data/planet.json + profiles.json + habitats.json + seasons.json + campaign.json + expedition.json
   AcrossTheCanopy.nexus
-    Planet -> Campaign -> Encounter -> GameState
+    Planet -> Campaign + Skywell
+    Skywell -> Wind -> Fire
+    Campaign + Skywell + Wind + Fire -> Encounter -> GameState
     Branch + Geometry -> TreeBlueprint -> TreeSection + Entity
     Planet -> Geometry -> Variation, LOD -> finishes and components
-    Forest -> Biome -> Cohort, Airflow -> Atmosphere
+    Skywell -> Forest -> Biome -> Cohort, Airflow + Wind -> Atmosphere
+    Skywell + Forest -> Settlement
     Settlement + Campaign + Cohort -> Community
     Region -> Optimization
     Optimization + GameState + TreeSection + Entity -> Streaming -> Validation -> WorldBuild
 ```
 
-The browser executes Planet, Campaign, Encounter and GameState with Sequence on living-world startup. The streaming code builds nearby cells from the same generators as the offline job. The offline graph has 45 child documents. Its root output includes assets, byte references, diagnostics, normalized inputs and the Engine revision. The lock binds the recipes, data and providers. A build replays before export and reads back every generated resource.
+The browser executes Planet, Campaign, Skywell, Wind, Fire, Encounter and GameState with Sequence on living-world startup. The streaming code builds nearby cells from the same generators as the offline job. The offline graph has 48 child documents. Its root output includes assets, byte references, diagnostics, normalized inputs and the Engine revision. The lock binds the recipes, data and providers. A build replays before export and reads back every generated resource.
 
 ```sh
 npm ci

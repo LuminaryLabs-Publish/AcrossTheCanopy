@@ -1,3 +1,5 @@
+import {rimwatch,localProfile} from '../living/rimwatch.js';
+import {rimWind} from '../living/weatherfront.js';
 import {vent,convection} from '../living/thermals.js';
 import {bendWind} from '../living/air.js';
 import { forestField } from './caverns.js';
@@ -72,7 +74,7 @@ function sample(values, f) {
  * Bright exposed north rims feed the main convection column, smaller openings
  * lift on the other three routes. Living groves also convect above heated vents.
  */
-export function airAt(site, x, y, z, t = 0) {
+export function airAt(site, x, y, z, t = 0, rim) {
   if (!site || ![x, y, z, t, site.x, site.y, site.z].every(Number.isFinite))
     throw new TypeError('airAt needs a site, world coordinates and simulation time.');
   if (![site.wind ?? 0.5, site.light ?? 0.5].every(Number.isFinite))
@@ -116,7 +118,8 @@ export function airAt(site, x, y, z, t = 0) {
     (1 - smooth((Math.abs(dy) - 2) / 7));
   const rise = local * (lift * (1 - 0.98 * leeOfDeck) - lee);
   // A still, sunlit opening can convect without driving the horizontal rotor.
-  const well = wellInfluence(site.well,x,y,z);
+  const localWell=site.config?.living?localProfile(site.config.seed,x,y,z):null;
+  const well = wellInfluence(localWell??(site.well?.profile?null:site.well),x,y,z);
   const draft = well ? 3.5 + 1.2*Math.sin(y*.023+t*.65) : 0;
   const drift = speed*(1-.94*well);
   const air={ x: Math.sin(angle)*drift+0, y: rise*(1-well)+well*draft+0, z: Math.cos(angle)*drift+0 };
@@ -129,5 +132,6 @@ export function airAt(site, x, y, z, t = 0) {
   }
   if(!site.config?.living)return air;
   air.y+=local*convection(vent(site),x,y,z,t);
-  return bendWind(site.config,x,y,z,air);
+  const bent=bendWind(site.config,x,y,z,air);
+  return rimWind(rim?.well??rimwatch(site.config.seed),x,y,z,t,bent,rim?.wind);
 }

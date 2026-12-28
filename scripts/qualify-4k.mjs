@@ -32,7 +32,7 @@ const routes=[['settlement','wilds=1&vista=city'],['flight','wilds=1'],['cavern'
   ['lift','world=lift'],['storyNormal','story=signal'],['signal','story=signal&capture=1']];
 // Additional diagnostic route through the actual opening, never a replacement
 // for the six standard workloads or the physical display endurance run.
-if(probe && process.argv.includes('--forest'))routes.push(['skywell','']);
+if((probe||readback) && process.argv.includes('--forest'))routes.push(['skywell','']);
 await mkdir(dir,{recursive:true});
 async function run([name,query],seconds,index) {
   const page=await browser.newPage({viewport:quick?{width:1280,height:720}:probe?{width:3840,height:2160}:null});

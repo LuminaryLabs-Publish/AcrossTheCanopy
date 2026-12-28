@@ -7,7 +7,9 @@
     "Bridges": "object",
     "Platforms": "object",
     "Characters": "object",
-    "Glider": "object"
+    "Glider": "object",
+    "Skywell": "object",
+    "Forest": "object"
   },
   "outputs": {
     "asset": "object"
@@ -23,7 +25,9 @@
         "Bridges": "input.Bridges",
         "Platforms": "input.Platforms",
         "Characters": "input.Characters",
-        "Glider": "input.Glider"
+        "Glider": "input.Glider",
+        "Skywell": "input.Skywell",
+        "Forest": "input.Forest"
       }
     }
   ],

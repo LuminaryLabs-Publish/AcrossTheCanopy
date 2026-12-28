@@ -16,22 +16,23 @@ const greens = [0x356848, 0x518235, 0x719338, 0x205b43, 0x94ac43].map((x) => tin
 
 // Sweep lobed rings in a transported frame. Use radial normals on the
 // continuous wood, retaining sharp silhouettes on moss and shelf lips.
-export function sweep(m, path, phase, n) {
+export function sweep(m, path, phase, n, trunk=false) {
   let frame = [0, 0, 1],
     last;
 
   path.forEach(([x, y, z, r], i) => {
     const a = path[Math.max(0, i - 1)],
       b = path[Math.min(path.length - 1, i + 1)];
-    const tangent = norm([b[0] - a[0], b[1] - a[1], b[2] - a[2]]);
+    const tangent = trunk?[0,1,0]:norm([b[0] - a[0], b[1] - a[1], b[2] - a[2]]);
     const v = norm(cross(tangent, frame));
     frame = cross(v, tangent);
     const ring = [];
     for (let k = 0; k < n; k++) {
       const angle = (k * tau) / n,
-        f = angle * 5 + i * 0.56 + phase;
+        station=trunk?y/18:i,
+        f = angle * 5 + station * 0.56 + phase;
       const d = frame.map((c, j) => c * cos(angle) + v[j] * sin(angle));
-      const w = r * (1 + 0.086 * sin(f) + 0.064 * cos(angle * 3 - i * 0.38));
+      const w = r * (1 + 0.086 * sin(f) + 0.064 * cos(angle * 3 - station * 0.38));
       ring.push([x + w * d[0], y + w * d[1], z + w * d[2], d]);
     }
     if (last)
@@ -142,7 +143,7 @@ export function archMesh(config, row, lod = 0) {
     if (kind === 'root') {
       sweep(m, path, rand() * tau, [7,5,3][lod]);
       if (!lod)
-        for (let k = 6; k < 28; k += 3) {
+        for (let k = 6; k < Math.min(path.length,28); k += 3) {
           const [x, y, z, r] = path[k];
           for (let j = 0; j < 4; j++)
             hanging(

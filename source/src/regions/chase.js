@@ -59,7 +59,7 @@ export function chase(s,aspect,first,still,memory={}) {
       const ground=s.terrain.floor(p.x,p.z,p.y+.1,book.day);
       if(Number.isFinite(ground)) back=Math.min(back,Math.max(.15,(eye-ground-.16)/Math.sin(pitch)));
     }
-    if(s.config?.caverns||s.config?.wilds)for(const edge of boughs(s.config).nearby(p.x,p.z))
+    if(s.config?.caverns||s.config?.wilds)for(const edge of boughs(s.config).nearby(p.x,p.z,p.y))
       back=limitBoom([p.x,eye,p.z],ray,back,edge,obstruction);
     const local=a=>[p.x-a.x,eye-a.y,p.z-a.z];
     const here=local(site);

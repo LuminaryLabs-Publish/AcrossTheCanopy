@@ -1,0 +1,298 @@
+{
+  "build": "376a6b6e89c05564aef1d7b98ef24051dbe13cb1028e1f17d9de6b25266347c5",
+  "base": "2b3ca69100732c8be9b1c068044eaf64eb219aed",
+  "engine": "7f5f0125d267c2b42e067b9f914b9d0c8bec60b3",
+  "checks": {
+    "tests": 311,
+    "failed": 0,
+    "identicalBundles": true,
+    "recipes": 48,
+    "productionLock": "sha256:7a8a568dfb250507f8480b80cc17e0ec876b2bff39884bc6e724d70510a56781",
+    "resourcesReopened": 33,
+    "seeds": 40,
+    "restored": 200,
+    "syntheticChoices": 2048,
+    "controllerRoutes": 2,
+    "habitats": 36,
+    "streamed": 1134,
+    "sectionFlights": 3,
+    "atlasFallback": true,
+    "descentMetresFromMarket": 10000
+  },
+  "opening": {
+    "seed": 41731,
+    "depth": 20736,
+    "sectionHeight": 288,
+    "sectionCount": 72,
+    "pilotFromRentedRooms": [
+      {
+        "x": 333.1312753145725,
+        "y": -45.36563749607424,
+        "z": -2010.6432976696735,
+        "gap": -201.3727732598354,
+        "frames": 861,
+        "site": "3:-2:-18",
+        "empty": true
+      },
+      {
+        "x": 711.2580495483076,
+        "y": -35.90910315276427,
+        "z": -2015.5473358516945,
+        "gap": 178.70673941655582,
+        "frames": 1061,
+        "site": "6:-2:-18",
+        "empty": true
+      },
+      {
+        "x": 851.1523825732561,
+        "y": -39.59039598515907,
+        "z": -2015.9366492733336,
+        "gap": 318.6063748837496,
+        "frames": 494,
+        "site": "8:-2:-18",
+        "empty": false
+      },
+      {
+        "x": 968.1355970159564,
+        "y": -40.45089445057249,
+        "z": -2015.8714510695422,
+        "gap": 435.5679283860853,
+        "frames": 451,
+        "site": "9:-2:-18",
+        "empty": false
+      },
+      {
+        "x": 1086.1481509098378,
+        "y": -41.134076358142245,
+        "z": -2015.755981144198,
+        "gap": 553.5577832834093,
+        "frames": 456,
+        "site": "10:-2:-18",
+        "empty": false
+      },
+      {
+        "x": 1211.2175658262142,
+        "y": -38.950241040888905,
+        "z": -2015.9182882946093,
+        "gap": 678.683264570478,
+        "frames": 456,
+        "site": "11:-2:-18",
+        "empty": false
+      },
+      {
+        "x": 398.70628088530424,
+        "y": -35.02147851003297,
+        "z": -2016.6337266280404,
+        "gap": -133.5607453771717,
+        "frames": 2687,
+        "site": "4:-2:-18",
+        "empty": true
+      }
+    ],
+    "continuousDive": {
+      "steps": 27437,
+      "sections": 72,
+      "x": 27.02092226885844,
+      "y": -20640.312269623788,
+      "z": -2021.5141323340945,
+      "gliding": true,
+      "well": 20735
+    },
+    "metreSamples": 41474,
+    "minimumStemClearance": 47.87667484994978,
+    "partialFlights": "Independent glider starts at 73 boundary heights, east and west. Each must reach +410 m and get back inside -45 m with normal steering.",
+    "returns": 146,
+    "minimumPenetration": 413.88611480138854,
+    "detours": [
+      {
+        "y": -1056,
+        "side": -1,
+        "ok": true,
+        "peak": 419.25659964950137,
+        "maxZ": 26.85693461847336,
+        "i": 3671,
+        "dy": 34.12855946107993,
+        "offset": -24,
+        "dip": 0
+      },
+      {
+        "y": -7392,
+        "side": -1,
+        "ok": true,
+        "peak": 426.93451385538924,
+        "maxZ": 44.0805346342554,
+        "i": 3514,
+        "dy": 34.07829502985351,
+        "offset": 24,
+        "dip": 0
+      }
+    ],
+    "reportSha256": "1f44f076c3deb15558f4725035bef32221caf54d623ec6996793d2e63f72ec1b"
+  },
+  "browser": {
+    "clock": "Real time with software WebGL",
+    "marketAccess": "player recall",
+    "steps": [
+      {
+        "name": "warning",
+        "site": "0:0:-14",
+        "elapsed": 0.4833333333333333,
+        "escape": "warning",
+        "items": 0,
+        "sections": 0,
+        "gliding": false,
+        "panel": ""
+      },
+      {
+        "name": "flight",
+        "site": "0:-1:-15",
+        "elapsed": 13.10000000000023,
+        "escape": "flying",
+        "items": 0,
+        "sections": 0,
+        "gliding": true,
+        "panel": ""
+      },
+      {
+        "name": "landing",
+        "site": "0:0:0",
+        "elapsed": 18.533333333333562,
+        "escape": "landed",
+        "items": 0,
+        "sections": 5,
+        "gliding": false,
+        "panel": ""
+      },
+      {
+        "name": "crew",
+        "site": "0:0:0",
+        "elapsed": 22.916666666666647,
+        "escape": "landed",
+        "items": 1,
+        "choice": "ferry",
+        "sections": 25,
+        "gliding": false,
+        "panel": "logbook"
+      },
+      {
+        "name": "resume",
+        "site": "0:0:0",
+        "elapsed": 1.183333333333334,
+        "escape": "landed",
+        "items": 1,
+        "choice": "ferry",
+        "sections": 10,
+        "gliding": false,
+        "panel": ""
+      },
+      {
+        "name": "recovered",
+        "site": "0:0:0",
+        "elapsed": 9.850000000000069,
+        "escape": "landed",
+        "items": 1,
+        "choice": "ferry",
+        "sections": 5,
+        "gliding": false,
+        "panel": ""
+      }
+    ],
+    "errors": []
+  },
+  "captures": {
+    "clock": "Stepped software WebGL. Non-null save names are restored pilot states.",
+    "images": [
+      {
+        "label": "01-Rimwatch",
+        "site": "0:0:-14",
+        "save": null,
+        "x": -9.463785128705098,
+        "y": 214,
+        "z": -1550.595206695335,
+        "buffer": [
+          608,
+          342
+        ],
+        "sha256": "56f032095964699d462b084f0df4225440950c890d5cbbaea1b11eb6ca31262a"
+      },
+      {
+        "label": "02-Escape",
+        "site": "0:0:-14",
+        "save": null,
+        "x": -7.070111715524681,
+        "y": 192.97236875287695,
+        "z": -1592.1938273277685,
+        "buffer": [
+          608,
+          342
+        ],
+        "sha256": "014d14a4ed6c75ee966a9a7d28057a75deb1db2e4a4fec940d5611c11f27db49"
+      },
+      {
+        "label": "03-Descent",
+        "site": "0:-2:-16",
+        "save": null,
+        "x": -4.783334887960152,
+        "y": -43.27695990311204,
+        "z": -1764.1387281658488,
+        "buffer": [
+          608,
+          342
+        ],
+        "sha256": "32408c9fa4c7cd48ddd7b84853987a0bd6998d48cdabbfc68322e8f029e57fc6"
+      },
+      {
+        "label": "flight-1095",
+        "site": "10:-2:-18",
+        "save": "flight-1095",
+        "x": 1100.6852884711795,
+        "y": -39.70524111265871,
+        "z": -2016.1260463872914,
+        "buffer": [
+          608,
+          342
+        ],
+        "sha256": "a711a55c318d43c3aa125e52d5ce3e4700d9d083e1136783bb6b81d644fdb15b"
+      },
+      {
+        "label": "flight-390",
+        "site": "3:-2:-18",
+        "save": "flight-390",
+        "x": 378.40261366064175,
+        "y": -34.56638564447799,
+        "z": -2015.1531098235275,
+        "buffer": [
+          608,
+          342
+        ],
+        "sha256": "4998cf6eb737e7f70ef1ba57e5e61cb0356c7129e9cec38d05103c8688e57e89"
+      },
+      {
+        "label": "depth-10368",
+        "site": "8:-144:-18",
+        "save": "depth-10368",
+        "x": 884.1824636724601,
+        "y": -10258.94387119213,
+        "z": -2015.6950237475937,
+        "buffer": [
+          608,
+          342
+        ],
+        "sha256": "4cfbbde038f6224761d9f894cbb5e06a733394f993da23636490fbd0ffd4956c"
+      }
+    ]
+  },
+  "native4k": {
+    "hardware": false,
+    "accepted": false,
+    "diagnostic": "Error: page.evaluate: Error: Across the Canopy needs WebGL2. Retry",
+    "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+    "offscreenFrame": [
+      3840,
+      2160
+    ],
+    "frameSha256": "6d422f5670a6397a3fc3dec9e3a6c6262a981fe25ac79103a9f63f039a13253e",
+    "fps": null,
+    "followUp": "Rerun the native performance suite on a hardware WebGL2 GPU and physical UHD display."
+  }
+}

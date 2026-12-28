@@ -9,6 +9,7 @@ import {buildId} from '../build-id.mjs';
 import {digest,loadDocuments,provider} from '../production/runtime.mjs';
 import {makeConfig} from '../src/regions/atlas.js';
 import {chartWorld,bindCampaign,currentRecipe} from '../src/living/foundations.js';
+import {skywell,wind,fire} from '../src/living/weatherfront.js';
 import {encounter,gameState} from '../src/living/expedition.js';
 import {journey,unpack,worldKey} from '../src/regions/journey.js';
 import {campaign,canStart,validLog} from '../src/living/chronicle.js';
@@ -17,7 +18,7 @@ import {resolveScene} from '../src/living/adventures.js';
 const folder=resolve(process.argv[2]??'../evidence/states');
 mkdirSync(folder,{recursive:true});
 const documents=loadDocuments(),engine=createEngine();
-const ops={Planet:chartWorld,Campaign:bindCampaign,Encounter:encounter,GameState:gameState};
+const ops={Planet:chartWorld,Campaign:bindCampaign,Skywell:skywell,Wind:wind,Fire:fire,Encounter:encounter,GameState:gameState};
 engine.installKit(defineRuntimeKit({id:'canopy-state-check',operations:Object.entries(ops).map(([name,fn])=>
   provider('canopy.'+name,documents.get(name).inputs,input=>({asset:fn(input)})))}));
 async function produce(id,inputs){
@@ -33,7 +34,10 @@ for(const [i,seed] of seeds.entries()){
   const job={seed,recipe:config,day:1,address:[0,0,0]};
   const Planet=await produce('Planet',{job});
   const Campaign=await produce('Campaign',{job,Planet});
-  const Encounter=await produce('Encounter',{job,Campaign});
+  const Skywell=await produce('Skywell',{job,Planet});
+  const Wind=await produce('Wind',{job,Skywell});
+  const Fire=await produce('Fire',{job,Skywell,Wind});
+  const Encounter=await produce('Encounter',{job,Campaign,Skywell,Wind,Fire});
   for(const scenario of ['warning','flying','landed','torn','nursery']){
     const start=await produce('GameState',{job:{...job,scenario},Campaign,Encounter});
     const db=new Map(),key=worldKey(config),storage={getItem:k=>db.get(k)??null,setItem:(k,v)=>db.set(k,v)};
@@ -48,9 +52,11 @@ for(const [i,seed] of seeds.entries()){
     const restored=journey(config,storage,{persistentCanopy:true,opening:true});
     assert.equal(restored.snapshot(),bytes);
     if(scenario==='flying'||scenario==='warning'){
-      assert.equal(restored.s.fall.flight,scenario==='flying');
+      assert.equal(restored.s.p.gliding,scenario==='flying');
+      if(scenario==='warning')restored.command('glide');
+      for(let i=0;i<540;i++)restored.step({dive:1},1/60);
+      assert.ok(restored.s.p.gliding&&restored.s.p.y<0);
       restored.command('recall');
-      for(let i=0;i<540&&restored.s.fall;i++)restored.step({dive:1},1/60);
       assert.ok(restored.docked()&&!restored.s.fall);
     }
     if(scenario==='nursery')assert.ok(restored.s.chronicle.gardens[start.home]);

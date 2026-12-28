@@ -4,7 +4,8 @@
   "inputs": {
     "job": "object",
     "Planet": "object",
-    "Biome": "object"
+    "Biome": "object",
+    "Wind": "object"
   },
   "outputs": {
     "asset": "object"
@@ -17,7 +18,8 @@
       "bind": {
         "job": "input.job",
         "Planet": "input.Planet",
-        "Biome": "input.Biome"
+        "Biome": "input.Biome",
+        "Wind": "input.Wind"
       }
     }
   ],

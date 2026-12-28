@@ -3,7 +3,10 @@
   "version": "1",
   "inputs": {
     "job": "object",
-    "Campaign": "object"
+    "Campaign": "object",
+    "Skywell": "object",
+    "Wind": "object",
+    "Fire": "object"
   },
   "outputs": {
     "asset": "object"
@@ -15,7 +18,10 @@
       "use": "canopy.Encounter",
       "bind": {
         "job": "input.job",
-        "Campaign": "input.Campaign"
+        "Campaign": "input.Campaign",
+        "Skywell": "input.Skywell",
+        "Wind": "input.Wind",
+        "Fire": "input.Fire"
       }
     }
   ],

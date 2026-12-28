@@ -1,4 +1,5 @@
-import {startFall,stepFall} from '../living/fall.js';
+import {jump,stepFire,districtFloor,byFire} from '../living/fall.js';
+import {passageState,validPassage,restoreRim} from '../living/passage.js';
 import {freshField,observe} from '../living/field.js';
 import {projectObstacles} from '../living/landmarks.js';
 import {actOnLog,validLog,freshLog,collectOutcome,recordWalk,passageSeconds,survey} from '../living/chronicle.js';
@@ -68,6 +69,7 @@ export function unpack(config, raw) {
   if (
     data?.version !== 1 ||
     !validAddress(data.home) ||
+    !validPassage(data.passage,config,data.chronicle?.field?.escape) ||
     (config.living && !validLog(data.chronicle,data.book?.day)) ||
     (config.cities && (!validJournal(data.book?.civic) || !inhabited(siteAt(config,...data.home)))) ||
     !validBook(data.book, config.version === 2) ||
@@ -118,7 +120,7 @@ export function journey(config, storage, {persistentCanopy=false,opening=false,s
       if(!validLog(s.chronicle,s.book.day))throw Error('Invalid initial game state');
     }
     s.chronicle.field??=freshField(!saved&&opening&&writable);
-    if(s.chronicle.field.escape!=='landed')startFall(s,s.chronicle.field.escape==='flying');
+    restoreRim(s,scenario,saved?.passage);
   }
   const tell = (text) => {
     s.note = text;
@@ -131,7 +133,7 @@ export function journey(config, storage, {persistentCanopy=false,opening=false,s
     Math.abs(s.p.y - s.site.y) < 0.08 &&
     Math.hypot(s.p.x - s.site.x, s.p.z - s.site.z) < 14.1;
   function snapshot(){
-    const payload=JSON.stringify({version:1,config,home:address(s.home),book:s.book,
+    const payload=JSON.stringify({version:1,config,home:address(s.home),book:s.book,passage:passageState(s),
       ...(s.chronicle?{chronicle:s.chronicle}:{})});
     unpack(config,payload);
     return payload;
@@ -180,10 +182,12 @@ export function journey(config, storage, {persistentCanopy=false,opening=false,s
   if(s.chronicle?.active)log('return');
   function command(action) {
     if(s.fall){
-      if(action==='recall'||!s.fall.flight){startFall(s,true);save();return tell('Bank past the beams · Shift to dive');}
-      return tell('Reach the nets first.');
+      if(action!=='glide'&&action!=='recall')return;
+      jump(s);save();
+      return tell('A / D bank · Shift dives · fly between the trees');
     }
     if (action === 'recall') {
+      if(s.fire)s.chronicle.field.escape='landed';
       s.site = s.home;
       s.ride = null;
       s.p = landing(s.home);
@@ -213,15 +217,24 @@ export function journey(config, storage, {persistentCanopy=false,opening=false,s
     save();
     return tell(result);
   }
-  const floor = (x, z, y) => terrain.floor(x, z, y, s.book.day);
+  const floor = (x,z,y)=>Math.max(terrain.floor(x,z,y,s.book.day),districtFloor(s,x,z,y));
   function step(input, dt) {
     const { p, book, site, ride } = s;
     s.elapsed += dt;
     s.ttl = Math.max(0, s.ttl - dt);
-    if(s.fall&&!s.fall.flight){stepFall(s,dt);if(s.fall.flight)save();return;}
+    stepFire(s,dt);
+    if(s.fall)return;
     s.yaw = wrap(s.yaw - ((input.turn || 0) * 1.75 + (p.gliding ? (input.right || 0) * 1.45 : 0)) * dt);
     s.pitch = Math.max(-1.37, Math.min(1.32, s.pitch + (input.look || 0) * dt));
-    s.air = airAt(site, p.x, p.y, p.z, book.clock);
+    s.air = airAt(site,p.x,p.y,p.z,book.clock,s.rim);
+    if(byFire(s)&&s.fire?.seconds<55){
+      for(const {at:[x,y,z],start} of s.rim.fire.ignitions){
+        const age=s.fire.seconds-start,h=p.y-y;
+        if(age<=-12||age>=7||h<0||h>110)continue;
+        const gain=(1-h/110)*Math.max(0,1-Math.hypot(p.x-x,p.z-z)/(16+h*.13));
+        s.air.y+=s.rim.wind.thermal*gain;
+      }
+    }
     advance(book, dt, undefined, site);
     if (ride) {
       const f = Math.min(1, (ride.time += dt) / ride.duration),
@@ -249,9 +262,9 @@ export function journey(config, storage, {persistentCanopy=false,opening=false,s
           ...input,
           yaw: s.yaw,
           pitch: s.pitch,
-          space: !s.fall && canFly && input.space,
-          glide: !s.fall && canFly && input.glide,
-          jump: !s.fall && input.jump && (canFly || p.grounded),
+          space: canFly && input.space,
+          glide: canFly && input.glide,
+          jump: input.jump && (canFly || p.grounded),
         },
         dt,
         s.air,
@@ -261,19 +274,11 @@ export function journey(config, storage, {persistentCanopy=false,opening=false,s
       const buildings = villageObstacles(site, book.sites[site.id]);
       if(s.chronicle)buildings.push(...projectObstacles(s.chronicle,site.id));
       terrain.resolve(p, site, book.day, buildings);
-      if(s.fall){
-        const result=stepFall(s,dt);
-        if(result==='retry'){startFall(s,true);tell('Another approach · dive between the beams');return;}
-        if(result==='rescued'){
-          delete s.fall;
-          s.chronicle.field.escape='landed';
-          s.book.civic.log.arrival=1;
-          command('recall');
-          tell('The rescue nets held. Gather amber resin beside the landing.');
-          save();
-          return;
-        }
-      }else observe(s,!grounded&&p.grounded);
+      observe(s,!grounded&&p.grounded);
+      if(s.fire&&!grounded&&p.grounded&&s.chronicle.field.escape==='flying'){
+        s.chronicle.field.escape='landed';
+        tell('Safe footing · G to glide again · M for Bell Market');
+      }
       if(walking&&grounded&&p.grounded&&(input.forward||input.right))
         recordWalk(s.chronicle,Math.min(10*dt,Math.hypot(startX-p.x,startZ-p.z)));
       if (p.grounded) s.phase += Math.hypot(p.vx, p.vz) * dt * 1.65;
@@ -284,7 +289,8 @@ export function journey(config, storage, {persistentCanopy=false,opening=false,s
     }
     s.site = nearestSite(config, s.p.x, s.p.y, s.p.z);
     if(s.chronicle)survey(s);
-    if (!s.fall && !config.caverns && docked() && s.home.id !== s.site.id) {
+    if(s.fire&&!ride&&p.grounded&&p.impact>0)save();
+    if (!config.caverns && docked() && s.home.id !== s.site.id) {
       s.home = s.site;
       visit();
       save();

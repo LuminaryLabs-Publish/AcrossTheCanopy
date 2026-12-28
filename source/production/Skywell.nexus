@@ -1,0 +1,25 @@
+{
+  "id": "Skywell",
+  "version": "1",
+  "inputs": {
+    "job": "object",
+    "Planet": "object"
+  },
+  "outputs": {
+    "asset": "object"
+  },
+  "steps": [
+    {
+      "id": "make",
+      "version": "1",
+      "use": "canopy.Skywell",
+      "bind": {
+        "job": "input.job",
+        "Planet": "input.Planet"
+      }
+    }
+  ],
+  "publish": {
+    "asset": "make.asset"
+  }
+}

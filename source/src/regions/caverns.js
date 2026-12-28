@@ -1,5 +1,6 @@
 // Metres in absolute forest coordinates. Streaming, render origin and day are
 // deliberately absent from the field. Positive opening means air, not a true SDF.
+import {rimwatch,boundary} from '../living/rimwatch.js';
 import { localShaft, rimSkeleton } from './ecology.js';
 import { gyroid } from './gyroid.js';
 const { sin, cos, floor, sqrt, min, max } = Math;
@@ -112,6 +113,7 @@ export function boughs(config) {
   const groups = [],
     grid = new Map();
   function register(path) {
+    if(config.living)return;
     // Let the lower canopy close beneath the shaft. Adjust the skeleton
     // before registering capsules, sweeping bark or growing surface plants.
     if(config.wilds)for(const p of path){
@@ -121,6 +123,9 @@ export function boughs(config) {
       const influence=ease(unit((360-gap)/115));
       p[1]=mix(p[1],min(p[1],well.bottom-1.6*p[3]-55),influence);
     }
+    registerEdges(path);
+  }
+  function registerEdges(path){
     for (let k = 1; k < path.length; k++) {
       const a = path[k - 1],
         b = path[k],
@@ -278,11 +283,30 @@ export function boughs(config) {
     register(path);
     groups[1].paths.push({ path, kind: 'fork' });
   }
-  function nearby(x,z){
+  if(config.living){
+    // Fracture the actual Underbough paths, before both worker meshing and
+    // capsule registration. Never stretch a branch to the distant bottom.
+    const w=rimwatch(config.seed);
+    for(const group of groups){
+      const parts=[];
+      for(const {kind,path} of group.paths){
+        let segment=[];
+        const end=()=>{if(segment.length>=2){parts.push({kind,path:segment});registerEdges(segment);}segment=[];};
+        for(const p of path){
+          const x=p[0]-w.x,z=p[2]-w.z;
+          if(Math.hypot(x,z)<boundary(w,...p)+p[3]*1.5+345)end();
+          else segment.push(p);
+        }
+        end();
+      }
+      group.paths=parts;
+    }
+  }
+  function nearby(x,z,y){
     const original=grid.get(floor(x / 256) + ',' + floor(z / 256)) ?? [];
-    const well=config.wilds && localShaft(config.seed,x,z);
+    const well=config.wilds && localShaft(config.seed,x,z,y,config.living);
     if(!well)return original;
-    const edges=rimSkeleton(well).near(x,z);
+    const edges=rimSkeleton(well).near(x,z,y);
     return edges.length ? original.concat(edges) : original;
   }
   const result = { groups, nearby };
@@ -292,7 +316,7 @@ export function boughs(config) {
 
 export function limbFloor(config, x, z, y) {
   let top = Math.abs(x) <= 4 && z >= ledge.z - 5 && z <= ledge.z + 23 && y >= ledge.y ? ledge.y : -Infinity;
-  for (const [a, b] of boughs(config).nearby(x, z)) {
+  for (const [a, b] of boughs(config).nearby(x, z, y)) {
     const u = b[0] - a[0],
       v = b[1] - a[1],
       w = b[2] - a[2],
@@ -307,7 +331,7 @@ export function limbFloor(config, x, z, y) {
   return top;
 }
 export function deflect(config, p) {
-  for (const [a, b] of boughs(config).nearby(p.x, p.z)) {
+  for (const [a, b] of boughs(config).nearby(p.x, p.z, p.y)) {
     const u = b[0] - a[0],
       v = b[1] - a[1],
       w = b[2] - a[2];

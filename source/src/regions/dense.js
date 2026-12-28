@@ -30,7 +30,7 @@ export function spray(out,base,angle,length,rise,width,tile,tone) {
 }
 
 // Six lobes share a closed core so coverage survives minification of the leaves.
-export function tuft(out,at,r,angle,tile,light,detail=1){
+export function tuft(out,at,r,angle,tile,light,detail=1,paint=[0,0,35,light]){
   const [x,y,z]=at;
   if(r<.1)return;
   const p=[x,y+r*.44,z],q=[x,y-r*.28,z],ring=[];
@@ -39,7 +39,6 @@ export function tuft(out,at,r,angle,tile,light,detail=1){
     const scale=r*(.85+.12*sin(a*4+angle));
     ring.push([x+scale*cos(a),y+.084*r*sin(a*2),z+scale*sin(a)]);
   }
-  const paint=[0,0,35,light];
   for(let i=0;i<6;i++){
     const u=ring[i],v=ring[(i+1)%6];
     out.tri(p,v,u,paint); out.tri(q,u,v,paint);

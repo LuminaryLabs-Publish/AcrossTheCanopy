@@ -144,13 +144,23 @@ function overlookGrowth(m, rand) {
   }
 }
 
-export function canopyGarden(data, seed, row, lod, volume=false, well=null) {
+export function canopyGarden(data, seed, row, lod, volume=false, well=null, growth=null) {
   const m = new Joinery(2048);
   if (lod >= 2) return m.finish();
   const { rand: hash } = forestField(seed);
   let seq = 0;
   const rand = () => hash(7301 + row, ++seq);
   if (row === 1 && lod === 0) overlookGrowth(m, rand);
+  // Bend the leafy ends of new rim trees with the same frond shader as
+  // understorey growth. Keep the attachment points independent of LOD.
+  for(const [x,y,z,r,a,tile] of growth??[]){
+    for(let k=0;k<9;k++){
+      const dir=a+k*2.4;
+      const length=r*(.5+.14*sin(dir));
+      sprig(m,31+tile,x+.8*r*cos(dir),y+.1*r*sin(3*dir),z+.8*r*sin(dir),
+        length,.65*length,dir,.32+.41*cos(2*dir),.83+.12*cos(dir));
+    }
+  }
   for (let i = 0; i < data.length; i += 30) {
     const material = data[i + 8];
     const fork = material === 36;

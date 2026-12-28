@@ -6,7 +6,8 @@
     "GiantTree": "object",
     "Vegetation": "object",
     "Fungi": "object",
-    "Creatures": "object"
+    "Creatures": "object",
+    "Skywell": "object"
   },
   "outputs": {
     "asset": "object"
@@ -21,7 +22,8 @@
         "GiantTree": "input.GiantTree",
         "Vegetation": "input.Vegetation",
         "Fungi": "input.Fungi",
-        "Creatures": "input.Creatures"
+        "Creatures": "input.Creatures",
+        "Skywell": "input.Skywell"
       }
     }
   ],

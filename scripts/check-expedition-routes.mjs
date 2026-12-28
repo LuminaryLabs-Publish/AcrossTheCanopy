@@ -13,8 +13,10 @@ function run(ferry){
   const storage={getItem:key=>slots.get(key)??null,setItem:(key,v)=>slots.set(key,v)};
   const open=()=>journey(config,storage,{persistentCanopy:true,opening:true});
   let g=open();
-  g.command('recall');
-  for(let i=0;i<600&&g.s.fall;i++)g.step({dive:1},1/60);
+  g.command('glide');
+  for(let i=0;i<600;i++)g.step({dive:1},1/60);
+  assert.ok(g.s.p.gliding&&g.s.p.y<0&&!g.docked());
+  g.command('recall'); // This branch check begins at the market by explicit fast travel.
   assert.ok(g.docked());
   const docks=planTown(config,wardAt(g.s.home).town).list.map(a=>siteFor(config,a)).filter(x=>!x.empty&&wardAt(x));
   function find(item){
