@@ -579,7 +579,9 @@ export function act(book, site, verb) {
   return message;
 }
 
-export function visitor(book, site) {
+// Rendering only needs the live poses and workshop state. Avoid building
+// dialogue, action closures and inventory strings for every background NPC.
+export function workshopState(book, site) {
   if (!validSite(site)) throw new TypeError('A regional site is required');
   const v = community(site),
     s = current(book, site, v);
@@ -588,6 +590,11 @@ export function visitor(book, site) {
   const powered = Math.hypot(a.x, a.z) > 0.025;
   const mill = powered && grinding(s, book.clock),
     hoist = powered && !s.broken && s.belt === 'hoist';
+  return {v,s,people,powered,mill,hoist,brake:!hoist,
+    angle:(hoist?book.clock*(0.4+site.wind*1.75):s.turn*2*Math.PI)%(2*Math.PI)};
+}
+export function visitor(book, site) {
+  const {v,s,people,powered,mill,hoist,brake,angle}=workshopState(book,site);
   const demand = (s.meal ? '' : 'meal or ') + v.wants + (metalShortage(s, v) ? ' or metal' : '');
   const technology = site.r8 ? 'T0' + v.level + ' ' + v.techName + ' · ' + v.material + ' · ' : '';
   const metals = site.r8
@@ -626,8 +633,8 @@ export function visitor(book, site) {
     people,
     mill,
     hoist,
-    brake: !hoist,
-    angle: (hoist ? book.clock * (0.4 + site.wind * 1.75) : s.turn * 2 * Math.PI) % (2 * Math.PI),
+    brake,
+    angle,
     load: cableLoad(s),
     rating: rating(s, v),
     demand,

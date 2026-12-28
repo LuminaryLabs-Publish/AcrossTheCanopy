@@ -217,14 +217,14 @@ layout(location=2) in vec2 uv;
 layout(location=3) in vec2 materialShade;
 uniform mat4 vp;
 uniform vec4 weather;
-uniform vec3 forestOrigin;
+uniform vec3 forestOrigin, meshShift;
 out vec3 vNormal; out vec3 vWorld; out vec2 vUv; out float vShade;
 flat out float vMaterial;
 void main(){
-  vWorld=position; vNormal=normal; vMaterial=materialShade.x;
+  vWorld=position+meshShift; vNormal=normal; vMaterial=materialShade.x;
   vUv=uv; vShade=materialShade.y;
   if(vMaterial==30. || vMaterial==27.){
-    vec3 p=position+forestOrigin;
+    vec3 p=vWorld+forestOrigin;
     float gust=sin(dot(p,vec3(.049,.084,.036))+weather.w*1.37);
     float flutter=sin(dot(p,vec3(.35,.23,.12))+weather.w*2.7);
     vWorld.xz+=vec2(.31,.14)*(gust+.24*flutter);

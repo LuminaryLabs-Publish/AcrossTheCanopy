@@ -65,8 +65,9 @@ export function visibility(tile, p) {
   const idx = (q) => Math.min(size - 1, Math.max(0, Math.floor((q / width + 0.5) * size)));
   return tile.mask[idx(v - tile.z) * size + idx(u - tile.x)] / 255;
 }
-export function sunlight(config) {
-  let tile;
+export function sunlight(config,scenery,destination) {
+  let tile,provisional;
+  const arrival=destination&&lightTile(config,destination);
   return (p) => {
     const [u, v] = solar(p.x, p.y, p.z);
     if (
@@ -74,8 +75,26 @@ export function sunlight(config) {
       Math.abs(tile.x - u) > 36 ||
       Math.abs(tile.z - v) > 36 ||
       tile.j !== Math.min(0, Math.round((p.y - TOP) / HEIGHT))
-    )
-      tile = lightTile(config, p);
+    ){
+      const j=Math.min(0,Math.round((p.y-TOP)/HEIGHT));
+      const build=()=>arrival&&arrival.j===j&&arrival.x===Math.round(u/36)*36&&arrival.z===Math.round(v/36)*36
+        ?arrival:lightTile(config,p);
+      if(!scenery||j>=-2)tile=build();
+      else{
+        // A deep column can cross hundreds of sites. Keep using the last
+        // valid neighbourhood while a worker traces its replacement.
+        const x=Math.round(u/36)*36,z=Math.round(v/36)*36;
+        const task={kind:'sun',id:'sun/'+[x,z,j],origin:[0,0,0],p:{x:p.x,y:p.y,z:p.z}};
+        const next=scenery.take(task,-1,build);
+        if(next)tile=next;
+        else if(!tile||Math.abs(tile.x-u)>width/2||Math.abs(tile.z-v)>width/2||Math.abs(tile.j-j)>1){
+          // A discontinuous jump has no usable prior mask. Keep the deep
+          // sky occluded until the exact upward trace arrives.
+          if(provisional?.key!==task.id)provisional={key:task.id,x,z,j,mask:new Uint8Array(size*size),size,width,count:0};
+          return provisional;
+        }
+      }
+    }
     return tile;
   };
 }
@@ -125,16 +144,6 @@ export function distantForest(cfg) {
     const id = q.join('/') + '/' + origin.join('/') + '/' + low;
     if (stamp !== id) {
       stamp = id;
-      if (base !== origin) {
-        if (base)
-          for (const [key, mesh] of blocks) {
-            const data = mesh.data.slice();
-            for (let n = 0; n < data.length; n += 10)
-              for (let a = 0; a < 3; a++) data[n + a] += base[a] - origin[a];
-            blocks.set(key, { data,indices:mesh.indices });
-          }
-        base = origin;
-      }
       todo = [];
       const wanted = new Set(),
         r = low ? 2 : 3;
@@ -148,6 +157,15 @@ export function distantForest(cfg) {
             if (!blocks.has(key)) todo.push({ key, i, j, k, d });
           }
       for (const key of blocks.keys()) if (!wanted.has(key)) blocks.delete(key);
+      if (base !== origin) {
+        if(base)for(const [key,mesh] of blocks){
+          const data=mesh.data.slice();
+          for(let n=0;n<data.length;n+=10)
+            for(let a=0;a<3;a++)data[n+a]+=base[a]-origin[a];
+          blocks.set(key,{data,indices:mesh.indices});
+        }
+        base=origin;
+      }
       todo.sort((a, b) => b.d - a.d);
     }
     const until = performance.now()+1.6;

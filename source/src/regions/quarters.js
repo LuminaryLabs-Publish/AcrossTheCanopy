@@ -394,65 +394,91 @@ export function residents(site,t,book,player,camera,simple=false) {
   }
   return m.finish();
 }
-export function skylineTowns(cfg) {
-  let last='',records=new Map();
+export function portMesh(cfg,{town,p,origin}){
+  const m=new Joinery();
+  // A silhouette for each occupied ward. Suppress near proxies per pixel.
+  const support=tint(0x554431,21),rope=tint(0x92744e,21);
+  for(const w of planTown(cfg,town).list){
+    const a=siteFor(cfg,w);
+    if(a.empty)continue;
+    const range=metric(a,p);
+    const x=a.x-origin[0],y=a.y-origin[1],z=a.z-origin[2];
+    const pos=q=>[x+q[0],y+q[1],z+q[2]];
+    const axis=skyline(a).path;
+    for(let n=1;n<axis.length;n++)
+      m.rod(pos(axis[n-1]),pos(axis[n]),axis[n-1][3],support,3,axis[n][3]);
+    // Footings meet the tree, actual quay ends and the rear tower.
+    const socket=pos(giantAnchor(a,-16));
+    m.box(x,y-1.4,z-9,34,3,54,support);
+    m.rod(socket,[x,y,z],2,support,3);
+    for(const dx of [-14,14])m.rod(socket,[x+dx,y-2,z-29],1.45,support,3);
+    const adjacent=neighbors(cfg,a);
+    for(const b of adjacent.slice(0,4)){
+      if(!joined(a,b))continue;
+      const q=span(a,b).point;
+      m.rod(socket,pos(q(0)),1.4,support,3);
+      m.rod([x,y-.8,z],pos(q(0)),1.9,support,3);
+      if(b!==adjacent[0]&&b!==adjacent[1])continue;
+      for(let n=0;n<4;n++){
+        m.rod(pos(q(n/4)),pos(q((n+1)/4)),1.8,support,4);
+        for(const side of [-2,2])m.rod(pos(q(n/4,side,2)),pos(q((n+1)/4,side,2)),.31,rope,3);
+      }
+    }
+    const below=adjacent[4];
+    if(below&&joined(a,below))for(const d of [-1.45,1.45])
+      m.rod([x+7+d,y+1,z+14],[below.x-origin[0]+7+d,below.y-origin[1]+1,below.z-origin[2]+14],.65,rope,3);
+    const h=10+a.seed%16;
+    if(w.index%5===0&&town.rank>=3)tower(m,x-10,y,z+10,true);
+    m.box(x,y+3,z,29,8,26,tint(0x315253,21));
+    m.box(x,y+h/2,z-22,18,h,25,tint(0x684e40,21));
+    if(range<1500){
+      for(let j=0;j<3;j++){
+        m.box(x+12*j-12,y+5,z+8,8,11+(a.seed>>>j)%9,9,tint(0x6d5342,21));
+        m.box(x,y+j*2.8+1,z,30,.9,27,tint(0xffb456,22));
+      }
+    }else m.box(x,y+5,z,30,1.3,27,tint(0xffb456,22));
+  }
+  return {data:m.finish()};
+}
+
+export function chartPorts(cfg,site){
+  const near=wardAt(site)?.town,others=ports(cfg,site).filter(t=>t.rank>=3);
+  return near?[near,...others]:others;
+}
+
+export function skylineTowns(cfg,scenery) {
+  let last='',records=new Map(),waiting=false,chart,base;
   return (site,p,origin)=>{
     const key=site.id+'/'+origin.join(',');
-    if(key===last)return records;
-    last=key;
-    const near=wardAt(site)?.town, others=ports(cfg,site).filter(t=>t.rank>=3);
+    if(key===last&&!waiting)return records;
+    if(key!==last){
+      if(origin!==base)records=new Map();
+      base=origin;
+      chart=null;
+      last=key;
+    }
+    if(!chart){
+      const task={kind:'chart',id:'chart/'+site.id,origin,address:[site.i,site.j,site.k]};
+      const plan=()=>chartPorts(cfg,site);
+      chart=scenery?scenery.take(task,0,plan):plan();
+      if(!chart){waiting=true;return records;}
+    }
+    waiting=false;
     const map=new Map();
-    for(const town of near?[near,...others]:others) {
+    for(const town of chart) {
       const center=siteFor(cfg,town), distance=metric(center,p);
       if(distance>10000)continue;
       const id='port/'+town.id;
       const grid=origin.join(',')+'/'+Math.round(distance/1500);
       const prior=records.get(id);
       if(prior?.grid===grid){map.set(id,prior);continue;}
-      const m=new Joinery();
-      // A silhouette for each occupied ward. Suppress near proxies per pixel.
-      const support=tint(0x554431,21),rope=tint(0x92744e,21);
-      for(const w of planTown(cfg,town).list){
-        const a=siteFor(cfg,w);
-        if(a.empty)continue;
-        const range=metric(a,p);
-        const x=a.x-origin[0],y=a.y-origin[1],z=a.z-origin[2];
-        const pos=q=>[x+q[0],y+q[1],z+q[2]];
-        const axis=skyline(a).path;
-        for(let n=1;n<axis.length;n++)
-          m.rod(pos(axis[n-1]),pos(axis[n]),axis[n-1][3],support,3,axis[n][3]);
-        // Footings meet the tree, actual quay ends and the rear tower.
-        const socket=pos(giantAnchor(a,-16));
-        m.box(x,y-1.4,z-9,34,3,54,support);
-        m.rod(socket,[x,y,z],2,support,3);
-        for(const dx of [-14,14])m.rod(socket,[x+dx,y-2,z-29],1.45,support,3);
-        const adjacent=neighbors(cfg,a);
-        for(const b of adjacent.slice(0,4)){
-          if(!joined(a,b))continue;
-          const q=span(a,b).point;
-          m.rod(socket,pos(q(0)),1.4,support,3);
-          m.rod([x,y-.8,z],pos(q(0)),1.9,support,3);
-          if(b!==adjacent[0]&&b!==adjacent[1])continue;
-          for(let n=0;n<4;n++){
-            m.rod(pos(q(n/4)),pos(q((n+1)/4)),1.8,support,4);
-            for(const side of [-2,2])m.rod(pos(q(n/4,side,2)),pos(q((n+1)/4,side,2)),.31,rope,3);
-          }
-        }
-        const below=adjacent[4];
-        if(below&&joined(a,below))for(const d of [-1.45,1.45])
-          m.rod([x+7+d,y+1,z+14],[below.x-origin[0]+7+d,below.y-origin[1]+1,below.z-origin[2]+14],.65,rope,3);
-        const h=10+a.seed%16;
-        if(w.index%5===0&&town.rank>=3)tower(m,x-10,y,z+10,true);
-        m.box(x,y+3,z,29,8,26,tint(0x315253,21));
-        m.box(x,y+h/2,z-22,18,h,25,tint(0x684e40,21));
-        if(range<1500){
-          for(let j=0;j<3;j++){
-            m.box(x+12*j-12,y+5,z+8,8,11+(a.seed>>>j)%9,9,tint(0x6d5342,21));
-            m.box(x,y+j*2.8+1,z,30,.9,27,tint(0xffb456,22));
-          }
-        }else m.box(x,y+5,z,30,1.3,27,tint(0xffb456,22));
-      }
-      if(m.used)map.set(id,{grid,data:m.finish()});
+      const task={kind:'port',id:id+'/'+grid,town,p:{x:p.x,y:p.y,z:p.z},origin};
+      const build=()=>portMesh(cfg,task);
+      const mesh=scenery?scenery.take(task,distance*.25,build):build();
+      if(!mesh){
+        waiting=true;
+        if(prior?.origin===origin)map.set(id,prior);
+      }else if(mesh.data.length)map.set(id,{grid,data:mesh.data,origin});
     }
     return records=map;
   };

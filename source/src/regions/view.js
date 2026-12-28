@@ -13,24 +13,24 @@ import {placeCell} from './cell.js';
 import {detailAt} from './structure.js';
 import { growStand } from './growth.js';
 import { longView } from './long-view.js';
-import { canopyGarden } from './epiphytes.js';
-import { archMesh } from './cavern-mesh.js';
+import {sceneryStream} from './scenery-stream.js';
+import {archPayload} from './arch-payload.js';
 import { boughs,forestField } from './caverns.js';
 import { inhabited, wardAt } from './civilization.js';
-import { streetscape, residents, skylineTowns } from './quarters.js';
+import {marketStream} from './market-stream.js';
+import { streetscape, skylineTowns } from './quarters.js';
 import { fungi } from './fungi.js';
 import { distantForest, solar, sunlight, visibility } from './skyline.js';
 import { createLivingForest } from '../providers/living-forest.js';
 import { regionalPilot } from './flight-pose.js';
 import { biomeAt, siteAt, STEP, HEIGHT, TOP } from './atlas.js';
 import { createStream, viewOf } from './stream.js';
-import {fallGeometry,fallCamera} from '../living/fall.js';
+import {fallGeometry,fallCamera,opening} from '../living/fall.js';
 import {fieldGeometry} from '../living/field.js';
 import { proxyWood } from './timber.js';
 import { crossings, cabin } from './routes.js';
-import { settlement, villageLife } from './village.js';
+import { settlement } from './village.js';
 import { airAt } from './soar.js';
-import { visitor } from './trade.js';
 import { Joinery, brass, ink, cedar, hemp, glow, jade, paper, tint } from './village-mesh.js';
 
 const assemble=placeCell;
@@ -146,9 +146,8 @@ export { chase };
 
 export function openView(canvas, s, safeMode=false) {
   const depths = s.config.version === 2;
-  const towns=skylineTowns(s.config);
-  const shadow = sunlight(s.config),
-    horizon = distantForest(s.config);
+
+  const horizon=distantForest(s.config);
   const reduced = safeMode || new URLSearchParams(location.search).get('quality') === 'low';
   let ambient;
   const visible = new Map(),
@@ -164,8 +163,13 @@ export function openView(canvas, s, safeMode=false) {
     exclude: () => false,
   });
   if (!renderer) throw Error('WebGL2 is required for the forest.');
-  let rim;
+  let rim,reserved;
   const cells=cellStream(s.config,s.terrain,renderer);
+  const scenery=s.config.wilds?sceneryStream(s.config,new URLSearchParams(location.search).get('wilds')==='1'):null;
+  const market=marketStream(s.config);
+  const towns=skylineTowns(s.config,scenery);
+  const destination=s.fall?{x:s.home.x,y:s.home.y,z:s.home.z+5}:null;
+  const shadow=sunlight(s.config,scenery,destination);
   const sections=sectionStream(cells);
   let origin = [0, 0, 0],
     frame = 0,
@@ -174,7 +178,7 @@ export function openView(canvas, s, safeMode=false) {
     last = 0;
   const boom = {};
   const drift=[0,0,0];
-  const expansive=s.config.wilds?longView(s.config,cells):null;
+  const expansive=s.config.wilds?longView(s.config,cells,scenery):null;
   const arches=new Map();
   const groups=(s.config.caverns||s.config.wilds)?boughs(s.config).groups:[];
   let archOrigin;
@@ -218,6 +222,14 @@ export function openView(canvas, s, safeMode=false) {
     const requests=near.map(({site,lod,distance})=>({
       site,lod:reduced && depths && lod===1 && distance>(visible.get(site.id)?.lod===1?145:124)?2:lod
     }));
+    let landingOrigin;
+    if(s.fall){
+      const landing=[s.home.x,s.home.y,s.home.z+5];
+      landingOrigin=landing.some((x,i)=>Math.abs(x-origin[i])>768)
+        ?landing.map(x=>Math.round(x/1024)*1024):origin;
+      cells.prepare(s.home,book.day);
+      terrain.terrain(s.home,book.day);
+    }else reserved=null;
     let {builds,bytes}=cells.pump(requests,visible,book.day,origin,stream.observeLoad);
     bytes+=rebased;
     const built = performance.now();
@@ -226,7 +238,7 @@ export function openView(canvas, s, safeMode=false) {
     const actors = [];
     if(s.fall)actors.push(fallGeometry(s.fall,origin));
     else if(s.chronicle?.field)actors.push(fieldGeometry(s,origin));
-    const casters = [];
+    const casters = [],places=[];
     for (const { site: a, distance } of near) {
       if(s.chronicle?.gardens[a.id]&&visible.has(a.id)&&distance<120){
         const wind=airAt(a,a.x+gardenAnchor.x,a.y+2,a.z+gardenAnchor.z,book.clock);
@@ -239,16 +251,22 @@ export function openView(canvas, s, safeMode=false) {
       }
       if (visible.get(a.id)?.lod !== 0) {
         if(s.config.cities&&distance<200&&visible.has(a.id)&&inhabited(a)){
-          actors.push(assemble([residents(a,book.clock,book,p,camera.position,true)],a.x-origin[0],a.y-origin[1],a.z-origin[2]));
+          places.push({site:a,simple:true});
         }
         continue;
       }
       if(distance<(renderer.mode?104:64))casters.push(a.id);
       if (!inhabited(a)) continue;
-      const localAir = airAt(a, a.x + 7, a.y + 9, a.z - 7, book.clock);
-      const life = villageLife(a, visitor(book, a), localAir, book.clock);
-      actors.push(assemble([life,...(s.config.cities?[residents(a,book.clock,book,p,camera.position)]:[])], a.x - origin[0], a.y - origin[1], a.z - origin[2]));
+      places.push({site:a,simple:false});
     }
+    let crowd;
+    if(s.fall?.flight&&destination&&!places.length&&market.stats().worker&&
+        s.fall.from[1]-p.y>opening.drop*.6){
+      // Start posing the landing crew on approach. Do not submit the
+      // offscreen crew until the corresponding deck is actually visible.
+      market.update([{site:s.home,simple:false}],book,destination,
+        [destination.x,destination.y+2,destination.z+4],landingOrigin);
+    }else crowd=market.update(places,book,p,camera.position,origin);
     if (!first) {
       const flying = book.rig === 'glider' && !s.ride && !p.grounded;
       actors.push(regionalPilot(local, s.phase, flying, flying && book.tool));
@@ -260,6 +278,7 @@ export function openView(canvas, s, safeMode=false) {
     const dynamic = [
       ['crew', assemble(actors)],
       ['thermal', weather(s, origin)],
+      ...(crowd?[['market',crowd]]:[]),
     ];
     const habitat = biomeAt(s.config,p.x,p.y,p.z);
     const conditions=skyState(site,book.clock);
@@ -272,6 +291,7 @@ export function openView(canvas, s, safeMode=false) {
     const elevation = camera.position[1];
     // Test in world coordinates before rebasing. Keep the block uploaded for
     // turns, but avoid drawing the forest behind the camera.
+    const timings=renderer.benchmarking?{}:null;
     const groves=[];
     const drawIds = [],woodIds=[],plantIds=[];
     const frustum = depths && viewOf(camera, p);
@@ -321,6 +341,7 @@ export function openView(canvas, s, safeMode=false) {
         atmosphere: [Math.max(0, 96 - elevation)*(1-.94*(habitat.environment?.shaft??0)), ...ambient.slice(0, 3)],
         weather: [...ambient.slice(3), s.elapsed],
       };
+      if(timings)timings.actorMs=performance.now()-built;
       const far = (s.config.caverns||s.config.wilds)&&site.spatial.open>80?new Map():horizon(p, origin, reduced || renderer.software);
       for (const id of far.keys()) {
         const [, i, j, k] = id.split('/').map(Number);
@@ -337,7 +358,17 @@ export function openView(canvas, s, safeMode=false) {
       drawIds.push(...skyline.keys());
       regions = new Map([...visible, ...far,...skyline]);
       if(s.fall){
-        if(rim?.origin!==origin || rim.from!==s.fall.from){
+        // The landing is known throughout the fall. Stage its exact mesh
+        // outside the draw and shadow lists, in the destination coordinates.
+        if(!regions.has(s.home.id)){
+          const prepared=cells.stage(s.home,book.day,landingOrigin);
+          if(prepared){
+            if(reserved!==prepared)bytes+=prepared.data.byteLength;
+            regions.set(s.home.id,prepared);
+            reserved=prepared;
+          }
+        }
+        if(rim?.origin!==origin || !rim.from.every((x,i)=>x===s.fall.from[i])){
           rim={origin,from:s.fall.from,data:rimForest(s.fall.from,origin)};
           bytes+=rim.data.byteLength;
         }
@@ -356,12 +387,14 @@ export function openView(canvas, s, safeMode=false) {
           const tier=detailAt(range/(frustum.zoom||1));
           const lod=tier<=5?0:tier<=6?1:2;
           if(arches.get(id)?.lod!==lod){
-            const source=archMesh(s.config,i,lod), offset=origin.map(x=>-x);
-            const data=assemble([source],...offset);
-            const plants=canopyGarden(source,s.config.seed,i,lod,s.config.volumetric);
-            const garden=plants.length ? {data:assemble([plants],...offset)} : null;
-            arches.set(id,{data,lod,garden});
-            bytes+=data.byteLength+plants.byteLength;
+            const task={id:id+'/'+lod,kind:'arch',origin,i,lod};
+            const build=()=>archPayload(s.config,task);
+            const mesh=scenery?scenery.take(task,range,build):build();
+            if(mesh){
+              const {data,plants}=mesh;
+              arches.set(id,{data,lod,garden:plants?{data:plants}:null});
+              bytes+=data.byteLength+(plants?.byteLength??0);
+            }else if(!arches.has(id))return;
           }
           regions.set(id,arches.get(id));
           if(arches.get(id).garden)regions.set('plants/'+id,arches.get(id).garden);
@@ -371,9 +404,11 @@ export function openView(canvas, s, safeMode=false) {
         woodIds.push(...draws.sort((a,b)=>a[0]-b[0]).map(entry=>entry[1]));
         for(const id of woodIds)if(arches.get(id).garden)plantIds.push('plants/'+id);
       }
+      if(timings)timings.beforeRim=performance.now()-built;
       if(expansive)bytes+=expansive(p,origin,frustum,regions,woodIds,plantIds,groves);
       camera.far = s.config.wilds?25400:s.config.cities?10500:reduced ? 1000 : 1480;
     }
+    scenery?.flush();
     const queued = performance.now();
 
     const detail=s.config.living && frustum && regions!==visible ?
@@ -433,6 +468,8 @@ export function openView(canvas, s, safeMode=false) {
         elevation,
         revision: ++frame,
         streamFrame:renderer.benchmarking ? {cellBytes:bytes,buildMs:built-begin,
+          ...timings,sceneryMs:queued-built,detailMs:performance.now()-queued,sceneryWorker:scenery?.stats().worker,
+          marketWorker:market.stats().worker,marketBytes:crowd?.byteLength??0,
           sectionCount:detail?.resident??0,sectionBytes:detail?.bytes??0,
           sectionWorker:detail?.worker??false,sectionWaiting:detail?.waiting??0,
           queued:cells.stats().pending,worker:cells.stats().worker,gliding:p.gliding,
@@ -457,5 +494,5 @@ export function openView(canvas, s, safeMode=false) {
       frameMs: end - begin,
     };
   }
-  return { draw, stats, biome: () => report.biome, dispose(){cells.dispose();renderer.dispose();} };
+  return { draw, stats, cave:()=>scenery?.cave(), biome: () => report.biome, dispose(){market.dispose();scenery?.dispose();cells.dispose();renderer.dispose();} };
 }

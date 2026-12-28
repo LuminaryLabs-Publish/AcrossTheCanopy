@@ -370,6 +370,7 @@ export function createGameSession({ runtime, provider, storage = createStorageAd
     const payload = typeof slotId === 'object' ? clone(slotId) : storage.load(slotId);
     if (!payload) return null;
     runtime.restoreStory(payload);
+    descriptors=null;
     runtime.engine.n.acrossTheCanopy.applyInternal({ type: 'focus', targetId: null });
     movement = { forward: 0, right: 0, glide: false };
     activeTraversal = activeNavigation = pendingAction = null;
@@ -424,6 +425,9 @@ export function createGameSession({ runtime, provider, storage = createStorageAd
     camera.pitch += (desired.pitch - camera.pitch) * Math.min(1, delta * 1.8);
   }
 
+  // Story objects are registered once. Placement transforms stay live
+  // every frame, including Sela's relocation and the moving player.
+  let descriptors,descriptorRevision;
   function project() {
     const story = runtime.getStory();
     const currentPlayer = { position: playerPosition(runtime.getPlayer({includeLocomotion:false})) };
@@ -453,12 +457,16 @@ export function createGameSession({ runtime, provider, storage = createStorageAd
     }, { snapshot: false });
     if (lastNexusFov === null || Math.abs(lastNexusFov - presentation.camera.fov) >= 0.5) lastNexusFov = presentation.camera.fov;
     presentation.camera.mode = viewMode;
+    if(!descriptors||descriptorRevision!==story.revision){
+      descriptors=runtime.engine.n.object.list();
+      descriptorRevision=story.revision;
+    }
     currentPacket = createPresentationPacket({
       revision: frame,
       elapsed,
       output,
       presentation,
-      objects: runtime.engine.n.object.list(),
+      objects: descriptors,
       placements: runtime.getPlacements(),
       trees,
       story,
@@ -539,6 +547,7 @@ export function createGameSession({ runtime, provider, storage = createStorageAd
 
   function reset() {
     runtime.reset();
+    descriptors=null;
     camera = { position: [...CHECKPOINTS.starter.position], yaw: -0.18, pitch: -0.045, fov: 78, near: 0.08, far: 700 };
     movement = { forward: 0, right: 0, glide: false };
     frame = 0;

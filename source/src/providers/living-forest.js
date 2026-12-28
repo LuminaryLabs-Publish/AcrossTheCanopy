@@ -450,12 +450,13 @@ export function createLivingForest(canvas, graphics, expedition = null) {
       for (const [key, data] of next.dynamic) {
         let record = meshes.get(key);
         if (!record) record = upload(key, data);
-        else {
+        else if(record.pose!==data){
           gl.bindBuffer(gl.ARRAY_BUFFER, record.vb);
           gl.bufferData(gl.ARRAY_BUFFER, data, gl.STREAM_DRAW);
           record.count = data.length / 10;
           record.bytes=data.byteLength;
         }
+        if(key==='market')record.pose=data;
         if(key!=='thermal')movingCasters.push(record);
       }
       sun.cast(next.player,casters,movingCasters,(record,count)=>{
@@ -500,14 +501,29 @@ export function createLivingForest(canvas, graphics, expedition = null) {
       solarData(wood,next);
       gl.uniform1i(loc(wood,'barkMap'),0);
       gl.uniform1i(loc(wood,'fibres'),8);
-      for(const id of next.boughs)if(fades?.get(id)!==1)draw(meshes.get(id));
+      // Static rows and horizon tiles stay in their original buffer space.
+      // Only the camera-relative translation changes on an origin crossing.
+      const shifted=(program,ids,fade)=>{
+        const shift=loc(program,'meshShift'),base=next.sunlight.origin;
+        let previous;
+        for(const id of ids){
+          if(fade?.get(id)===1)continue;
+          const source=next.regions.get(id).origin??base;
+          if(source!==previous){
+            gl.uniform3f(shift,source[0]-base[0],source[1]-base[1],source[2]-base[2]);
+            previous=source;
+          }
+          draw(meshes.get(id));
+        }
+      };
+      shifted(wood,next.boughs,fades);
       use(leaves);
       solarData(leaves,next);
       gl.activeTexture(gl.TEXTURE10);
       gl.bindTexture(gl.TEXTURE_2D,botanicalMap);
       gl.uniform1i(loc(leaves,'vegetation'),10);
       gl.uniform3fv(loc(leaves,'breeze'),next.breeze);
-      for(const id of next.plants)draw(meshes.get(id));
+      shifted(leaves,next.plants);
     }
     use(surface);
     solarData(surface,next);

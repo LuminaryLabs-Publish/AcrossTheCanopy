@@ -1,3 +1,4 @@
+import {displayClock} from './game/display-clock.js';
 import {createLivingForest} from './providers/living-forest.js';
 import './style.css';
 import { createAcrossTheCanopyRuntime } from './game/nexus-runtime.js';
@@ -61,19 +62,12 @@ async function bootstrap() {
     setFov: session.setFov
   });
 
-  let previous = performance.now();
-  // Round the display clock to the nearest simulation tick. Fractional
-  // 16.6/16.7 ms display timestamps otherwise skip a tick and then spend
-  // the next refresh catching up. Fixed step size and save time stay intact.
-  let accumulator = FIXED_DELTA * .5;
+  const ticks=displayClock(FIXED_DELTA);
   let running = true;
   function frame(now) {
     if (!running) return;
-    accumulator = Math.min(0.25, accumulator + Math.max(0, (now - previous) / 1000));
-    previous = now;
-    while (accumulator >= FIXED_DELTA) {
-      session.step(FIXED_DELTA, { present: accumulator < FIXED_DELTA * 2 });
-      accumulator -= FIXED_DELTA;
+    for(let count=ticks(now);count>0;count--){
+      session.step(FIXED_DELTA,{present:count===1});
     }
     requestAnimationFrame(frame);
   }

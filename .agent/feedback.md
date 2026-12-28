@@ -173,3 +173,9 @@ Historical documentation findings and current renderer migration results are rec
 - Game build `7ead265fd416640663f590806935f2124e45148b939c7c6f588b48ebfd9beb41` uses the unchanged Monarch 0.0.8 pin. See [diagnostics](../docs/DENSE-FOREST-RESULTS.md).
 - The final flight peak fell to 18.56 MB of counted geometry work. The arrival frame still counted 43.30 MB over 255.7 ms. Frame-wide streaming limits must include direct swaps, initial cells and scripted scenery. Section limits cover only their own batch.
 - Measure task scheduling, delivery, allocation and presentation separately in AcrossTheCanopy. The two Signal cases had long frames without regional uploads. GPU p99 alone cannot explain these stalls. No required engine upgrade has been demonstrated.
+
+## Flight and landing frame pacing
+
+- [Final paired measurements](../docs/FRAME-PACING.md) use the unchanged hardware probe and criteria. Flight worst frame changed from 137.0 to 35.3 ms. Skywell arrival changed from 304.1 to 35.4 ms. The final market turn submitted worker poses on every measured frame.
+- Preserve the displaced workload in the test. The same deck is uploaded before landing and the renderer retains bounded hidden buffers for turns. Never skip a framebuffer validation after an attachment change, and match prior actors per ward when the visible list changes.
+- Native 4K60 is open. Trace frame presentation, scene work, GPU occupancy and memory separately on a physical UHD display. Keep Monarch pinned unless a repeatable engine defect is isolated.

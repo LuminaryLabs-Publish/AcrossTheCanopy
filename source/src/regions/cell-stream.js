@@ -8,11 +8,11 @@ export function cellStream(config,terrain,renderer,makeWorker=()=>new Worker(new
   const pending=new Map(), ready=new Map(), cards=new Map();
   let cardInFlight, batch, horizon;
   const detailed=new Map();
-  let worker,failed=false;
+  let worker,failed=false,warm;
   const key=(a,day,lod)=>a.id+'@'+day+'/'+lod;
   const cancel=()=>{
     worker?.terminate();
-    worker=null;
+    worker=null;warm=null;
     ready.clear();pending.clear();cards.clear();cardInFlight=null;batch=null;detailed.clear();horizon=null;
   };
   const fallback=()=>{failed=true;cancel();};
@@ -50,6 +50,30 @@ export function cellStream(config,terrain,renderer,makeWorker=()=>new Worker(new
   }
   return {
     dispose:cancel,
+    // Reserve the known destination during a descent. The normal day/LOD
+    // key remains authoritative; nothing is drawn until the pilot arrives.
+    prepare(site,day){
+      if(!worker)return;
+      const id=key(site,day,0);
+      warm=id;
+      if(ready.has(id)||pending.has(id)||pending.size>=2)return;
+      pending.set(id,performance.now());
+      try{worker.postMessage({address:[site.i,site.j,site.k],lod:0,day,key:id});}
+      catch{fallback();}
+    },
+    // Only the exact reserved cell may be staged. Return a stable record so
+    // the GPU upload is reused at handoff, without drawing it during flight.
+    stage(site,day,origin){
+      const id=key(site,day,0);
+      const payload=id===warm&&ready.get(id);
+      if(!payload)return null;
+      if(!payload.staged||!origin.every((x,i)=>x===payload.base[i])){
+        payload.base=origin;
+        payload.staged={day,lod:0,source:null,woodCount:payload.woodCount,
+          data:placeCell([payload.vertices],site.x-origin[0],site.y-origin[1],site.z-origin[2])};
+      }
+      return payload.staged;
+    },
     // A single low-priority batch. Discard obsolete addresses or an obsolete
     // origin before returning any geometry to the renderer.
     horizon(requests,origin){
@@ -103,7 +127,7 @@ export function cellStream(config,terrain,renderer,makeWorker=()=>new Worker(new
     pump(requests,visible,day,origin,observe){
       const start=performance.now();
       const keep=new Set(requests.map(({site,lod})=>key(site,day,lod)));
-      for(const id of ready.keys())if(!keep.has(id))ready.delete(id);
+      for(const id of ready.keys())if(id!==warm&&!keep.has(id))ready.delete(id);
       let builds=0, bytes=0;
       for(const {site,lod} of requests){
         const old=visible.get(site.id);
@@ -111,8 +135,8 @@ export function cellStream(config,terrain,renderer,makeWorker=()=>new Worker(new
         const id=key(site,day,lod);
         if(pending.has(id))continue;
         const payload=ready.get(id);
-        if(worker && !payload && visible.size){
-          if(pending.size+ready.size<2){
+        if(worker && !payload && (visible.size||lod>0)){
+          if(pending.size+ready.size-Number(ready.has(warm))<2){
             pending.set(id,performance.now());
             worker.postMessage({address:[site.i,site.j,site.k],lod,day,key:id});
           }
@@ -126,7 +150,12 @@ export function cellStream(config,terrain,renderer,makeWorker=()=>new Worker(new
         const dx=site.x-origin[0],dy=site.y-origin[1],dz=site.z-origin[2];
         if(payload){
           ready.delete(id);
+          if(id===warm)warm=null;
           observe(payload.ms);
+          if(payload.staged&&origin.every((x,i)=>x===payload.base[i])){
+            visible.set(site.id,payload.staged);
+            continue;
+          }
           data=payload.vertices;
           woodCount=payload.woodCount;
           for(let i=0;i<data.length;i+=10){data[i]+=dx;data[i+1]+=dy;data[i+2]+=dz;}

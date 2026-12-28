@@ -92,7 +92,7 @@ export async function play(params) {
       game.command('recall');
       return;
     }
-    const cave=key===6&&cavernStart(config);
+    const cave=key===6&&(view.cave()??cavernStart(config));
     if(cave)Object.assign(s.p,cave,{grounded:false,gliding:true,wings:1,vz:-21,airspeed:21});
     else if(key===4)Object.assign(s.p,ledge);
     else{

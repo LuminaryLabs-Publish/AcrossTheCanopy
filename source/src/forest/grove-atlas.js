@@ -107,11 +107,20 @@ export function groveAtlas(gl,program){
     const data=source.vertices??source;
     if(!data.length)return 0;
     const {center,radius}=source.bounds??bounds(data);
-    const texture=gl.createTexture();
-    if(!texture){failure='texture allocation';return 0;}
-    gl.activeTexture(gl.TEXTURE11);gl.bindTexture(gl.TEXTURE_2D,texture);
-    gl.texStorage2D(gl.TEXTURE_2D,1,gl.RGBA8,W,H);
-    for(const p of [gl.TEXTURE_MIN_FILTER,gl.TEXTURE_MAG_FILTER])gl.texParameteri(gl.TEXTURE_2D,p,gl.NEAREST);
+    // The least recently used tile already owns storage of the correct
+    // format. Validate every attachment, including recycled textures.
+    let texture;
+    if(cache.size===capacity){
+      const key=cache.keys().next().value;
+      texture=cache.get(key).texture;
+      cache.delete(key);
+    }else{
+      texture=gl.createTexture();
+      if(!texture){failure='texture allocation';return 0;}
+      gl.activeTexture(gl.TEXTURE11);gl.bindTexture(gl.TEXTURE_2D,texture);
+      gl.texStorage2D(gl.TEXTURE_2D,1,gl.RGBA8,W,H);
+      for(const p of [gl.TEXTURE_MIN_FILTER,gl.TEXTURE_MAG_FILTER])gl.texParameteri(gl.TEXTURE_2D,p,gl.NEAREST);
+    }
     gl.bindFramebuffer(gl.FRAMEBUFFER,fbo);
     gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,texture,0);
     gl.framebufferRenderbuffer(gl.FRAMEBUFFER,gl.DEPTH_ATTACHMENT,gl.RENDERBUFFER,depth);
@@ -139,10 +148,6 @@ export function groveAtlas(gl,program){
     });
     gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.bindVertexArray(null);
     cache.set(item.key,{texture,center,radius});captures++;
-    if(cache.size>capacity){
-      const key=cache.keys().next().value;
-      gl.deleteTexture(cache.get(key).texture);cache.delete(key);
-    }
     return data.length/3;
   }
   return {

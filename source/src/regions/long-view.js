@@ -98,8 +98,41 @@ export function skylinePatch(seed,pitch,i,k,origin,volume=true,cfg=recipe(seed,v
   return m.finish();
 }
 
-export function longView(config,cells){
+function rebase(data,origin){
+  for(let l=0;l<data.length;l+=10){
+    data[l]-=origin[0];data[l+1]-=origin[1];data[l+2]-=origin[2];
+  }
+  return data;
+}
+
+// Scatter once in world space, then transfer both halves of the same row.
+export function rimPayload(config,{i,k,j,lod,origin}){
+  const well=shaft(config.seed,i,k);
+  const data=rimMesh(config.seed,well,j,lod,!!config.volumetric);
+  const plants=lod?null:rebase(canopyGarden(data,well.seed,j+20,lod,config.volumetric,well),origin);
+  return {data:rebase(data,origin),plants};
+}
+
+// A first sighting still shows the same trunk and bridge endpoints while
+// the detailed sweep is in flight. Never replace a resident LOD with this.
+function outline(row,origin){
+  const m=new Joinery(512);
+  for(const path of row.paths){
+    for(let n=4;n<path.length;n+=4){
+      const a=path[n-4],b=path[n];
+      m.rod(a,b,a[3],[.105,.142,38,.093],3,b[3]);
+    }
+  }
+  return rebase(m.finish(),origin);
+}
+
+export function longView(config,cells,scenery){
   let cache=new Map(),anchor;
+  // A pilot can bank back across the same rim repeatedly. Retain hidden
+  // rows briefly on the GPU, bounded separately from the CPU horizon cache.
+  const reserve=new Map();
+  let drawn=new Set();
+  let tick=0;
   // A camera turn can evict a horizon tile for only a few frames. Keep
   // recently hidden CPU data, without retaining GPU drawables or simulation.
   const dormant=new Map();
@@ -107,7 +140,9 @@ export function longView(config,cells){
   return function draw(p,origin,frustum,regions,wood,plants,cards){
     const next=new Map();
     let bytes=0;
+    tick++;
     if(anchor && anchor!==origin){
+      reserve.clear();
       dormant.clear();dormantBytes=0;
     }
     anchor=origin;
@@ -118,7 +153,7 @@ export function longView(config,cells){
       }
       // Only translate the portion of the previous view still being drawn.
       // Avoid touching a distant stand that was dropped on this same frame.
-      if(record && record.origin!==origin){
+      if(!scenery && record && record.origin!==origin){
         const data=record.data.slice(),prior=record.origin;
         for(let n=0;n<data.length;n+=10)for(let j=0;j<3;j++)data[n+j]+=prior[j]-origin[j];
         record={data,origin};bytes+=data.byteLength;
@@ -141,21 +176,28 @@ export function longView(config,cells){
         const lod=score<(cache.has(prefix+0)?289:265)?0:
           score<(cache.has(prefix+1)?924:880)?1:2;
         const id=prefix+lod;
-        // Scatter before rebasing. Avoid copying a full near mesh and
-        // restoring world-space positions just to place its plants.
-        let fronds;
-        const local=data=>{
-          for(let l=0;l<data.length;l+=10){
-            data[l]-=origin[0];data[l+1]-=origin[1];data[l+2]-=origin[2];
+        const task={kind:'rim',id,i,k,j,lod,origin};
+        const find=key=>cache.has(key)||reserve.has(key);
+        let use=id;
+        if(!find(id)){
+          const build=()=>rimPayload(config,task);
+          const mesh=scenery?scenery.take(task,score+1,build):build();
+          if(mesh){
+            cache.set(id,{data:mesh.data,origin});
+            bytes+=mesh.data.byteLength;
+            if(mesh.plants){
+              cache.set('fronds/'+id,{data:mesh.plants,origin});
+              bytes+=mesh.plants.byteLength;
+            }
+          }else use=[0,1,2,'outline'].map(n=>prefix+n).find(find)??prefix+'outline';
+        }
+        for(const key of use===prefix+0?[use,'fronds/'+use]:[use]){
+          if(reserve.has(key)){
+            cache.set(key,reserve.get(key).record);
+            reserve.delete(key);
           }
-          return data;
-        };
-        submit(id,()=>{
-          const data=rimMesh(config.seed,well,j,lod,!!config.volumetric);
-          if(!lod)fronds=local(canopyGarden(data,well.seed,j+20,lod,config.volumetric,well));
-          return local(data);
-        });
-        if(!lod)submit('fronds/'+id,()=>fronds,plants);
+          submit(key,()=>outline(row,origin),key===use?wood:plants);
+        }
       }
     }
     if(p.y>-520){
@@ -179,8 +221,8 @@ export function longView(config,cells){
       // Keep tile buffers while the camera moves. Bake a depth atlas from
       // each resident group in the middle two rings in spare capture slots.
       pending.sort((a,b)=>a.range-b.range);
-      // Finish a refinement in the same frame if dropping its parent
-      // would open a hole in the previously resident horizon.
+      // A visible parent covers its footprint until all required children
+      // are uploaded. The reverse swap retains children until a parent is ready.
       const ancestors=({pitch,i,k})=>{
         const ids=[];
         while(pitch<3840){
@@ -189,30 +231,42 @@ export function longView(config,cells){
         }
         return ids;
       };
-      const replacing=new Set();
-      for(const id of cache.keys())if(id.startsWith('horizon/')){
-        const [,pitch,i,k]=id.split('/').map(Number);
-        for(const key of ancestors({pitch,i,k}))replacing.add(key);
-      }
-      const cold=pending.filter(t=>!cache.has(t.id)&&!dormant.has(t.id)&&
-        !replacing.has(t.id)&&!ancestors(t).some(id=>cache.has(id)));
+      const cold=pending.filter(t=>!cache.has(t.id)&&!dormant.has(t.id));
       const staged=cells?.horizon(cold,origin);
       const deferred=new Set(cold.map(t=>t.id));
       let remaining=cards?6:Infinity;
+      const hold=new Set(),show=new Set(),missing=new Set();
+      for(const tile of cold){
+        if(!staged||staged.has(tile.id))continue;
+        missing.add(tile.id);
+        for(const id of ancestors(tile))if(drawn.has(id))hold.add(id);
+      }
+      for(const id of drawn){
+        const [,pitch,i,k]=id.split('/').map(Number);
+        if(ancestors({pitch,i,k}).some(key=>missing.has(key)))hold.add(id);
+      }
+      for(const id of hold)if(cache.has(id)){
+        submit(id,null);
+        show.add(id);
+      }
       for(const {range,id,pitch,i,k} of pending){
         if(deferred.has(id)&&(staged?!staged.has(id):remaining--<=0))continue;
-        submit(id,()=>staged?.get(id)??skylinePatch(config.seed,pitch,i,k,origin,!!config.volumetric,config));
+        const hidden=hold.size&&ancestors({pitch,i,k}).some(key=>hold.has(key));
+        submit(id,()=>staged?.get(id)??skylinePatch(config.seed,pitch,i,k,origin,!!config.volumetric,config),hidden?[]:wood);
+        if(hidden)continue;
+        show.add(id);
         const mesh=regions.get(id);
         if(cards&&mesh.data.length&&range>1540&&range<8000&&pitch<=960){
           cards.push({id,key:id,regional:true,range:range*.22+370,
             offset:origin.map(n=>-n),source:()=>{
               const world=mesh.data.slice();
-              for(let n=0;n<world.length;n+=10)for(let q=0;q<3;q++)world[n+q]+=origin[q];
+              for(let n=0;n<world.length;n+=10)for(let q=0;q<3;q++)world[n+q]+=mesh.origin[q];
               return world;
             }});
         }
       }
-    }
+      drawn=show;
+    }else drawn.clear();
     for(const [id,record] of cache)if(id.startsWith('horizon/')&&!next.has(id)){
       dormant.set(id,record);dormantBytes+=record.data.byteLength;
     }
@@ -220,6 +274,35 @@ export function longView(config,cells){
       const key=dormant.keys().next().value;
       dormantBytes-=dormant.get(key).data.byteLength;
       dormant.delete(key);
+    }
+    if(scenery){
+      // Reuse existing VBOs on a quick turn. Hidden tiles are not in the
+      // draw or shadow lists. Cap the extra GPU residency at 32 MiB.
+      let available=32*1024*1024;
+      for(const [id,record] of [...dormant].reverse()){
+        if(record.data.byteLength>available)break;
+        available-=record.data.byteLength;
+        regions.set(id,record);
+      }
+      for(const [id,record] of cache){
+        if(!id.startsWith('rim/')||id.endsWith('/outline')||next.has(id)||record.origin!==origin)continue;
+        reserve.set(id,{record,tick});
+        const leaves='fronds/'+id;
+        if(cache.has(leaves))reserve.set(leaves,{record:cache.get(leaves),tick});
+      }
+      let spare=32*1024*1024;
+      for(const [id,{record,tick:last}] of [...reserve].reverse()){
+        if(id.startsWith('fronds/'))continue;
+        const leaves='fronds/'+id,garden=reserve.get(leaves)?.record;
+        const cost=record.data.byteLength+(garden?.data.byteLength??0);
+        if(tick-last>240||cost>spare){
+          reserve.delete(id);reserve.delete(leaves);
+        }else{
+          spare-=cost;
+          regions.set(id,record);
+          if(garden)regions.set(leaves,garden);
+        }
+      }
     }
     cache=next;
     return bytes;

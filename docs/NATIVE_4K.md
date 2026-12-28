@@ -1,5 +1,7 @@
 # Across the Canopy at native 4K
 
+See the [frame pacing comparison](FRAME-PACING.md) for the paired flight and Bell Market timings, tracked memory costs and remaining qualification work.
+
 The goal is a visible 3840 × 2160 WebGL2 playfield at 60 frames per second, with no resolution scaling or generated frames. This is a qualification target. Full-speed hardware traces, long-run memory, motion review and art approval are outstanding. The repository-root snapshot and hosted release have their own deployment history.
 
 ## Build the game
