@@ -2,6 +2,10 @@
 
 # Start here
 
+## Expedition
+
+Read [the active pass](passes/expedition/plan.md), [controls and data](../docs/EXPEDITION.md) and the expedition entry in the master spine. The evidence below applies to the previous build.
+
 ## Living world
 
 Start with [the player and author guide](../docs/LIVING-WORLD.md), [the active pass](passes/living-world/plan.md) and [its evidence](evidence/living-world.json). Use the main page for a new landing and the Journal for adventures. Edit the data and the smallest owning recipe first. Compare the live stream with factory output using the same input and day.

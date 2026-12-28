@@ -2,7 +2,7 @@
 // The two legacy stories keep their own controllers. New chapters need no JS.
 const key=/^[a-z][a-z0-9_]*$/;
 const goods=new Set(['timber','cord','cloth','brass','resin','hinge','credits']);
-const eventFacts=new Set(['landings','masts','gardens','delivered','day','commissions','flight']);
+const eventFacts=new Set(['landings','masts','gardens','delivered','day','commissions','flight','thermals','depth','gathered','shared','lantern','lift','signal']);
 export function validateScene(chapter){
   const scene=chapter.scene;
   if(!scene)return false;
@@ -19,6 +19,9 @@ export function unmet(s,chapter,choice){
   if(chapter.scene.site&&chapter.scene.site!==s.site.id)return ['Landing '+chapter.scene.site];
   const facts={landings:Object.keys(c.visits).length,masts:Object.keys(c.masts).length,gardens:Object.keys(c.gardens).length,
     delivered:b.delivered,day:b.day,commissions:Object.keys(b.civic.log).filter(x=>x.startsWith('story')).length,
+    thermals:Number(!!c.field?.notes.lift),depth:Number(!!c.field?.notes.deep),gathered:c.field?.gathered??0,
+    shared:Object.values(c.gardens).reduce((total,x)=>total+x.donated,0),
+    lantern:b.civic.bag.lantern,lift:Number(!!c.finished.lift),signal:Number(!!c.finished.signal),
     flight:Number(c.flight!=='walking')};
   const missing=[];
   for(const [k,n] of Object.entries(option.needs??{}))if(facts[k]<n)missing.push(k+' '+facts[k]+'/'+n);

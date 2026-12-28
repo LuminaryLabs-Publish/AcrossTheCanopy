@@ -1,6 +1,6 @@
 import {budget} from '../forest/finishes.js';
-import {timber} from './timber.js';
-import {cellMeshes,placeCell} from './cell.js';
+import {proxyWood} from './timber.js';
+import {streamMeshes,placeCell} from './cell.js';
 
 // At most two outstanding cells. Re-evaluate priority from the latest
 // frustum and flight path instead of appending to an unbounded FIFO.
@@ -15,7 +15,7 @@ export function cellStream(config,terrain,renderer,makeWorker=()=>new Worker(new
     ready.clear();pending.clear();cards.clear();cardInFlight=null;
   };
   const fallback=()=>{failed=true;cancel();};
-  if(makeWorker && (!renderer.software || renderer.mode)){
+  if(makeWorker && (!renderer.software || renderer.mode || config.living)){
     try {
       worker=makeWorker();
       worker.onerror=fallback;
@@ -84,13 +84,13 @@ export function cellStream(config,terrain,renderer,makeWorker=()=>new Worker(new
           woodCount=payload.woodCount;
           for(let i=0;i<data.length;i+=10){data[i]+=dx;data[i+1]+=dy;data[i+2]+=dz;}
         }else{
-          const parts=cellMeshes(config,site,terrain.terrain(site,day),lod);
+          const parts=streamMeshes(config,site,terrain.terrain(site,day),lod);
           data=placeCell(Object.values(parts),dx,dy,dz);
           woodCount=parts.wood.length/10;
           observe(performance.now()-start);
         }
         visible.set(site.id,{data,woodCount,lod,day,
-          source:config.wilds && lod===2 ? ()=>timber(site,terrain.terrain(site,day).stand,0) : null});
+          source:config.wilds && lod===2 ? ()=>proxyWood(site,terrain.terrain(site,day).stand) : null});
         builds++;
         bytes+=data.byteLength;
       }

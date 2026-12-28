@@ -3,7 +3,10 @@
   "version": "1",
   "inputs": {
     "job": "object",
-    "Optimization": "object"
+    "Optimization": "object",
+    "TreeSection": "object",
+    "Entity": "object",
+    "GameState": "object"
   },
   "outputs": {
     "asset": "object"
@@ -15,7 +18,10 @@
       "use": "canopy.Streaming",
       "bind": {
         "job": "input.job",
-        "Optimization": "input.Optimization"
+        "Optimization": "input.Optimization",
+        "TreeSection": "input.TreeSection",
+        "Entity": "input.Entity",
+        "GameState": "input.GameState"
       }
     }
   ],

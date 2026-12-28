@@ -1,5 +1,7 @@
 # Maintainer memory
 
+A fresh default expedition now starts in the fire. Restore existing slots before considering the opening. See [the expedition pass](passes/expedition/plan.md). Verify Pages workflow status from GitHub before any push. The historical manual disablement recorded below is obsolete.
+
 The shared world uses NexusEngine 0.0.7 at `a671e5427`. The [current evidence](evidence/living-world.json) and [authoring guide](../docs/LIVING-WORLD.md) cover the game. The memory below describes The Upward Signal and its original dependency history.
 
 ## Historical story facts

@@ -255,6 +255,14 @@ function sample(path, n) {
   return Array.from({ length: n }, (_, i) => path[Math.round((i * (path.length - 1)) / (n - 1))]);
 }
 
+// Coarse, site-local card source. Never pay for joined hero wood or fine leaf fans.
+export function proxyWood(site, stand) {
+  const out=new Mesh(360);
+  if(site.config?.wilds && site.j===0)out.limits=crownLimits(stand.trees);
+  distant(out,stand.trees,site);
+  return out.buffer.slice(0,out.cursor);
+}
+
 function distant(out, trees, site) {
   const old = trees.filter((t) => t.role === 'ancient');
   const braided = old.some(t => t.joint === 'intertwined');
@@ -290,7 +298,7 @@ function distant(out, trees, site) {
  * lod 1: exposed axes, reduced crowns and dominant hanging structures
  * lod 2: broad silhouette, without view-dependent geometry
  */
-export function timber(site, stand, lod = 0) {
+export function timber(site, stand, lod = 0, streamed = false) {
   const trees = stand?.trees;
   if (![0, 1, 2].includes(lod) || !Array.isArray(trees) || !Number.isInteger(site?.seed)) {
     throw new TypeError('timber requires a seeded site, stand and lod 0..2');
@@ -304,7 +312,7 @@ export function timber(site, stand, lod = 0) {
     distant(out, trees, site);
     return out.buffer.slice(0, out.cursor);
   }
-  if (!lod) joinedWood(trees, out, old >= 3 || trees.length > 7, site.r8);
+  if (!lod && !streamed) joinedWood(trees, out, old >= 3 || trees.length > 7, site.r8);
   else {
     for (const t of trees) {
       const small = t.role === 'sapling';
@@ -319,7 +327,7 @@ export function timber(site, stand, lod = 0) {
     }
   }
   // Retain lateral lobes, bud positions and the high-detail leaf outline.
-  const foliage=preserve?0:lod;
+  const foliage=streamed?1:preserve?0:lod;
   const budget = foliage ? 3000 : out.cursor / 30 + 11800;
   // Preserve a low-cost cloud at every terminal even in a mature stand.
   const tipCount = trees.reduce((total, t) => total + t.branches.length + 1, 0);
@@ -338,7 +346,7 @@ export function timber(site, stand, lod = 0) {
       if (
         b.joint === 'graft' ||
         b.role === 'root' ||
-        (foliage && (b.role === 'twig' || (t.role === 'sapling' && old >= 3)))
+        (!streamed && foliage && (b.role === 'twig' || (t.role === 'sapling' && old >= 3)))
       )
         continue;
       const coarse = t.role === 'sapling' || (old >= 4 && b.role === 'twig') || fineBudget < 180;
@@ -355,7 +363,7 @@ export function timber(site, stand, lod = 0) {
   for (let k = 0; k < boughs.length && out.cursor / 30 + 120 < budget; k++) {
     const b = boughs[k],
       rand = dice(site.seed + k * 137);
-    if (!lod) {
+    if (!lod && !streamed) {
       const p = b.path[Math.floor(b.path.length * 0.53)];
       const base = [p[0], p[1] + 0.78 * p[3], p[2]];
       flower(out, base, rand() * tau, 1.2 + site.moisture * 2.4, 9, site.wind);

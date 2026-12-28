@@ -108,6 +108,9 @@ export function market(w,day,log,chronicle){
   const prices=Object.fromEntries(goods.map((g,i)=>[g,i===scarce && !(w.town.capital&&w.index===0) && !log.story103?2:1]));
   if(chronicle){
     prices[season(day).surplus]=1;
+    if(chronicle.finished?.rafts?.choice==='bridge')prices.timber=1;
+    if(chronicle.finished?.witness?.choice==='market')prices.cloth=1;
+    if(chronicle.finished?.homeward?.choice==='harbour')prices.cord=1;
     if(chronicle.masts[w.id])prices.brass=1;
     if(chronicle.gardens[w.id]?.donated>0)prices.resin=1;
   }
@@ -133,13 +136,12 @@ export function cityDesk(game) {
     const heading=locationName(a);
     const stock=Object.entries(bag).filter(([,n])=>n).map(([k,v])=>v+' '+k).join(' · ');
     if(mode==='book'){
-      return ['Crafting book','<small class="bag">'+stock+'</small><p>Make a hinge to unlock equipment. Finished gear fits automatically.</p><div class="folio">'+
+      return ['Crafting book','<small class="bag">'+stock+'</small><p>Gather glowing bundles with H. Craft parts here. Gear fits as soon as it’s made.</p><div class="folio">'+
         Object.entries(recipes).map(([k,items])=>{
           const upgraded=['sail','harness','lantern'].includes(k);
-          const locked=upgraded && !journal.log['made-hinge'];
           const desc=({sail:'Less drag in flight',harness:'Faster running',lantern:'Light in deep groves'})[k]||'Component';
           return '<article><small>'+(upgraded?'Equipment':'Materials')+'</small><h3>'+k[0].toUpperCase()+k.slice(1)+' · '+bag[k]+'</h3><p>'+(upgraded?desc+'<br>':'')+qty(bag,items)+'</p>'+
-            btn('make-'+k,locked?'Learn by making a hinge':upgraded&&bag[k]?'Fitted':'Make '+k,locked||!enough(bag,items)||upgraded&&bag[k])+'</article>';
+            btn('make-'+k,upgraded&&bag[k]?'Fitted':'Make '+k,!enough(bag,items)||upgraded&&bag[k])+'</article>';
         }).join('')+'</div>'];
     }
     if(mode==='visit'&&here(s)){
@@ -246,7 +248,7 @@ export function cityDesk(game) {
       return null;
     }
     const equipment=['sail','harness','lantern'].includes(param);
-    if(verb==='make'&&equipment&&(!journal.log['made-hinge']||bag[param]))return 'Unavailable';
+    if(verb==='make'&&equipment&&bag[param])return 'Unavailable';
     if(verb==='make'&&craft(bag,param)){
       journal.log['made-'+param]=1;
       note='Crafted '+param;

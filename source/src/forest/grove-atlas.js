@@ -99,7 +99,7 @@ export function groveAtlas(gl,program){
     return bindings.get(k);
   };
   const capacity=gl.getExtension('WEBGL_compressed_texture_s3tc_srgb')?160:88;
-  let verified=false;
+  let failure=null;
   let captures=0;
   function capture(item){
     const source=item.source();
@@ -108,6 +108,7 @@ export function groveAtlas(gl,program){
     if(!data.length)return 0;
     const {center,radius}=source.bounds??bounds(data);
     const texture=gl.createTexture();
+    if(!texture){failure='texture allocation';return 0;}
     gl.activeTexture(gl.TEXTURE11);gl.bindTexture(gl.TEXTURE_2D,texture);
     gl.texStorage2D(gl.TEXTURE_2D,1,gl.RGBA8,W,H);
     for(const p of [gl.TEXTURE_MIN_FILTER,gl.TEXTURE_MAG_FILTER])gl.texParameteri(gl.TEXTURE_2D,p,gl.NEAREST);
@@ -115,9 +116,17 @@ export function groveAtlas(gl,program){
     gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,texture,0);
     gl.framebufferRenderbuffer(gl.FRAMEBUFFER,gl.DEPTH_ATTACHMENT,gl.RENDERBUFFER,depth);
     // Identical immutable format, size and attachment layout on every tile.
-    if(!verified){
-      if(gl.checkFramebufferStatus(gl.FRAMEBUFFER)!==gl.FRAMEBUFFER_COMPLETE)throw Error('Grove depth atlas incomplete');
-      verified=true;
+    const status=gl.checkFramebufferStatus(gl.FRAMEBUFFER);
+    if(status!==gl.FRAMEBUFFER_COMPLETE || gl.isContextLost()){
+      // Keep the ordinary mesh resident. A failed optional capture must never
+      // leave the main pass bound to an incomplete framebuffer.
+      failure={status,lost:gl.isContextLost(),width:W,height:H};
+      gl.bindFramebuffer(gl.FRAMEBUFFER,null);
+      gl.deleteTexture(texture);
+      for(const e of cache.values())gl.deleteTexture(e.texture);
+      cache.clear();
+      console.warn('Grove cards disabled',failure);
+      return 0;
     }
     gl.clearBufferfv(gl.COLOR,0,[0,0,0,0]);gl.clearBufferfv(gl.DEPTH,0,[1]);
     gl.enable(gl.DEPTH_TEST);gl.useProgram(bake);gl.bindVertexArray(vao);
@@ -138,12 +147,13 @@ export function groveAtlas(gl,program){
   }
   return {
     prepare(items){
+      if(failure || gl.isContextLost())return 0;
       const next=items.find(x=>!cache.has(x.key));
       return next?capture(next):0;
     },
     render(items,vp,eye,mist){
       const fades=new Map();
-      if(!items.length)return fades;
+      if(failure||!items.length)return fades;
       gl.bindVertexArray(null);gl.useProgram(card);gl.activeTexture(gl.TEXTURE11);
       const loc=k=>uniform(card,k);
       gl.uniform1i(loc('atlas'),11);gl.uniformMatrix4fv(loc('vp'),false,vp);
@@ -170,7 +180,7 @@ export function groveAtlas(gl,program){
       }
       return fades;
     },
-    stats:()=>({captures,resident:cache.size}),
+    stats:()=>({captures,resident:cache.size,failure}),
     dispose(){
       for(const e of cache.values())gl.deleteTexture(e.texture);
       gl.deleteFramebuffer(fbo);gl.deleteRenderbuffer(depth);gl.deleteBuffer(vb);gl.deleteVertexArray(vao);

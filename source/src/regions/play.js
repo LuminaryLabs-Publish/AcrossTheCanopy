@@ -1,3 +1,7 @@
+import spec from '../../data/expedition.json' with {type:'json'};
+import {reachable} from '../living/field.js';
+import {temperature} from '../living/thermals.js';
+import '../living/expedition.css';
 import {openWorld} from '../living/boot.js';
 import {fieldJournal,walkHint} from '../living/journal.js';
 import {skyState,succession} from '../living/planet.js';
@@ -74,7 +78,8 @@ export async function play(params) {
   }
   const production=config.living?await openWorld(config):null;
   if(production)config=production.config;
-  const game = journey(config, store, {persistentCanopy:!flightPreview}),
+  const game = journey(config, store, {persistentCanopy:!flightPreview,
+      start:production?.start,opening:!params.has('world')&&!params.has('seed')&&params.get('training')!=='1'&&config.seed===41731}),
     { s } = game;
   const desk=config.cities?cityDesk(game):null;
   // Review shortcuts only place the pilot. All gameplay and terrain continue
@@ -99,13 +104,36 @@ export async function play(params) {
     s.pitch=key===4?-.07:key===3?-.27:key===5?-.13:-.16;
   }
   if(flightPreview)vista(params.get('vista')==='city'?0:1);
-  const view = openView(canvas, s);
-  $('.forest-layer').addEventListener('webglcontextlost', (evt) => {
-    evt.preventDefault();
-    game.save();
-    feedback('Graphics interrupted. Your last deck is saved. Reconnecting…');
-  });
-  $('.forest-layer').addEventListener('webglcontextrestored', () => location.reload());
+  let view=openView(canvas,s), lost=false;
+  function watchGraphics(){
+    const layer=$('.forest-layer');
+    const notice=document.createElement('button');
+    notice.className='boot-error';
+    const rebuild=()=>{
+      if(!lost)return;
+      try{
+        view.dispose();
+        view=openView(canvas,s,true);
+        watchGraphics();
+        notice.remove();
+        acc=0;last=performance.now();
+        lost=false;
+      }catch(error){
+        console.warn('Graphics rebuild failed',error);
+        notice.textContent='Graphics still unavailable · tap to retry';
+      }
+    };
+    layer.addEventListener('webglcontextlost',evt=>{
+      evt.preventDefault();
+      if(lost)return;
+      lost=true;clear();
+      game.save();
+      notice.textContent='Graphics paused · tap to retry';
+      notice.onclick=rebuild;
+      host.append(notice);
+    });
+    layer.addEventListener('webglcontextrestored',rebuild,{once:true});
+  }
   const prefs = { ambient: true, effects: true, mute: false };
   const music = sound(prefs, { launch: [392, 587, 784], land: [392, 294], bell: [587, 880], close: [330] });
   let first = false,
@@ -133,6 +161,7 @@ export async function play(params) {
     button('help', 'Menu') +
     '</nav></div>' +
     '<div class="reading"><b></b><small></small></div><div id="signal" role="status"></div>' +
+    '<button type="button" id="gather" data-do="gather" hidden></button>'+
     '<div class="hotkeys"></div><div class="hands"><div id="pad" aria-label="Walk and bank"><i></i></div><div class="levers">' +
     '<button data-hold="KeyB">Brake</button><button data-hold="KeyF">Climb</button><button data-hold="ShiftLeft">Dive</button>' +
     button('glide', 'Glide', 'gold') +
@@ -161,6 +190,7 @@ export async function play(params) {
     s.ttl = 3;
     $('#notes').textContent = text;
   };
+  watchGraphics();
   const recent = [];
   if (store)
     for (let i = 0; i < store.length; i++) {
@@ -335,6 +365,17 @@ export async function play(params) {
     file.click();
   }
   function choose(cmd) {
+    if(lost)return;
+    if(s.fall){
+      if(!s.fall.flight||cmd==='recall'||cmd==='glide'){clear();return game.command('recall');}
+      if(cmd==='camera')first=!first;
+      return;
+    }
+    if(cmd==='gather'&&s.chronicle?.field){
+      const result=game.log('gather');
+      if(result)feedback(result);
+      return;
+    }
     if(s.chronicle&&!flightPreview){
       if(cmd==='logbook')return show(panel==='logbook'?'':'logbook');
       if(cmd==='backup'){
@@ -352,7 +393,10 @@ export async function play(params) {
           catch{return feedback('Cannot remember this world. Check your storage.');}
           location.assign(result.route);return;
         }
-        feedback(result);music.cue('bell');return show('logbook',true);
+        music.cue('bell');
+        show('logbook',!cmd.startsWith('log-resolve:'));
+        feedback(result);
+        return;
       }
       if(cmd==='glide'&&s.chronicle.flight==='walking')return show('logbook');
     }
@@ -519,7 +563,11 @@ export async function play(params) {
   });
   addEventListener('keydown', (e) => {
     endIntro();
-    if (e.altKey || e.ctrlKey || e.metaKey || e.repeat) return;
+    if (e.altKey || e.ctrlKey || e.metaKey || e.repeat || lost) return;
+    if(s.fall&&!s.fall.flight){
+      if(['Space','Enter','KeyG'].includes(e.code)){e.preventDefault();choose('glide');}
+      return;
+    }
     if (panel) {
       if(desk&&((e.code==='KeyC'&&panel==='book')||(e.code==='KeyJ'&&(panel==='journal'||panel==='logbook'))||(e.code==='KeyE'&&panel==='visit')))return show('');
       if ((e.code === 'KeyE' && panel === 'deck') || (e.code === 'KeyM' && panel === 'atlas')) show('');
@@ -539,7 +587,7 @@ export async function play(params) {
       KeyR: 'recall',
       KeyV: 'camera',
       Escape: 'help',
-      KeyG: 'glide',
+      KeyG: 'glide', KeyH:'gather',
     }[e.code];
     if (cmd) choose(cmd);
     if (e.code === 'Space') {
@@ -578,7 +626,8 @@ export async function play(params) {
   }
   host.addEventListener('pointerdown', (e) => {
     endIntro();
-    if (panel) return;
+    if (panel||lost) return;
+    if(s.fall&&!s.fall.flight&&e.target===canvas){choose('glide');return;}
     const kind = e.target === canvas ? 'look' : pad.contains(e.target) ? 'walk' : e.target.dataset.hold;
     if (!kind) return;
     e.target.setPointerCapture(e.pointerId);
@@ -699,11 +748,40 @@ export async function play(params) {
     }
     write('[data-do="glide"]',s.chronicle?.flight==='walking'?'Train':p.gliding?'Fold':'Glide');
     write('[data-hold="ShiftLeft"]', p.gliding ? 'Dive' : 'Run');
+    if(s.chronicle?.field){
+      const n=reachable(s);
+      const get=$('#gather');
+      get.hidden=!n;
+      if(n)write('#gather','H · Take '+spec.materials[n.item].label.toLowerCase());
+      const f=s.fall;
+      ui.classList.toggle('escape',!!f);
+      if(f){
+        ui.classList.toggle('arrival',!f.flight);
+        opening.hidden=f.flight;
+        if(!f.flight){
+          write('#opening small','Skywell · The rented rooms');
+          write('#opening strong',spec.opening.beats.filter(b=>b.at<=f.seconds).at(-1).caption);
+          write('#opening span','Space or tap · Jump');
+        }else{
+          const left=Math.max(0,Math.ceil(spec.opening.drop-f.from[1]+p.y));
+          write('#signal',s.ttl>0?s.note:'Dive '+left+' m to the rescue nets · '+(3-f.damage)+' hits left');
+          write('.hotkeys','A / D   Bank      Shift   Dive      R   Retry');
+          write('[data-do="glide"]','Retry');
+        }
+      }else if(p.gliding){
+        const dir=(Math.atan2(air.x,-air.z)+s.yaw)*4/Math.PI;
+        const arrow=['↑','↗','→','↘','↓','↙','←','↖'][(Math.round(dir)+16)%8];
+        write('.reading small',arrow+' '+Math.hypot(air.x,air.z).toFixed(1)+' m/s · '+temperature(site,p,book.clock)+' °C'+(air.y>1?' · Lift +'+air.y.toFixed(1):''));
+        if(s.ttl<=0&&s.chronicle.field.condition<spec.conditions.warning)write('#signal','Torn sail · land and mend it in your journal');
+      }else if(s.ttl<=0&&game.docked()&&!s.chronicle.paused&&!s.chronicle.active&&s.chronicle.field.gathered&&!s.chronicle.finished.rafts){
+        write('#signal','J · Open your journal and help the raft crews');
+      }
+    }
   }
   const section=config.caverns?inspector(config,ui):null;
   let autosave = 0;
   function paint(now) {
-    if (!panel && !document.hidden) {
+    if (!lost && !panel && !document.hidden) {
       acc += Math.max(0, Math.min(0.5, (now - (last ?? now)) / 1000));
       while (acc >= 1 / 60) {
         const fly = s.p.gliding, span=s.p.wings, brace=s.p.brace||0, grounded=s.p.grounded;
@@ -735,7 +813,7 @@ export async function play(params) {
         game.save();
         autosave = s.elapsed;
       }
-      music.atmosphere({ ...s.p, windY:s.air.y,
+      music.atmosphere({ ...s.p, windY:s.air.y,fire:!!s.fall,
         ...(s.chronicle?{windSpeed:Math.hypot(s.air.x,s.air.z),rain:skyState(s.site,s.book.clock).rain}:{}), elapsed:s.elapsed, district:wardAt(s.site)?.district });
       view.draw(first, still);
       hud();
@@ -747,7 +825,7 @@ export async function play(params) {
     snapshot: () =>
       structuredClone({
         config,
-        production,chronicle:s.chronicle,
+        production,chronicle:s.chronicle,fall:s.fall??null,
         conditions:config.living?skyState(s.site,s.book.clock):null,
         grove:config.living?succession(s.site,s.book.day):null,
         city:desk?locationName(s.site):null,
@@ -776,6 +854,6 @@ export async function play(params) {
       feedback('Could not remember the selected recipe.');
     }
   }
-  if(!config.caverns&&!flightPreview&&desk&&!s.book.civic.log.arrival)intro();
+  if(!s.fall&&!config.caverns&&!flightPreview&&desk&&!s.book.civic.log.arrival)intro();
   paint(performance.now());
 }

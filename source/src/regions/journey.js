@@ -1,3 +1,5 @@
+import {startFall,stepFall} from '../living/fall.js';
+import {freshField,observe} from '../living/field.js';
 import {projectObstacles} from '../living/landmarks.js';
 import {actOnLog,validLog,freshLog,collectOutcome,recordWalk,passageSeconds,survey} from '../living/chronicle.js';
 import { ledge } from './caverns.js';
@@ -74,7 +76,7 @@ export function unpack(config, raw) {
     throw new Error('Save is incompatible');
   return data;
 }
-export function journey(config, storage, {persistentCanopy=false}={}) {
+export function journey(config, storage, {persistentCanopy=false,opening=false,start:scenario}={}) {
   if(config.caverns||(config.wilds&&!persistentCanopy))storage=undefined;
   const key = worldKey(config);
   let original=null, saved,
@@ -108,6 +110,16 @@ export function journey(config, storage, {persistentCanopy=false}={}) {
   };
   if(config.caverns)Object.assign(s.p,ledge);
   if(config.cities)s.book.civic??=journal();
+  if(s.chronicle&&persistentCanopy){
+    if(!saved&&opening&&writable&&scenario){
+      if(scenario.version!==1||scenario.seed!==config.seed||scenario.home!==s.home.id)throw Error('Mismatched game state');
+      const {field,flight,gardens}=structuredClone(scenario);
+      Object.assign(s.chronicle,{field,flight,gardens});
+      if(!validLog(s.chronicle,s.book.day))throw Error('Invalid initial game state');
+    }
+    s.chronicle.field??=freshField(!saved&&opening&&writable);
+    if(s.chronicle.field.escape!=='landed')startFall(s,s.chronicle.field.escape==='flying');
+  }
   const tell = (text) => {
     s.note = text;
     s.ttl = 3.6;
@@ -151,7 +163,7 @@ export function journey(config, storage, {persistentCanopy=false}={}) {
   }
   visit();
   function log(action){
-    if(!s.chronicle)return;
+    if(!s.chronicle||s.fall)return;
     const backup=structuredClone({chronicle:s.chronicle,credits:s.book.credits,bag:s.book.civic.bag});
     const result=action==='return'?collectOutcome(s,storage):actOnLog(s,action,docked());
     if(!result)return;
@@ -167,6 +179,10 @@ export function journey(config, storage, {persistentCanopy=false}={}) {
   }
   if(s.chronicle?.active)log('return');
   function command(action) {
+    if(s.fall){
+      if(action==='recall'||!s.fall.flight){startFall(s,true);save();return tell('Bank past the beams · Shift to dive');}
+      return tell('Reach the nets first.');
+    }
     if (action === 'recall') {
       s.site = s.home;
       s.ride = null;
@@ -202,6 +218,7 @@ export function journey(config, storage, {persistentCanopy=false}={}) {
     const { p, book, site, ride } = s;
     s.elapsed += dt;
     s.ttl = Math.max(0, s.ttl - dt);
+    if(s.fall&&!s.fall.flight){stepFall(s,dt);if(s.fall.flight)save();return;}
     s.yaw = wrap(s.yaw - ((input.turn || 0) * 1.75 + (p.gliding ? (input.right || 0) * 1.45 : 0)) * dt);
     s.pitch = Math.max(-1.37, Math.min(1.32, s.pitch + (input.look || 0) * dt));
     s.air = airAt(site, p.x, p.y, p.z, book.clock);
@@ -223,7 +240,8 @@ export function journey(config, storage, {persistentCanopy=false}={}) {
       const startX=p.x,startZ=p.z,grounded=p.grounded;
       if (!canFly && (input.glide || (input.jump && !p.grounded)))
         tell(walking?'Open your journal to fit the glider.':'Freight frame fitted. Swap to glider at a deck.');
-      const load = (book.cargo ? 0.7 : book.rig === 'frame' ? 0.32 : 0) + (book.tool || book.pouch ? 0.1 : 0);
+      const wear=(100-(s.chronicle?.field?.condition??100))*.003;
+      const load = wear + (book.cargo ? 0.7 : book.rig === 'frame' ? 0.32 : 0) + (book.tool || book.pouch ? 0.1 : 0);
       if(config.cities){p.sail=!!book.civic.bag.sail;p.runner=!!book.civic.bag.harness;}
       stepPilot(
         p,
@@ -231,9 +249,9 @@ export function journey(config, storage, {persistentCanopy=false}={}) {
           ...input,
           yaw: s.yaw,
           pitch: s.pitch,
-          space: canFly && input.space,
-          glide: canFly && input.glide,
-          jump: input.jump && (canFly || p.grounded),
+          space: !s.fall && canFly && input.space,
+          glide: !s.fall && canFly && input.glide,
+          jump: !s.fall && input.jump && (canFly || p.grounded),
         },
         dt,
         s.air,
@@ -243,6 +261,19 @@ export function journey(config, storage, {persistentCanopy=false}={}) {
       const buildings = villageObstacles(site, book.sites[site.id]);
       if(s.chronicle)buildings.push(...projectObstacles(s.chronicle,site.id));
       terrain.resolve(p, site, book.day, buildings);
+      if(s.fall){
+        const result=stepFall(s,dt);
+        if(result==='retry'){startFall(s,true);tell('Another approach · dive between the beams');return;}
+        if(result==='rescued'){
+          delete s.fall;
+          s.chronicle.field.escape='landed';
+          s.book.civic.log.arrival=1;
+          command('recall');
+          tell('The rescue nets held. Gather amber resin beside the landing.');
+          save();
+          return;
+        }
+      }else observe(s,!grounded&&p.grounded);
       if(walking&&grounded&&p.grounded&&(input.forward||input.right))
         recordWalk(s.chronicle,Math.min(10*dt,Math.hypot(startX-p.x,startZ-p.z)));
       if (p.grounded) s.phase += Math.hypot(p.vx, p.vz) * dt * 1.65;
@@ -253,7 +284,7 @@ export function journey(config, storage, {persistentCanopy=false}={}) {
     }
     s.site = nearestSite(config, s.p.x, s.p.y, s.p.z);
     if(s.chronicle)survey(s);
-    if (!config.caverns && docked() && s.home.id !== s.site.id) {
+    if (!s.fall && !config.caverns && docked() && s.home.id !== s.site.id) {
       s.home = s.site;
       visit();
       save();

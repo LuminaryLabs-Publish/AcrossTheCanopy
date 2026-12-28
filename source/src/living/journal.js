@@ -1,3 +1,4 @@
+import spec from '../../data/expedition.json' with {type:'json'};
 import {unmet} from './adventures.js';
 import {districtState} from './seasons.js';
 import {nameOf} from '../regions/civilization.js';
@@ -27,9 +28,24 @@ export function fieldJournal(game){
   }else{
     html+='<p>'+(c.flight==='earned'?'Flight training complete':'Free flight')+' · '+book.delivered+' delivered · '+book.credits+' marks</p>';
   }
+  if(c.field){
+    const f=c.field, bag=book.civic.bag;
+    const next=campaign.chapters.find(q=>q.scene&&canStart(c,q));
+    if(next&&!c.active)html+='<article><h3>Next · '+safe(next.title)+'</h3><p>'+safe(next.scene.body)+'</p>'+
+      button('log-'+next.id,'Hear the crew','gold',!docked)+'</article>';
+    html+='<details class="satchel"><summary>Pack · '+f.condition+'% wing integrity · '+f.gathered+' gathered</summary>'+
+      '<div class="stores">'+Object.entries(bag).map(([k,v])=>'<div><b>'+v+'</b> '+safe(k)+'<small>'+
+        safe(spec.equipment[k]??spec.materials[k]?.use??(k==='hinge'?'Fits a reinforced sail.':'Patch your wing.'))+'</small></div>').join('')+'</div>'+
+      button('log-mend','Mend · 1 resin + 1 cloth','',!docked||f.condition===100||bag.resin<1||bag.cloth<1)+
+      button('book','Workshop')+'</details>';
+    html+='<details><summary>What I’ve learned · '+Object.keys(f.notes).length+'</summary><p>H · Take a glowing bundle on a landing or branch.</p>'+
+      Object.keys(f.notes).map(k=>'<p>'+safe(spec.notes[k])+'</p>').join('')+'</details>';
+  }
   html+='<article><h3>Adventures</h3><p>Return to this world after each journey. Your choices stay with this save.</p>';
   for(const chapter of campaign.chapters){
     const receipt=c.finished[chapter.id];
+    if(chapter.scene&&!receipt&&(!c.field||(!canStart({...c,paused:false,active:null},chapter)&&c.active!==chapter.id)))continue;
+    if(chapter.scene&&!c.active&&!c.paused&&!receipt&&chapter===campaign.chapters.find(q=>q.scene&&canStart(c,q)))continue;
     if(c.active===chapter.id&&chapter.scene){
       html+='<h3>'+safe(chapter.title)+'</h3><p>'+safe(chapter.scene.body)+'</p>';
       for(const [choice,option] of Object.entries(chapter.scene.options)){

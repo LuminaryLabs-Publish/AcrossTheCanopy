@@ -14,7 +14,7 @@ layout(location=3) in vec2 materialShade;
 layout(location=4) in vec4 originHeight;
 layout(location=5) in vec2 yawTint;
 uniform mat4 vp; uniform vec3 eye;
-uniform float time; uniform vec3 breeze;
+uniform float time; uniform vec3 breeze; uniform vec3 contactPoint;
 out vec3 vWorld;
 out vec3 vNormal;
 out vec2 vUv;
@@ -39,6 +39,12 @@ void main(){
   if(matId==1. || matId==4.){
     float flutter=matId==1.?uv.y*uv.y:.28;
     p.xz+=breeze.xz*flutter*(.044+.023*sin(time*2.3+p.x*.35+p.z*.51));
+  }
+  if(matId==1. && materialShade.y>=1.5) {
+    vec3 delta=p-contactPoint;
+    float push=1.-smoothstep(.35,1.8,length(delta-vec3(0.,.82,0.)));
+    p.xz+=delta.xz/max(.12,length(delta.xz))*push*uv.y*.81;
+    p.y-=push*uv.y*.24;
   }
   if(matId==23.||matId==24.){
     // Local blade offsets are packed in normal.xy for both representations.
@@ -440,6 +446,12 @@ void illuminate(){
 ${deepSurface}
 uniform bool chaseCutaway;
 void main(){
+ if(vMaterial==1. && vShade>=1.5){
+   float t=clamp(vUv.y,0.,1.);
+   float side=abs(vUv.x*2.-1.);
+   float width=pow(max(0.,4.*t*(1.-t)),.72)*(.91+.065*sin(t*56.));
+   if(side>width || distance(eye,vWorld)>mix(85.,42.,clamp((vShade-1.5)*5.,0.,1.)))discard;
+ }
  // Only foreground bark and leaves can obscure the pilot. Keep the
  // footing, mushroom caps, decks, houses and everything behind them intact.
  bool vegetation=vMaterial==0. || vMaterial==1. || vMaterial==4.;

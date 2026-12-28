@@ -1,0 +1,435 @@
+{
+  "schema": "atc.expedition.review/1",
+  "build": "aa9019b368a5432a5139b7ea830cec2186aa324575f27a5dcc9d1c259eecd32b",
+  "engine": "a671e5427b605448f72f4fadd4411ea7d4c13abf",
+  "base": "d16e3d0e3ebc4e035068eef36142821d12fad560",
+  "tests": {
+    "tests": 286,
+    "pass": 286,
+    "fail": 0,
+    "cancelled": 0,
+    "skipped": 0,
+    "todo": 0
+  },
+  "distribution": {
+    "files": 25,
+    "sha256": "5978aaff4e8c5f374cf5e5ba5f77b3e3f89af3c2923a071713466a4a8e81275c"
+  },
+  "production": {
+    "build": "aa9019b368a5432a5139b7ea830cec2186aa324575f27a5dcc9d1c259eecd32b",
+    "engine": "a671e5427b605448f72f4fadd4411ea7d4c13abf",
+    "root": "AcrossTheCanopy",
+    "childRecipes": 43,
+    "lock": "sha256:f8ba8c40fce4f56bab701afa23082a75793171adce3581f9241595e98f1efc5e",
+    "output": "sha256:0adf10ada52d7bd943a7782ad3e37d49ea2b2054cfb7bac69a55f332f2f016c9",
+    "textureSize": 4096,
+    "worldResources": 30,
+    "worldBytes": 284763832,
+    "liftMeshes": 50,
+    "forestCases": 10,
+    "forestMeshesReopened": 1,
+    "regionConfigurations": 114,
+    "levelsPerRegion": 3
+  },
+  "section": {
+    "build": "aa9019b368a5432a5139b7ea830cec2186aa324575f27a5dcc9d1c259eecd32b",
+    "simulatedAtlasFault": {
+      "fallback": true,
+      "disposed": 2
+    },
+    "replays": 2,
+    "flights": [
+      {
+        "seed": 41731,
+        "layout": 0,
+        "transitions": 22,
+        "peak": 38,
+        "peakBytes": 150000,
+        "samples": 240,
+        "trace": "38d1d15f9ec8ae90f70358be34caf8cd84beff4b77d3429ef8091016963b8d30"
+      },
+      {
+        "seed": 115202,
+        "layout": 1,
+        "transitions": 22,
+        "peak": 33,
+        "peakBytes": 150000,
+        "samples": 240,
+        "trace": "a6a999f70f82864b598c34843a3b2fef87faf06f81161af552fafb743652b621"
+      },
+      {
+        "seed": 779943,
+        "layout": 2,
+        "transitions": 22,
+        "peak": 33,
+        "peakBytes": 150000,
+        "samples": 240,
+        "trace": "b3c9aadea54cee99b4c74f7183d2014727c1f1e72593bd326ee92b4198f4db45"
+      }
+    ]
+  },
+  "forest": {
+    "habitats": 36,
+    "seasonalOpenings": 36,
+    "staticMeshes": 702,
+    "streamedMeshes": 918,
+    "blenderReopens": 9
+  },
+  "continuity": {
+    "journeys": 9,
+    "daysPerJourney": 360,
+    "flightSteps": 26486,
+    "descentMetres": 10000,
+    "peakSelected": 42
+  },
+  "logic": {
+    "seeds": 40,
+    "saves": 200,
+    "syntheticCombinations": 2048,
+    "testedChoices": [
+      "bells/flag",
+      "bells/messenger",
+      "crosswind/cable",
+      "crosswind/fly",
+      "homeward/harbour",
+      "homeward/road",
+      "night/lights",
+      "night/rope",
+      "orchard/public",
+      "orchard/travel",
+      "rafts/bridge",
+      "rafts/ferry",
+      "returns/relay",
+      "returns/riders",
+      "riggers/lamp",
+      "riggers/net",
+      "sounding/amber",
+      "sounding/cold",
+      "witness/market",
+      "witness/watch"
+    ],
+    "journeys": {
+      "build": "aa9019b368a5432a5139b7ea830cec2186aa324575f27a5dcc9d1c259eecd32b",
+      "mode": "Controller journeys with two explicit external ending fixtures",
+      "routes": [
+        {
+          "gathered": 41,
+          "landings": 11,
+          "receipts": {
+            "rafts": {
+              "choice": "bridge",
+              "day": 1
+            },
+            "riggers": {
+              "choice": "lamp",
+              "day": 1
+            },
+            "bells": {
+              "choice": "messenger",
+              "day": 1
+            },
+            "orchard": {
+              "choice": "travel",
+              "day": 1
+            },
+            "night": {
+              "choice": "rope",
+              "day": 1
+            },
+            "crosswind": {
+              "choice": "cable",
+              "day": 1
+            },
+            "lift": {
+              "choice": "commons",
+              "day": 1
+            },
+            "witness": {
+              "choice": "market",
+              "day": 1
+            },
+            "signal": {
+              "choice": "recover_cell",
+              "day": 1
+            },
+            "returns": {
+              "choice": "riders",
+              "day": 1
+            },
+            "homeward": {
+              "choice": "harbour",
+              "day": 1
+            }
+          }
+        },
+        {
+          "gathered": 41,
+          "landings": 11,
+          "receipts": {
+            "rafts": {
+              "choice": "ferry",
+              "day": 1
+            },
+            "sounding": {
+              "choice": "cold",
+              "day": 1
+            },
+            "bells": {
+              "choice": "flag",
+              "day": 1
+            },
+            "orchard": {
+              "choice": "travel",
+              "day": 1
+            },
+            "night": {
+              "choice": "lights",
+              "day": 1
+            },
+            "crosswind": {
+              "choice": "cable",
+              "day": 1
+            },
+            "lift": {
+              "choice": "charter",
+              "day": 1
+            },
+            "witness": {
+              "choice": "watch",
+              "day": 1
+            },
+            "signal": {
+              "choice": "answer_signal",
+              "day": 1
+            },
+            "returns": {
+              "choice": "relay",
+              "day": 1
+            },
+            "homeward": {
+              "choice": "road",
+              "day": 1
+            }
+          }
+        }
+      ]
+    }
+  },
+  "browser": {
+    "build": "aa9019b368a5432a5139b7ea830cec2186aa324575f27a5dcc9d1c259eecd32b",
+    "browser": "138.0.7204.0",
+    "errors": [],
+    "steps": [
+      {
+        "name": "warning",
+        "site": "0:0:-16",
+        "elapsed": 1.9166666666666647,
+        "escape": "warning",
+        "items": 0,
+        "sections": 0,
+        "gliding": false,
+        "panel": ""
+      },
+      {
+        "name": "flight",
+        "site": "0:0:-16",
+        "elapsed": 9.516666666666719,
+        "escape": "flying",
+        "items": 0,
+        "sections": 0,
+        "gliding": true,
+        "panel": ""
+      },
+      {
+        "name": "landing",
+        "site": "0:0:0",
+        "elapsed": 14.516666666666968,
+        "escape": "landed",
+        "items": 0,
+        "sections": 5,
+        "gliding": false,
+        "panel": ""
+      },
+      {
+        "name": "crew",
+        "site": "0:0:0",
+        "elapsed": 19.233333333333523,
+        "escape": "landed",
+        "items": 1,
+        "choice": "ferry",
+        "sections": 54,
+        "gliding": false,
+        "panel": "logbook"
+      },
+      {
+        "name": "resume",
+        "site": "0:0:0",
+        "elapsed": 2.749999999999995,
+        "escape": "landed",
+        "items": 1,
+        "choice": "ferry",
+        "sections": 25,
+        "gliding": false,
+        "panel": ""
+      },
+      {
+        "name": "recovered",
+        "site": "0:0:0",
+        "elapsed": 10.966666666666791,
+        "escape": "landed",
+        "items": 1,
+        "choice": "ferry",
+        "sections": 5,
+        "gliding": false,
+        "panel": ""
+      }
+    ],
+    "complete": true,
+    "frames": [
+      {
+        "name": "warning",
+        "sha256": "7897673d2c0702800435054a6d3d3e958057931ca3f2c00aba3462f08e3b8d4d"
+      },
+      {
+        "name": "flight",
+        "sha256": "ff85ed7f1a5e0ef097a60b9728e702969fe3079aeb4b57ae60232a6b9f71d94a"
+      },
+      {
+        "name": "landing",
+        "sha256": "406213a1a96d34f8d5510fa2e56473d35dce7c5fca390ded39e06db44bbc0b83"
+      },
+      {
+        "name": "crew",
+        "sha256": "d8c89abe85e23d1496483a194a50e7af73d9f940cc87cbe35546c5d793036ebf"
+      },
+      {
+        "name": "resume",
+        "sha256": "e864e25bf883b7b7607d8d1412df1b1b52ceeb7c5bd32653fd83e40023982e58"
+      },
+      {
+        "name": "recovered",
+        "sha256": "2c623a47377a020a215cc3e0c155e23d56a3578c2444dc5d3016ec59e09b7941"
+      }
+    ],
+    "legacy": [
+      "home",
+      "walking, fitting and building",
+      "charted bearing",
+      "cold load and backup restore",
+      "both adventures and return",
+      "cinema",
+      "first generation slot",
+      "returned to original slot"
+    ]
+  },
+  "replay": {
+    "seconds": 300,
+    "choice": "answer_signal",
+    "location": "atc:location/hanging-rows",
+    "frame": {
+      "width": 640,
+      "height": 360,
+      "worldWidth": 320,
+      "worldHeight": 180,
+      "sha256": "308ef5ab0ac3174cac73e40d9a745f6937fa362763b046c131849738b249cad2",
+      "independentlyOwned": true
+    },
+    "budgetRecovery": {
+      "rejected": true,
+      "rejection": {
+        "name": "Error",
+        "message": "scene exceeds total rendering memory budget"
+      },
+      "retainedPixels": true,
+      "subsequentFrame": true
+    },
+    "resourcesAfterDispose": 0
+  },
+  "readback": {
+    "gpu": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+    "screen": [
+      1280,
+      720
+    ],
+    "nativePerformanceQualified": false,
+    "mode": "One diagnostic frame per route, without waiting for texture residency",
+    "routes": [
+      {
+        "route": "settlement",
+        "size": [
+          3840,
+          2160
+        ],
+        "frames": 1,
+        "resident": false,
+        "format": "RGBA16F",
+        "sha256": "945b70668f23551dda5bb5f6f36d2f9ca7d8ec2d02b0175fc1a3257642f726cb"
+      },
+      {
+        "route": "flight",
+        "size": [
+          3840,
+          2160
+        ],
+        "frames": 1,
+        "resident": false,
+        "format": "RGBA16F",
+        "sha256": "1415210d84caed75e33f5e25f62df5f222e413b9e9c59a072c9160af0b8b6047"
+      },
+      {
+        "route": "cavern",
+        "size": [
+          3840,
+          2160
+        ],
+        "frames": 1,
+        "resident": false,
+        "format": "RGBA16F",
+        "sha256": "5e235ceccdb5acd5306708fc7264c69fe99998c3ab45c58b929cd4eea8062d97"
+      },
+      {
+        "route": "lift",
+        "size": [
+          3840,
+          2160
+        ],
+        "frames": 1,
+        "resident": false,
+        "format": "RGBA16F",
+        "sha256": "6c24ea4e6a12992a54b9eafc95e660aa088ebd8e447512a246c0a7be0e57fdbe"
+      },
+      {
+        "route": "storyNormal",
+        "size": [
+          3840,
+          2160
+        ],
+        "frames": 1,
+        "resident": false,
+        "format": "RGBA16F",
+        "sha256": "fd05aa37db6de1f191d8e9781111fdc191b3b1a80ce6e3b772f1bebbeab4c635"
+      },
+      {
+        "route": "signal",
+        "size": [
+          3840,
+          2160
+        ],
+        "frames": 1,
+        "resident": false,
+        "format": "RGBA16F",
+        "sha256": "d755e321000f6278bfad0c5848d2a12cff90b697998e7c302fa3faf1722af54f"
+      }
+    ]
+  },
+  "release": {
+    "accepted": false,
+    "open": [
+      "Independent player and visual review including motion, characters and materials",
+      "Physical 4K60 on NVIDIA and AMD with sustained timing, residency and memory evidence",
+      "Phone endurance and touch play on a physical device",
+      "Authored twelve-hour journey and uninterrupted fresh-save and alternate-route playthroughs",
+      "Final sign-off and post-publication delivery audit"
+    ]
+  }
+}

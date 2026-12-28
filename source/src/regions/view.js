@@ -1,3 +1,7 @@
+import {sectionStream} from './sections.js';
+import {budget} from '../forest/finishes.js';
+import {vent} from '../living/thermals.js';
+import {nearestSite} from './atlas.js';
 import {skyState,planet,succession} from '../living/planet.js';
 import {districtState} from '../living/seasons.js';
 import {signalMast,hangingNursery,mastAnchor,gardenAnchor} from '../living/landmarks.js';
@@ -18,7 +22,9 @@ import { createLivingForest } from '../providers/living-forest.js';
 import { regionalPilot } from './flight-pose.js';
 import { biomeAt, siteAt, STEP, HEIGHT, TOP } from './atlas.js';
 import { createStream, viewOf } from './stream.js';
-import { timber } from './timber.js';
+import {fallGeometry,fallCamera} from '../living/fall.js';
+import {fieldGeometry} from '../living/field.js';
+import { proxyWood } from './timber.js';
 import { crossings, cabin } from './routes.js';
 import { settlement, villageLife } from './village.js';
 import { airAt } from './soar.js';
@@ -87,6 +93,18 @@ function weather(s, origin) {
       out.tri([X-.08,Y,Z],[X+.08,Y,Z],[X-.14*Math.sin(a),Y+.9,Z+.14*Math.cos(a)],blue);
     }
   }
+  const plume=vent(site);
+  if(plume){
+    const hot=airAt(site,plume.x,plume.y+5,plume.z,t);
+    for(let i=0;i<60;i++){
+      const f=(i*.618+t*.05*Math.max(0,hot.y))%1;
+      const a=i*2.4+t*.67;
+      const tip=[plume.x-origin[0]+Math.sin(a)*4+hot.x*f,plume.y-origin[1]+f*17,
+        plume.z-origin[2]+Math.cos(a)*4+hot.z*f];
+      out.tri(tip,[tip[0]+.18,tip[1]+.03,tip[2]+.1],
+        [tip[0]+hot.x*.09,tip[1]+hot.y*.09,tip[2]+hot.z*.09],i%4?brass:glow);
+    }
+  }
   const vel = [air.x - p.vx, air.y - p.vy, air.z - p.vz];
   for (let n = 1; n <= (site.r8 ? 50 + site.r8.spores * (66 + 140 * site.r8.fungi) : 96); n++) {
     const point = [p.x, p.y, p.z].map(
@@ -124,12 +142,12 @@ import { chase } from './chase.js';
 import { wellInfluence } from './forest-patterns.js';
 export { chase };
 
-export function openView(canvas, s) {
+export function openView(canvas, s, safeMode=false) {
   const depths = s.config.version === 2;
   const towns=skylineTowns(s.config);
   const shadow = sunlight(s.config),
     horizon = distantForest(s.config);
-  const reduced = new URLSearchParams(location.search).get('quality') === 'low';
+  const reduced = safeMode || new URLSearchParams(location.search).get('quality') === 'low';
   let ambient;
   const visible = new Map(),
     stream = createStream(s.config, siteAt);
@@ -144,6 +162,7 @@ export function openView(canvas, s) {
     exclude: () => false,
   });
   if (!renderer) throw Error('WebGL2 is required for the forest.');
+  const sections=sectionStream();
   const cells=cellStream(s.config,s.terrain,renderer);
   let origin = [0, 0, 0],
     frame = 0,
@@ -161,6 +180,7 @@ export function openView(canvas, s) {
     const begin = performance.now(),
       { p, book, site, terrain } = s;
     const camera = chase(s, renderer.mode ? renderer.mode.width/renderer.mode.height : canvas.clientWidth / Math.max(1, canvas.clientHeight), first, still, boom);
+    if(s.fall)fallCamera(camera,s.fall,still);
     if(s.intro!==undefined){
       // Descend over the empty south approach, looking into the north walk.
       const t=Math.min(1,Math.max(0,(s.elapsed-s.intro)/12));
@@ -177,7 +197,13 @@ export function openView(canvas, s) {
         visible.set(id, { ...old, data: assemble([old.data], ...origin.map((v, i) => v - next[i])) });
       origin = next;
     }
-    const near = stream.update(p, camera).filter(r=>!r.site.empty);
+    let windChange;
+    if(p.gliding && s.config.living) {
+      const ahead=[p.x+p.vx,p.y+p.vy,p.z+p.vz];
+      const wind=airAt(nearestSite(s.config,...ahead),...ahead,book.clock+1);
+      windChange={x:wind.x-s.air.x,y:wind.y-s.air.y,z:wind.z-s.air.z};
+    }
+    const near = stream.update(p, camera,windChange).filter(r=>!r.site.empty);
     const chosen = new Set(near.map((r) => r.site.id));
     for (const id of visible.keys()) if (!chosen.has(id)) visible.delete(id);
     const requests=near.map(({site,lod,distance})=>({
@@ -188,6 +214,8 @@ export function openView(canvas, s) {
     const player = positions.map((v, i) => v - origin[i]);
     const local = { ...p, x: player[0], y: player[1], z: player[2] };
     const actors = [];
+    if(s.fall)actors.push(fallGeometry(s.fall,origin));
+    else if(s.chronicle?.field)actors.push(fieldGeometry(s,origin));
     const casters = [];
     for (const { site: a, distance } of near) {
       if(s.chronicle?.gardens[a.id]&&visible.has(a.id)&&distance<120){
@@ -323,7 +351,10 @@ export function openView(canvas, s) {
     }
     const queued = performance.now();
 
-    if(expansive)for(const {site:a} of near){
+    const detail=s.config.living && frustum && regions!==visible ?
+      sections.update(near,terrain,book.day,origin,p,frustum.zoom,regions,drawIds,budget.uploads-bytes):null;
+    if(detail)bytes+=detail.bytes;
+    if(expansive && renderer.groveCards)for(const {site:a} of near){
       const entry=visible.get(a.id);
       if(!entry?.source||!entry.woodCount||Math.hypot(a.x-p.x,a.y-p.y,a.z-p.z)<140)continue;
       const offset=[a.x-origin[0],a.y-origin[1],a.z-origin[2]];
@@ -333,7 +364,7 @@ export function openView(canvas, s) {
     }
     // Prewarm missing horizon addresses ahead of the flight reserve.
     // Keep resident keys unique while the structural fallback streams.
-    if(expansive && (!site.empty||site.naturalCavern) && p.y<TOP+280){
+    if(expansive && renderer.groveCards && (!site.empty||site.naturalCavern) && p.y<TOP+280){
       const reserved=new Set(near.map(x=>x.site.id));
       const speed=Math.hypot(p.vx,p.vz);
       const dx=speed>8?p.vx/speed:frustum.fx,dz=speed>8?p.vz/speed:frustum.fz;
@@ -350,7 +381,7 @@ export function openView(canvas, s) {
         groves.push({id:a.id,key:'section/'+a.id+'/'+book.day,offset,range:reach*.35+Math.abs(side),
           source:()=>cells.card(a,book.day,'section',()=>{
             const stand=growStand(a,book.day);
-            return assemble([timber(a,stand,0),fungi(a,1,stand),
+            return assemble([proxyWood(a,stand),fungi(a,1,stand),
               ...(inhabited(a)?[settlement(a,1),crossings(s.config,a,1),streetscape(a,1)]:[])]);
           })});
       }
@@ -385,7 +416,7 @@ export function openView(canvas, s) {
     report = {
       port: wardAt(site)?.town.name, biome: habitat.name, cutaway: camera.cutaway,
       cameraBack: camera.back, cameraRoll: camera.roll,
-      ready: visible.size, generation:cells.stats(),
+      ready: visible.size, generation:cells.stats(), sections:detail,
       plantTriangles: plantIds.reduce((n,id)=>n+regions.get(id).data.length/30,0),
       horizonCount,
       daylight,

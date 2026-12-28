@@ -215,7 +215,8 @@ function body(mesh, cap, lod, light) {
     const start=mesh.used;
     for(let i=0;i<count;i++){
       mesh.tri([x,y,z],edge(i),edge(i+1),tint(0,13));
-      mesh.tri(path.at(-1),edge(i+1),edge(i),light);
+      // skin writes polar UVs. Unlit material 11 interpreted them as RGB.
+      mesh.tri(path.at(-1),edge(i+1),edge(i),tint(0,13));
     }
     skin(mesh,start,cap);
     for(let i=cap.shelf?4:1;i<=4;i++){
@@ -259,8 +260,8 @@ function body(mesh, cap, lod, light) {
       mesh.tri(foot(a), foot(b), tip, shell);
       mesh.tri(foot(b), v, tip, shell);
       mesh.tri(v, u, tip, shell);
+      mesh.tri(u, foot(a), tip, shell);
       skin(mesh, from, cap);
-      mesh.tri(u, foot(a), tip, light);
 
       // Seed blisters on the outer slopes. Each is inset in one planar
       // wedge, with the six feet exactly on its biological host.

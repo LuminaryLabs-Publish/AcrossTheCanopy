@@ -1,0 +1,140 @@
+// A section is addressed by its owning tree and axis, never by its draw order.
+// Sockets live in site metres. The structural path remains the collider at all LODs.
+import { Joinery, tint } from './village-mesh.js';
+import { placeCell } from './cell.js';
+
+const hash = id => {
+  let n = 2166136261;
+  for (let i = 0; i < id.length; i++) n = Math.imul(n ^ id.charCodeAt(i), 16777619);
+  return n >>> 0;
+};
+export function blueprint(site, stand) {
+  const sections = [];
+  for (const tree of stand.trees) {
+    for (const axis of [tree, ...tree.branches]) {
+      const path = axis.path;
+      const role = tree === axis ? 'trunk' : axis.role;
+      // Overlap exactly one control point. No independent jitter on either side.
+      for (let i = 0; i < path.length - 1; i += 4) {
+        const end = Math.min(i + 4, path.length - 1);
+        const points = path.slice(i, end + 1);
+        const center = [0,1,2].map(k=>points.reduce((sum,p)=>sum+p[k],0)/points.length);
+        const radius = Math.max(...points.map(([x,y,z,r])=>Math.hypot(x-center[0],y-center[1],z-center[2])+r));
+        const id = (axis.id.startsWith(site.id+'/')?axis.id:site.id+'/'+axis.id)+'/span/'+i;
+        sections.push({id, tree:tree.id, role, seed:hash(site.seed+'/'+id), points, center, radius,
+          crown:end===path.length-1 && !['root','runner','graft'].includes(role) && tree.role!=='fallen'});
+      }
+    }
+  }
+  return {site:site.id, sections};
+}
+
+export function selectSection(section, eye, prior = -1, zoom = 1) {
+  const [x,y,z] = section.center;
+  const distance = Math.max(0, Math.hypot(x-eye[0],y-eye[1],z-eye[2])-section.radius)/zoom;
+  const limits = [15, 37, 77, 166];
+  const index = limits.findIndex((limit,i)=>distance < limit*(prior<0 ? 1 : prior<=i ? 1.14 : .93));
+  return {distance, level:index<0?4:index};
+}
+
+// Detail is additive to the continuous wood and crown shell. A coarser selection
+// always keeps a prefix of the same fronds. Tip vertices share a physical stem.
+export function sectionMesh(section, level) {
+  if (!Number.isInteger(level)||level<0||level>4) throw RangeError('Invalid section detail');
+  const out = new Joinery(96);
+  const {points,seed,crown,role} = section;
+  const count = [21,9,3,0,0][level];
+  // Attached moss ridges inherit the exact same control points at both ends
+  // of a span. The core wood never disappears when this relief streams out.
+  if(level<=2&&role!=='twig'){
+    for(let i=0;i<points.length-1;i++){
+      const p=points[i],q=points[i+1];
+      const a=role==='trunk'?.2:1.3;
+      const rib=([x,y,z,r])=>[x+.83*r*Math.cos(a),y+.83*r*Math.sin(a),z+.17*r];
+      const width=r=>Math.min(.37,r*.23);
+      out.rod(rib(p),rib(q),width(p[3]),tint(0x617931,8),5,width(q[3]));
+    }
+  }
+  const twig = tint(0x66432b,7);
+  for(let i=0;i<count;i++){
+    const angle=seed*.011+i*2.399963;
+    const along = (i*.618+seed/4294967296)%1;
+    const axis=points[Math.floor(along*(points.length-1))];
+    const [x,y,z,r]=axis;
+    const c=Math.cos(angle),s=Math.sin(angle);
+    const trailing = role==='root'||i%5===0;
+    const d = trailing ? -1 : 1;
+    const base=[x+c*r*.78,y,z+s*r*.78];
+    const length=(crown?1.45:.61)*(.72+.48*along);
+    const tip=[x+c*(r+length),y+d*length*.51,z+s*(r+length)];
+    out.rod(base,tip,.025,twig,3,.009);
+    for (const sign of [-1,1]) {
+      const end=[tip[0]+(c-sign*s*.48)*length,tip[1]+d*(.32+along*.39)*length,tip[2]+(s+sign*c*.48)*length];
+      const w=length*.23;
+      const p=(a,k)=>[a[0]-s*k*w,a[1],a[2]+c*k*w];
+      const start=out.used;
+      out.quad(p(tip,-1),p(end,-1),p(end,1),p(tip,1),[0,0,1,.82]);
+      for(let j=start;j<out.used;j+=10){
+        const u=out.data[j+1];
+        const top=Math.abs(u-end[1])<Math.abs(u-tip[1]);
+        const root=top?end:tip;
+        out.data[j+6]=(out.data[j]-root[0])*(-s)+(out.data[j+2]-root[2])*c>0?1:0;
+        out.data[j+7]=Number(top);
+        // Reserved shade range identifies two-sided, cutout detail cards.
+        out.data[j+9]=1.5+i*.01;
+      }
+    }
+  }
+  return out.finish();
+}
+
+export function sectionStream() {
+  let active=new Map(), plans=new Map(), previousOrigin;
+  return {
+    update(near,terrain,day,origin,eye,zoom,regions,ids,allowance) {
+      if(previousOrigin!==origin)active.clear();
+      previousOrigin=origin;
+      const wanted=[], current=new Map();
+      const counts=[0,0,0,0,0];
+      for(const {site,distance} of near){
+        if(distance>145||!regions.has(site.id))continue;
+        const key=site.id+'@'+day;
+        const plan=plans.get(key)??blueprint(site,terrain.terrain(site,day).stand);
+        current.set(key,plan);
+        const camera=[eye.x-site.x,eye.y-site.y,eye.z-site.z];
+        for(const section of plan.sections){
+          const old=active.get(section.id);
+          const pick=selectSection(section,camera,old?.level,zoom);
+          if(eye.gliding){
+            const eta=.6;
+            const ahead=selectSection(section,[camera[0]+eye.vx*eta,camera[1]+eye.vy*eta,camera[2]+eye.vz*eta],old?.level,zoom);
+            pick.level=Math.min(pick.level,ahead.level);
+            pick.distance=Math.min(pick.distance,ahead.distance+4);
+          }
+          counts[pick.level]++;
+          if(pick.level<3)wanted.push({...pick,section,site,old:old?.day===day?old:null});
+        }
+      }
+      plans=current;
+      const next=new Map();
+      let bytes=0,builds=0;
+      wanted.sort((a,b)=>a.distance-b.distance||a.section.id.localeCompare(b.section.id));
+      for(const {section,site,level,old} of wanted.slice(0,54)){
+        let entry=old;
+        if(entry?.level!==level && builds<5 && bytes+65536<=allowance){
+          const data=placeCell([sectionMesh(section,level)],site.x-origin[0],site.y-origin[1],site.z-origin[2]);
+          if(data.byteLength+bytes>allowance)throw RangeError('Section upload exceeds reserved bytes');
+          entry={level,day,data};
+          bytes+=data.byteLength;
+          builds++;
+        }
+        if(!entry)continue;
+        next.set(section.id,entry);
+        regions.set(section.id,entry);
+        ids.push(section.id);
+      }
+      active=next;
+      return {counts,bytes,builds,resident:active.size};
+    }
+  };
+}

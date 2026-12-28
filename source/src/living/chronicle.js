@@ -1,3 +1,4 @@
+import {validField,fieldAction} from './field.js';
 import {validateScene,resolveScene} from './adventures.js';
 import {districtState} from './seasons.js';
 import campaign from '../../data/campaign.json' with {type:'json'};
@@ -35,6 +36,7 @@ export function validateCampaign(def=campaign){
 export const freshLog=(free=false)=>({version:1,flight:free?'free':'walking',walked:0,
   active:null,finished:{},masts:{},gardens:{},visits:{},paused:false});
 export function validLog(c,day=Number.MAX_SAFE_INTEGER){
+  if(c?.field!==undefined&&!validField(c.field,day))return false;
   if(!object(c)||c.version!==1||!['walking','earned','free'].includes(c.flight)||
     !Number.isFinite(c.walked)||c.walked<0||c.walked>campaign.walkMetres||
     (c.flight==='earned'&&c.walked<campaign.walkMetres)||typeof c.paused!=='boolean'||
@@ -68,6 +70,7 @@ export function recordWalk(c,metres){
 export function actOnLog(s,action,docked){
   const c=s.chronicle;
   if(!c)return;
+  if(action==='gather'||action==='mend')return fieldAction(s,action,docked);
   if(action==='pause'){c.paused=!c.paused;return c.paused?'Campaign paused. Explore freely.':'Journal open.';}
   if(action==='leave'){c.active=null;return 'Adventure set aside. Its own save is safe.';}
   if(action==='free'&&c.flight==='walking'){c.flight='free';return 'Free flight enabled.';}
@@ -100,7 +103,11 @@ export function actOnLog(s,action,docked){
   }
   if(action.startsWith('resolve:')){
     const current=campaign.chapters.find(x=>x.id===c.active);
-    if(current&&resolveScene(s,current,action.slice(8)))return 'Decision recorded.';
+    const key=action.slice(8);
+    if(current&&resolveScene(s,current,key)){
+      const prize=Object.entries(current.outcomes[key]).map(([k,n])=>'+'+n+' '+k).join(' · ');
+      return current.scene.options[key].label+' · '+prize;
+    }
   }
   const chapter=campaign.chapters.find(x=>x.id===action);
   if(chapter?.scene&&canStart(c,chapter)){c.active=action;return chapter.title;}
@@ -138,6 +145,7 @@ export function collectOutcome(s,storage){
 }
 export function passageSeconds(s,target,distance){
   const m=s.chronicle?.masts;
+  const route=s.chronicle?.finished?.rafts?.choice==='ferry' ? .88 : 1;
   const factor=m&&(m[s.site.id]||m[target.id])?campaign.project.passageFactor:1;
-  return Math.max(3,Math.round(distance*factor/25));
+  return Math.max(3,Math.round(distance*factor*route/25));
 }

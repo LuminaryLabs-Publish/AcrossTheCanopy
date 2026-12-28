@@ -367,12 +367,64 @@
       }
     },
     {
+      "id": "TreeBlueprint",
+      "use": "TreeBlueprint",
+      "version": "1",
+      "bind": {
+        "job": "input.job",
+        "Branch": "Branch.asset",
+        "Geometry": "Geometry.asset"
+      }
+    },
+    {
+      "id": "TreeSection",
+      "use": "TreeSection",
+      "version": "1",
+      "bind": {
+        "job": "input.job",
+        "TreeBlueprint": "TreeBlueprint.asset",
+        "LOD": "LOD.asset"
+      }
+    },
+    {
+      "id": "Entity",
+      "use": "Entity",
+      "version": "1",
+      "bind": {
+        "job": "input.job",
+        "TreeBlueprint": "TreeBlueprint.asset",
+        "Community": "Community.asset"
+      }
+    },
+    {
+      "id": "Encounter",
+      "use": "Encounter",
+      "version": "1",
+      "bind": {
+        "job": "input.job",
+        "Campaign": "Campaign.asset"
+      }
+    },
+    {
+      "id": "GameState",
+      "use": "GameState",
+      "version": "1",
+      "bind": {
+        "job": "input.job",
+        "Campaign": "Campaign.asset",
+        "Encounter": "Encounter.asset"
+      }
+    },
+    {
       "id": "Streaming",
       "use": "Streaming",
       "version": "1",
       "bind": {
         "job": "input.job",
-        "Optimization": "Optimization.asset"
+        "Optimization": "Optimization.asset",
+        "TreeSection": "TreeSection.asset",
+        "Entity": "Entity.asset",
+        "GameState": "GameState.asset"
       }
     },
     {

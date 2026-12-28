@@ -1,6 +1,6 @@
 # Across the Canopy evidence
 
-Use [the living world review](living-world/) for the latest screenshots, [the matching candidate report](living-world.json) for production results and [the hardware guide](../../docs/NATIVE_4K.md) for release requirements. The earlier [UHD diagnostics](native-4k.json) and migration records describe their own revisions.
+See the [expedition captures](expedition/) and [candidate report](expedition.json) for the current source. The [living world gallery](living-world/) and its [matching report](living-world.json) document the earlier baseline. See [the hardware protocol](../../docs/NATIVE_4K.md) for physical qualification.
 
 ## Historical NexusGL migration evidence
 

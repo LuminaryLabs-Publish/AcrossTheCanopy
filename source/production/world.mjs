@@ -7,8 +7,12 @@ import {makeTextureData} from '../src/forest/surface.js';
 import {makeConfig, siteAt} from '../src/regions/atlas.js';
 import {auditGrowth} from '../src/regions/growth-audit.js';
 import {createTerrain} from '../src/regions/routes.js';
+import {timber} from '../src/regions/timber.js';
 import {cellMeshes} from '../src/regions/cell.js';
 import {villageObstacles} from '../src/regions/village.js';
+import {blueprint,sectionMesh} from '../src/regions/sections.js';
+import {resources} from '../src/living/field.js';
+import {encounter,gameState} from '../src/living/expedition.js';
 import {chartWorld,bindCampaign,currentRecipe} from '../src/living/foundations.js';
 import {planet,succession,skyState} from '../src/living/planet.js';
 import {season} from '../src/living/seasons.js';
@@ -27,7 +31,9 @@ export function normalize(input={}) {
   if (!Array.isArray(address)||address.length!==3||!address.every(Number.isSafeInteger)||
       !Number.isSafeInteger(day)||day<0||![64,256,1024,2048,4096].includes(size))
     throw RangeError('Expected three signed cell coordinates, an integer day and a supported map size.');
-  return {recipe:makeConfig(seed,recipe),seed,day,address,size};
+  const scenario=input.scenario??'warning';
+  if(!['warning','flying','landed','torn','nursery'].includes(scenario))throw RangeError('Unknown scenario');
+  return {recipe:makeConfig(seed,recipe),seed,day,address,size,scenario};
 }
 
 // The JS operations declare their own ports. Changing a recipe cannot
@@ -45,7 +51,9 @@ const ports={
   Settlement:['Buildings','Bridges','Platforms','Characters','Glider'],Biome:['Variation','Forest'],
   Cohort:['Forest','Biome'],Airflow:['Planet','Biome'],Community:['Settlement','Campaign','Cohort'],
   Atmosphere:['Biome','PBRMaterials','Airflow'],Region:['Atmosphere','Settlement','Forest','Biome','Cohort','Community','Campaign'],
-  Optimization:['Region','LOD'],Streaming:['Optimization'],Validation:['Streaming','Region'],
+  Optimization:['Region','LOD'],TreeBlueprint:['Branch','Geometry'],TreeSection:['TreeBlueprint','LOD'],
+  Entity:['TreeBlueprint','Community'],Encounter:['Campaign'],GameState:['Campaign','Encounter'],
+  Streaming:['Optimization','TreeSection','Entity','GameState'],Validation:['Streaming','Region'],
   WorldBuild:['Validation','Streaming','Region']
 };
 function checkGraph(root,documents){
@@ -183,7 +191,24 @@ export function worldFactory(documents=loadDocuments()) {
       const visible=Region.meshes.filter(m=>m.id.endsWith('-'+lod));
       return {lod,triangles:visible.reduce((n,m)=>n+m.triangles,0),resources:visible.map(m=>m.sha256)};
     })}),
-    Streaming:({Optimization})=>({budget,levels:Optimization.levels,uniqueBytes:[...blobs.values()].reduce((n,v)=>n+v.byteLength,0)}),
+    TreeBlueprint({Geometry,Branch}){
+      const plan=blueprint(state.site,state.terrain.stand);
+      if(plan.site!==Geometry.site||Branch.seed!==state.site.seed||
+        new Set(plan.sections.map(x=>x.id)).size!==plan.sections.length)throw Error('Ambiguous tree address');
+      return plan;
+    },
+    TreeSection({TreeBlueprint,LOD}){
+      const first=TreeBlueprint.sections[0];
+      return {count:TreeBlueprint.sections.length,example:first?.id??null,
+        shells:LOD.levels.map(l=>mesh('shell-'+l,timber(state.site,state.terrain.stand,l,!!state.config.living))),
+        meshes:first?LOD.levels.map(l=>mesh('section-'+l,sectionMesh(first,l))):[]};
+    },
+    Entity({TreeBlueprint,Community}){
+      return {site:TreeBlueprint.site,town:Community.town??null,nodes:resources(state.site,state.terrain.stand)};
+    },
+    Encounter:encounter,GameState:gameState,
+    Streaming:({Optimization,TreeSection,Entity,GameState})=>({budget,levels:Optimization.levels,
+      sections:TreeSection.count,nodes:Entity.nodes.length,scenario:GameState.mode,uniqueBytes:[...blobs.values()].reduce((n,v)=>n+v.byteLength,0)}),
     Validation({Streaming,Region}) {
       if (!Streaming.levels.every(l=>l.triangles>0) ||
           ![...Region.meshes,...Region.dynamics].every(m=>blobs.has(m.sha256))) throw Error('Incomplete geometry');

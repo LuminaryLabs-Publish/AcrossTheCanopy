@@ -9,7 +9,9 @@ import {palette} from '../source/src/regions/ecology.js';
 import {airAt} from '../source/src/regions/soar-air.js';
 import {DAY_SECONDS,season} from '../source/src/living/seasons.js';
 import {createTerrain} from '../source/src/regions/routes.js';
-import {cellMeshes} from '../source/src/regions/cell.js';
+import {blueprint,sectionMesh} from '../source/src/regions/sections.js';
+import {resources} from '../source/src/living/field.js';
+import {cellMeshes,streamMeshes} from '../source/src/regions/cell.js';
 
 const names=palette(profiles).map(([name],n)=>n?name:'Skywell Fringe');
 assert.equal(new Set(names).size,names.length);
@@ -44,20 +46,34 @@ async function check(site,day){
     assert.equal(region.community.crew.length,4);
   }
   const record=createTerrain(recipe).terrain(site,day);
-  let checked=0;
+  const plan=blueprint(site,record.stand);
+  assert.deepEqual(plan,assets.TreeBlueprint);
+  const nodes=resources(site,record.stand);
+  assert.deepEqual(nodes,assets.Entity.nodes);
+  assert.equal(new Set(nodes.map(n=>n.id)).size,nodes.length);
+  let checked=0,streamed=0;
+  const compare=(data,resource)=>{
+    const bytes=Buffer.from(data.buffer,data.byteOffset,data.byteLength);
+    assert.ok(bytes.equals(blobs.get(resource.sha256)),site.id+' '+resource.id);
+    streamed++;
+  };
   for(const lod of [0,1,2]){
     const parts=cellMeshes(recipe,site,record,lod);
+    const live=streamMeshes(recipe,site,record,lod);
+    compare(live.wood,assets.TreeSection.shells[lod]);
+    if(plan.sections[0])compare(sectionMesh(plan.sections[0],lod),assets.TreeSection.meshes[lod]);
     for(const [id,part] of Object.entries(parts)){
       if(!part?.length)continue;
       const resource=region.meshes.find(m=>m.id===id+'-'+lod);
       assert.ok(resource,site.id+' '+id+'-'+lod);
       const bytes=Buffer.from(part.buffer,part.byteOffset,part.byteLength);
       assert.ok(bytes.equals(blobs.get(resource.sha256)),site.id+' '+resource.id);
+      if(id!=='wood')compare(live[id],resource);
       checked++;
     }
   }
   assert.equal(checked,region.meshes.length);
-  return {seed,layout:recipe.layout,address,day,name:site.name,checked,output:receipt.output};
+  return {seed,layout:recipe.layout,address,day,name:site.name,checked,streamed,sections:plan.sections.length,nodes:nodes.length,output:receipt.output};
 }
 for(const config of configs)for(const day of seasonDays){
   results.push(await check(siteAt(config,0,0,0),day));
@@ -67,5 +83,5 @@ for(const [i,name] of names.entries()){
 }
 assert.equal(new Set(results.map(r=>r.output)).size,results.length);
 console.log(JSON.stringify({build:buildId(),inspected,habitats:names.length,
-  seasonalOpenings:configs.length*seasonDays.length,meshes:results.reduce((count,r)=>count+r.checked,0),
+  runtimeMeshes:results.reduce((n,r)=>n+r.streamed,0),seasonalOpenings:configs.length*seasonDays.length,meshes:results.reduce((count,r)=>count+r.checked,0),
   results},null,2));

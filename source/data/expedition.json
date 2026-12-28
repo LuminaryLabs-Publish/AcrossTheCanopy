@@ -1,0 +1,77 @@
+{
+  "version": 1,
+  "opening": {
+    "well": [
+      0,
+      0
+    ],
+    "name": "The Fall",
+    "launchHeight": 214,
+    "drop": 108,
+    "introSeconds": 12,
+    "limitSeconds": 70,
+    "beats": [
+      {
+        "at": 0,
+        "caption": "[Your mother screams behind you]"
+      },
+      {
+        "at": 2,
+        "caption": "Take the glider!"
+      },
+      {
+        "at": 5,
+        "caption": "The bridge is coming down."
+      },
+      {
+        "at": 9,
+        "caption": "Jump!"
+      }
+    ]
+  },
+  "materials": {
+    "resin": {
+      "label": "Amber resin",
+      "days": 3,
+      "form": "sap",
+      "use": "Seal torn cloth and bind hinges."
+    },
+    "cord": {
+      "label": "Bast fibre",
+      "days": 2,
+      "form": "vine",
+      "use": "Lash a climbing harness or weave cloth."
+    },
+    "timber": {
+      "label": "Deadwood",
+      "days": 6,
+      "form": "wood",
+      "use": "Raise a signal mast or repair the lift."
+    },
+    "brass": {
+      "label": "Brass salvage",
+      "days": 9,
+      "form": "ore",
+      "use": "Make a hinge for a stronger sail."
+    }
+  },
+  "equipment": {
+    "sail": "Holds speed through a turn.",
+    "harness": "Gives a surer footing on narrow branches.",
+    "lantern": "Lights the way below the crown."
+  },
+  "conditions": {
+    "warning": 45,
+    "impact": 7,
+    "repair": {
+      "resin": 1,
+      "cloth": 1
+    }
+  },
+  "notes": {
+    "lift": "The amber seeds rise beside a warm vent. Circle inside them to climb.",
+    "landing": "Braking shortens an approach. Flare just before your feet meet timber.",
+    "tap": "The tapping cup fills again after three dawns.",
+    "deep": "Look under a cap for the pale ribs. The brightest rings mark its outer lip."
+  }
+}

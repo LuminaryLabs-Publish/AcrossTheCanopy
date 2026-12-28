@@ -67,7 +67,7 @@ export function flightMix(p) {
     resonance:.65+lift*.8+dive*.38 };
 }
 export function sound(prefs,notes){
-  let ctx,air,gain,filter,nextBell=0;
+  let ctx,air,gain,filter,nextBell=0,nextPop=0;
   function unlock(){
     if(!window.AudioContext)return;
     if(!ctx){
@@ -102,10 +102,20 @@ export function sound(prefs,notes){
         o.connect(env).connect(ctx.destination);o.start(t);o.stop(t+1.4);
         nextBell=t+(works?.87:4.1)+.19*(d%3);
       }
+      if(p.fire&&t>=nextPop&&prefs.effects){
+        const src=ctx.createBufferSource(),tone=ctx.createBiquadFilter(),env=ctx.createGain();
+        src.buffer=air.buffer;tone.type='bandpass';
+        const pulse=Math.sin(p.elapsed*17)**2;
+        tone.frequency.value=385+2200*pulse;
+        env.gain.setValueAtTime(.055+.13*pulse,t);
+        env.gain.exponentialRampToValueAtTime(.0001,t+.19);
+        src.connect(tone).connect(env).connect(ctx.destination);src.start(t,pulse);src.stop(t+.21);
+        nextPop=t+.046+.13*pulse;
+      }
       const weather=Math.min(1,(p.rain??0)*.75+(p.windSpeed??0)*.025);
       filter.frequency.setTargetAtTime(mix.frequency+weather*780,t,.12);
       filter.Q.setTargetAtTime(mix.resonance,t,.12);
-      gain.gain.setTargetAtTime(mix.gain+weather*.032,t,.05);
+      gain.gain.setTargetAtTime(mix.gain+weather*.032+(p.fire?.058:0),t,.05);
       return;
     }
     filter.frequency.setTargetAtTime(p.gliding?(p.vy>0?940:545):205+p.y,ctx.currentTime,.2);

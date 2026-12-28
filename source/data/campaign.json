@@ -2,10 +2,436 @@
   "version": 1,
   "targetMinutes": 720,
   "walkMetres": 6,
-  "project": {"name":"Signal mast","cost":{"timber":2,"brass":1},"passageFactor":0.75},
-  "garden": {"name":"Hanging nursery","cost":{"timber":1,"cord":1},"goods":"resin"},
+  "project": {
+    "name": "Signal mast",
+    "cost": {
+      "timber": 2,
+      "brass": 1
+    },
+    "passageFactor": 0.75
+  },
+  "garden": {
+    "name": "Hanging nursery",
+    "cost": {
+      "timber": 1,
+      "cord": 1
+    },
+    "goods": "resin"
+  },
   "chapters": [
-    {"id":"lift","title":"The Common Lift","requires":[],"outcomes":{"charter":{"credits":3},"commons":{"timber":2}}},
-    {"id":"signal","title":"The Upward Signal","requires":[],"outcomes":{"answer_signal":{"resin":2},"recover_cell":{"brass":1}}}
+    {
+      "id": "lift",
+      "title": "The Common Lift",
+      "requires": [],
+      "outcomes": {
+        "charter": {
+          "credits": 3
+        },
+        "commons": {
+          "timber": 2
+        }
+      }
+    },
+    {
+      "id": "signal",
+      "title": "The Upward Signal",
+      "requires": [],
+      "outcomes": {
+        "answer_signal": {
+          "resin": 2
+        },
+        "recover_cell": {
+          "brass": 1
+        }
+      }
+    },
+    {
+      "id": "rafts",
+      "title": "The raft crews",
+      "requires": [],
+      "scene": {
+        "body": "A woman cuts her kitchen table into planks. “Twenty beds in there, and nobody can cross that gap.” White cups catch raw resin beside the landing. Take a bundle and choose how to cross.",
+        "options": {
+          "bridge": {
+            "label": "Lash a crossing for the families",
+            "needs": {
+              "gathered": 1
+            },
+            "cost": {
+              "timber": 1,
+              "cord": 1
+            }
+          },
+          "ferry": {
+            "label": "Seal the little ferry",
+            "needs": {
+              "gathered": 1
+            },
+            "cost": {
+              "resin": 1
+            }
+          }
+        }
+      },
+      "outcomes": {
+        "bridge": {
+          "credits": 4
+        },
+        "ferry": {
+          "cord": 2
+        }
+      }
+    },
+    {
+      "id": "riggers",
+      "title": "A rung for small feet",
+      "requires": [
+        {
+          "id": "rafts",
+          "choice": "bridge"
+        }
+      ],
+      "scene": {
+        "body": "The youngest can step straight through the gaps. Stretch a net below the lashings, or carry a mast light to the next deck.",
+        "options": {
+          "net": {
+            "label": "Weave a safety net",
+            "needs": {
+              "landings": 2
+            },
+            "cost": {
+              "cloth": 1
+            }
+          },
+          "lamp": {
+            "label": "Mark the safe crossing",
+            "needs": {
+              "masts": 1
+            },
+            "cost": {}
+          }
+        }
+      },
+      "outcomes": {
+        "net": {
+          "brass": 2
+        },
+        "lamp": {
+          "timber": 2
+        }
+      }
+    },
+    {
+      "id": "sounding",
+      "title": "The sounding line",
+      "requires": [
+        {
+          "id": "rafts",
+          "choice": "ferry"
+        }
+      ],
+      "scene": {
+        "body": "On every fourth crossing, warm air pushes the ferry high enough to catch the cable. Follow the amber seeds east of a landing or take soundings two decks down.",
+        "options": {
+          "amber": {
+            "label": "Show the crew where to catch lift",
+            "needs": {
+              "thermals": 1
+            },
+            "cost": {}
+          },
+          "cold": {
+            "label": "Chart the still pocket below",
+            "needs": {
+              "depth": 1
+            },
+            "cost": {}
+          }
+        }
+      },
+      "outcomes": {
+        "amber": {
+          "brass": 2
+        },
+        "cold": {
+          "timber": 2
+        }
+      }
+    },
+    {
+      "id": "bells",
+      "title": "The bell without a clapper",
+      "requires": [
+        {
+          "id": "rafts"
+        }
+      ],
+      "scene": {
+        "body": "A bell hangs over the evacuation queue. Each time the wind shifts, someone strikes it with a ladle. Carry the warning to two more landings.",
+        "options": {
+          "flag": {
+            "label": "Run a warning pennant up a mast",
+            "needs": {
+              "landings": 3,
+              "masts": 1
+            },
+            "cost": {
+              "cloth": 1
+            }
+          },
+          "messenger": {
+            "label": "Keep a courier on the crossing",
+            "needs": {
+              "landings": 3,
+              "flight": 1
+            },
+            "cost": {
+              "credits": 2
+            }
+          }
+        }
+      },
+      "outcomes": {
+        "flag": {
+          "resin": 3
+        },
+        "messenger": {
+          "timber": 3
+        }
+      }
+    },
+    {
+      "id": "orchard",
+      "title": "An orchard upside down",
+      "requires": [
+        {
+          "id": "bells"
+        }
+      ],
+      "scene": {
+        "body": "Someone has hung old fruit baskets under the landing. The keeper wants one nursery for the whole district. The raft crews want small nurseries that can move with them.",
+        "options": {
+          "public": {
+            "label": "Share a harvest at the first nursery",
+            "needs": {
+              "shared": 1
+            },
+            "cost": {}
+          },
+          "travel": {
+            "label": "Plant nurseries at two stops",
+            "needs": {
+              "gardens": 2
+            },
+            "cost": {}
+          }
+        }
+      },
+      "outcomes": {
+        "public": {
+          "credits": 6
+        },
+        "travel": {
+          "cord": 3
+        }
+      }
+    },
+    {
+      "id": "night",
+      "title": "Night line",
+      "requires": [
+        {
+          "id": "orchard"
+        }
+      ],
+      "scene": {
+        "body": "A wick turns blue as it sinks below the fungal shelf. Farther down, two lamps swing in reply. Take the descent and leave a way home.",
+        "options": {
+          "lights": {
+            "label": "Mark the ribs with a lantern",
+            "needs": {
+              "depth": 1,
+              "lantern": 1
+            },
+            "cost": {
+              "resin": 1
+            }
+          },
+          "rope": {
+            "label": "Run a guide rope under the shelf",
+            "needs": {
+              "depth": 1
+            },
+            "cost": {
+              "cord": 2
+            }
+          }
+        }
+      },
+      "outcomes": {
+        "lights": {
+          "credits": 4
+        },
+        "rope": {
+          "cloth": 2
+        }
+      }
+    },
+    {
+      "id": "crosswind",
+      "title": "The empty span",
+      "requires": [
+        {
+          "id": "night"
+        }
+      ],
+      "scene": {
+        "body": "A courier unbuckles her harness at the broken span. “My brother flies it. I take the long way.” Take the draft east of the deck or open the cable line.",
+        "options": {
+          "fly": {
+            "label": "Map the warm current",
+            "needs": {
+              "thermals": 1,
+              "flight": 1
+            },
+            "cost": {}
+          },
+          "cable": {
+            "label": "Link three lit landings",
+            "needs": {
+              "masts": 3
+            },
+            "cost": {}
+          }
+        }
+      },
+      "outcomes": {
+        "fly": {
+          "credits": 5
+        },
+        "cable": {
+          "brass": 2
+        }
+      }
+    },
+    {
+      "id": "witness",
+      "title": "Whose bell rings first?",
+      "requires": [
+        {
+          "id": "crosswind"
+        }
+      ],
+      "scene": {
+        "body": "The two lift crews ask for a witness. Settle the Common Lift dispute. The evacuation bell can go to the market or to the night watch.",
+        "options": {
+          "market": {
+            "label": "Give the traders the bell",
+            "needs": {
+              "lift": 1,
+              "landings": 5
+            },
+            "cost": {}
+          },
+          "watch": {
+            "label": "Give it to the night watch",
+            "needs": {
+              "lift": 1,
+              "landings": 5
+            },
+            "cost": {}
+          }
+        }
+      },
+      "outcomes": {
+        "market": {
+          "hinge": 2
+        },
+        "watch": {
+          "cloth": 2
+        }
+      }
+    },
+    {
+      "id": "returns",
+      "title": "A voice in the cable",
+      "requires": [
+        {
+          "id": "witness"
+        }
+      ],
+      "scene": {
+        "body": "At dawn a pulse passes through the ironwork. Follow the Upward Signal. Bring the answer back to the landings.",
+        "options": {
+          "relay": {
+            "label": "Set a watch at each mast",
+            "needs": {
+              "signal": 1,
+              "masts": 2
+            },
+            "cost": {
+              "brass": 1
+            }
+          },
+          "riders": {
+            "label": "Carry the news by hand",
+            "needs": {
+              "signal": 1,
+              "landings": 7
+            },
+            "cost": {}
+          }
+        }
+      },
+      "outcomes": {
+        "relay": {
+          "credits": 8
+        },
+        "riders": {
+          "resin": 4
+        }
+      }
+    },
+    {
+      "id": "homeward",
+      "title": "A place for the names",
+      "requires": [
+        {
+          "id": "returns"
+        }
+      ],
+      "scene": {
+        "body": "The crews have one dry sail left. They write the names of the missing on it. A child passes you the needle. Where should the names travel?",
+        "options": {
+          "harbour": {
+            "label": "Hang the sail where the rafts come in",
+            "needs": {
+              "gardens": 1,
+              "landings": 8
+            },
+            "cost": {
+              "cord": 1
+            }
+          },
+          "road": {
+            "label": "Take it from landing to landing",
+            "needs": {
+              "landings": 10
+            },
+            "cost": {
+              "cloth": 1
+            }
+          }
+        }
+      },
+      "outcomes": {
+        "harbour": {
+          "credits": 10
+        },
+        "road": {
+          "timber": 4
+        }
+      }
+    }
   ]
 }

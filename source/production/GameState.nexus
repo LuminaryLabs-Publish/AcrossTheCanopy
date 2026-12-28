@@ -1,0 +1,27 @@
+{
+  "id": "GameState",
+  "version": "1",
+  "inputs": {
+    "job": "object",
+    "Campaign": "object",
+    "Encounter": "object"
+  },
+  "outputs": {
+    "asset": "object"
+  },
+  "steps": [
+    {
+      "id": "make",
+      "version": "1",
+      "use": "canopy.GameState",
+      "bind": {
+        "job": "input.job",
+        "Campaign": "input.Campaign",
+        "Encounter": "input.Encounter"
+      }
+    }
+  ],
+  "publish": {
+    "asset": "make.asset"
+  }
+}

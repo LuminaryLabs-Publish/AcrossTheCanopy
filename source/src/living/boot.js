@@ -1,6 +1,9 @@
 import {createEngine,defineRuntimeKit} from 'nexusengine';
 import planetSource from '../../production/Planet.nexus?raw';
 import campaignSource from '../../production/Campaign.nexus?raw';
+import encounterSource from '../../production/Encounter.nexus?raw';
+import stateSource from '../../production/GameState.nexus?raw';
+import {encounter,gameState} from './expedition.js';
 import {chartWorld,bindCampaign} from './foundations.js';
 import {makeConfig} from '../regions/atlas.js';
 
@@ -11,7 +14,9 @@ export async function openWorld(recipe){
   const op=(name,inputs,make)=>({id:'canopy.'+name,version:'1',revision:'1',
     inputs,outputs:{asset:'object'},execute:args=>({asset:make(args)})});
   engine.installKit(defineRuntimeKit({id:'canopy-chart',operations:[
-    op('Planet',{job:'object'},chartWorld),op('Campaign',{job:'object',Planet:'object'},bindCampaign)
+    op('Planet',{job:'object'},chartWorld),op('Campaign',{job:'object',Planet:'object'},bindCampaign),
+    op('Encounter',{job:'object',Campaign:'object'},encounter),
+    op('GameState',{job:'object',Campaign:'object',Encounter:'object'},gameState)
   ]}));
   async function execute(source,inputs){
     const doc=JSON.parse(source),seq=engine.n.sequence;
@@ -24,5 +29,7 @@ export async function openWorld(recipe){
   const Planet=await execute(planetSource,{job});
   const Campaign=await execute(campaignSource,{job,Planet});
   if(Campaign.seed!==Planet.recipe.seed||Campaign.home!==Planet.site)throw Error('Campaign belongs to a different world');
-  return {config:makeConfig(Planet.recipe.seed,Planet.recipe),origin:Planet.site,version:Campaign.definition.version};
+  const Encounter=await execute(encounterSource,{job,Campaign});
+  const start=await execute(stateSource,{job,Campaign,Encounter});
+  return {start,config:makeConfig(Planet.recipe.seed,Planet.recipe),origin:Planet.site,version:Campaign.definition.version};
 }

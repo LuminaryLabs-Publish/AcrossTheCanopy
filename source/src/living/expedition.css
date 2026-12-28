@@ -1,0 +1,16 @@
+.wilds.escape .ribbon,.wilds.escape #gather,.wilds #gather[hidden] {display:none}
+.wilds.escape #opening strong {line-height:1.16;text-wrap:balance}
+.wilds #gather {position:absolute;bottom:max(25%, calc(16% + 62px));left:50%;transform:translateX(-50%);background:#f5cc7e;color:#271e16;border:1px solid #fff0c3;padding:10px 17px;border-radius:22px;font-weight:700;pointer-events:auto;white-space:nowrap}
+@media (pointer:coarse),(max-width:720px) {
+  .wilds #gather {bottom:211px}
+}
+@media (max-height:450px) {
+  .wilds #gather {bottom:96px;font-size:13px;padding:7px}
+}
+.wilds .stores {display:grid;grid-template-columns:repeat(auto-fit,minmax(125px,1fr));gap:8px;margin:12px 0}
+.wilds .stores div {padding:9px 10px;background:#143934;border:1px solid #416359;border-radius:7px}
+.wilds .stores small {display:block;line-height:1.45;color:#c7d9c8}
+.wilds .stores b {color:#ffda88}
+.wilds .leaflet summary {cursor:pointer;padding:8px 0}
+.wilds .satchel {margin:6px auto}
+button.boot-error {z-index:99;pointer-events:auto}

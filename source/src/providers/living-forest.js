@@ -73,7 +73,7 @@ export function createLivingForest(canvas, graphics, expedition = null) {
   const world = document.createElement('canvas');
   const gl = world.getContext('webgl2', { alpha: false, antialias: false, preserveDrawingBuffer: true, powerPreference: 'high-performance' });
   if (!gl) return null;
-  const captures=expedition?.groveCards?groveAtlas(gl,program):null;
+  let captures=null;
   const wood=expedition?.caverns?program(gl,woodVertex,woodFragment):null;
   const leaves=wood?program(gl,frondVertex,frondFragment):null;
   const botanicalMap=wood?frondMap(gl):null;
@@ -156,6 +156,7 @@ export function createLivingForest(canvas, graphics, expedition = null) {
     gl.getExtension('EXT_color_buffer_float') && canvas.clientWidth*devicePixelRatio<3840?'cinema':null);
   const mode=qualityMode(preset,Math.round(canvas.clientWidth*devicePixelRatio),
     Math.round(canvas.clientHeight*devicePixelRatio),software);
+  if(expedition?.groveCards && !software && !expedition.reduced)captures=groveAtlas(gl,program);
   const maps = setupSurface(gl, surface, { textureSize: 1024 });
   const bark=mode && typeof Worker==='function' ? barkStream(gl,maps) : null;
   const disposeProbe=skyProbe(gl,surface);
@@ -282,6 +283,7 @@ export function createLivingForest(canvas, graphics, expedition = null) {
   world.className = 'forest-layer';
   canvas.before(world);
   world.addEventListener('webglcontextlost', () => {
+    if(expedition?.regional)return; // The regional controller restores the current game in place.
     if(mode || expedition){
       const error=document.createElement('p');
       error.className='boot-error';
@@ -507,7 +509,10 @@ export function createLivingForest(canvas, graphics, expedition = null) {
     solarData(surface,next);
     if (next.breeze) gl.uniform3fv(loc(surface, 'breeze'), next.breeze);
     if (next.climate) gl.uniform4fv(loc(surface, 'climate'), next.climate);
-    if (expedition) gl.uniform3fv(loc(surface, 'rider'), next.player);
+    if (expedition) {
+      gl.uniform3fv(loc(surface, 'rider'), next.player);
+      gl.uniform3fv(loc(surface, 'contactPoint'),next.player);
+    }
     if (expedition) {
       gl.uniform1i(loc(surface,'chaseCutaway'),c.cutaway ? 1 : 0);
       for (const id of next.visible) {
@@ -653,7 +658,7 @@ export function createLivingForest(canvas, graphics, expedition = null) {
   }
   return {
     id: 'atc:provider/living-forest',
-    software, mode, benchmarking,
+    software, mode, benchmarking, get groveCards(){return !!captures && !captures.stats().failure;},
     capabilities: { backend: 'webgl2', instancing: true, bitmapUi: true, picking: true },
     initialize() {},
     beginFrame(f) {

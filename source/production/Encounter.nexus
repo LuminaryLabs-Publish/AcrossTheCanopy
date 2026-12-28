@@ -1,0 +1,25 @@
+{
+  "id": "Encounter",
+  "version": "1",
+  "inputs": {
+    "job": "object",
+    "Campaign": "object"
+  },
+  "outputs": {
+    "asset": "object"
+  },
+  "steps": [
+    {
+      "id": "make",
+      "version": "1",
+      "use": "canopy.Encounter",
+      "bind": {
+        "job": "input.job",
+        "Campaign": "input.Campaign"
+      }
+    }
+  ],
+  "publish": {
+    "asset": "make.asset"
+  }
+}

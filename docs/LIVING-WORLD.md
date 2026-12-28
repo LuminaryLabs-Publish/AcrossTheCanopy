@@ -1,6 +1,8 @@
 # Living world
 
-Open the main page to start in Braidwood. Walk six metres using WASD or the touch stick. Open Journal with J, fit the glider, launch with G and brake with S or B. Use R to return to the last landing. Free flight skips training. Journal also leads to the two existing adventures. The Deck and Craft menus keep the regional jobs, lifts, equipment, workshops and cargo routes.
+A fresh default world opens in the burning Skywell. Press Space or tap to jump. Steer with A and D, then hold Shift to dive below the burning spars. At Braidwood take the resin with H and press J for the raft crews. See [the expedition guide](EXPEDITION.md) for controls and recovery.
+
+An older walking save retains training. Walk six metres using WASD or the touch stick. Open Journal with J, fit the glider, launch with G and brake with S or B. Use R to return to the last landing. Journal also leads to both adventures. The Deck and Craft menus keep the regional jobs, lifts, equipment, workshops and cargo routes.
 
 Open Atlas with M and choose Face beside Needle Eye, Rimwatch or Copper Throat. The bearing points to the opening. Wind can carry the glider sideways. Turn into a crosswind, hold Shift to dive and brake before landing. The atlas keeps the deepest sounding reached inside each shaft. Recall takes you to your last safe landing.
 
@@ -11,16 +13,18 @@ A signal mast reduces cable time at either end of a route. The hanging nursery s
 Edit source/data/ and source/production/ in this repository. Run from source/ with Node 24 and the pinned NexusEngine 0.0.7 dependency. Keep production output under the ignored evidence/ directory.
 
 ```text
-data/planet.json + profiles.json + habitats.json + seasons.json + campaign.json
+data/planet.json + profiles.json + habitats.json + seasons.json + campaign.json + expedition.json
   AcrossTheCanopy.nexus
-    Planet -> Campaign
+    Planet -> Campaign -> Encounter -> GameState
+    Branch + Geometry -> TreeBlueprint -> TreeSection + Entity
     Planet -> Geometry -> Variation, LOD -> finishes and components
     Forest -> Biome -> Cohort, Airflow -> Atmosphere
     Settlement + Campaign + Cohort -> Community
-    Region -> Optimization -> Streaming -> Validation -> WorldBuild
+    Region -> Optimization
+    Optimization + GameState + TreeSection + Entity -> Streaming -> Validation -> WorldBuild
 ```
 
-The browser executes Planet and Campaign with Sequence on living-world startup. The streaming code builds nearby cells from the same generators as the offline job. The offline graph has 38 child documents. Its root output includes assets, byte references, diagnostics, normalized inputs and the Engine revision. The lock binds the recipes, data and providers. A build replays before export and reads back every generated resource.
+The browser executes Planet, Campaign, Encounter and GameState with Sequence on living-world startup. The streaming code builds nearby cells from the same generators as the offline job. The offline graph has 43 child documents. Its root output includes assets, byte references, diagnostics, normalized inputs and the Engine revision. The lock binds the recipes, data and providers. A build replays before export and reads back every generated resource.
 
 ```sh
 npm ci
@@ -53,7 +57,7 @@ The campaign target of 720 minutes is a planning value. The two shipped story co
 }
 ```
 
-Use stable IDs. Dependencies refer to earlier records. Omitting choice accepts any recorded ending. Conditions include day, landings, delivered, masts, gardens, commissions and flight. A chapter can be paused or set aside. Each resolution stores one choice and day, charges inventory and grants its reward once. Keep prior choice keys readable when extending the graph.
+Use stable IDs. Dependencies refer to earlier records. Omitting choice accepts any recorded ending. Conditions include day, landings, delivered, masts, gardens, commissions, flight, gathered, thermals, depth, lantern, shared, lift and signal. A chapter can be paused or set aside. Each resolution stores one choice and day, charges inventory and grants its reward once. Keep prior choice keys readable when extending the graph.
 
 ## Recovery and checks
 
@@ -97,9 +101,14 @@ python3 -m http.server 4173 --bind 127.0.0.1 --directory "$run/dist" > "$run/ser
 server=$!
 trap 'kill "$server" 2>/dev/null || true' EXIT
 sleep 1
+node source/test/check-expedition-states.mjs "$run/states"
+node scripts/check-section-flight.mjs > "$run/section-flight.json"
+node scripts/check-expedition-routes.mjs > "$run/routes.json"
+node scripts/check-expedition.mjs http://127.0.0.1:4173/ "$run/browser"
 node scripts/check-living-world.mjs http://127.0.0.1:4173/ "$run/play"
 node scripts/qualify-4k.mjs http://127.0.0.1:4173/ "$run/uhd" --readback
 node scripts/review-living-world.mjs "$run" > "$run/review.json"
+node scripts/review-expedition.mjs "$run" > "$run/expedition.json"
 ```
 
 When Playwright is installed elsewhere, set `PLAYWRIGHT_MODULE` to its absolute module URL and `CHROME_PATH` to its Chromium executable. Software rendering can take several minutes per view. Keep browser screenshots in `play/` and the large diagnostic frames in `uhd/`.

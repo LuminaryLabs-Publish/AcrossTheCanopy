@@ -6,9 +6,14 @@ import { streetscape } from './quarters.js';
 import { inhabited } from './civilization.js';
 import { fungi } from './fungi.js';
 
-export function cellMeshes(config, site, record, lod) {
+// Runtime cells keep capped, full-path trunks and light crowns at every range.
+// The sectional stream supplies close relief, twigs and cutout foliage.
+export function streamMeshes(config,site,record,lod){
+  return cellMeshes(config,site,record,lod,config.living?timber(site,record.stand,lod,true):undefined);
+}
+export function cellMeshes(config, site, record, lod, wood) {
   const {stand, caps} = record;
-  const parts = { wood: timber(site, stand, lod) };
+  const parts = { wood: wood ?? timber(site, stand, lod) };
   if (inhabited(site)) {
     parts.village = settlement(site, lod);
     parts.bridge = crossings(config, site, lod);

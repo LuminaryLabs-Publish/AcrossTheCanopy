@@ -1,6 +1,6 @@
 # Across the Canopy
 
-Walk through a city built into the trees. Read the wind, learn to fly and decide which routes to keep alive.
+Escape a burning Skywell, read the wind and decide how to reconnect the settlements in the trees. [Expedition controls and save compatibility](docs/EXPEDITION.md) cover the current source. The public site follows its own release schedule.
 
 [Enter the forest](https://luminarylabs-publish.github.io/AcrossTheCanopy/)
 

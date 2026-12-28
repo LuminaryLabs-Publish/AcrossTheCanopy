@@ -1,0 +1,27 @@
+{
+  "id": "Entity",
+  "version": "1",
+  "inputs": {
+    "job": "object",
+    "TreeBlueprint": "object",
+    "Community": "object"
+  },
+  "outputs": {
+    "asset": "object"
+  },
+  "steps": [
+    {
+      "id": "make",
+      "version": "1",
+      "use": "canopy.Entity",
+      "bind": {
+        "job": "input.job",
+        "TreeBlueprint": "input.TreeBlueprint",
+        "Community": "input.Community"
+      }
+    }
+  ],
+  "publish": {
+    "asset": "make.asset"
+  }
+}

@@ -99,6 +99,18 @@ function flightPath(p, latency) {
   };
 }
 
+// A ground-velocity track already includes present wind. Only add forecast
+// changes, plus an arc corresponding to the pilot's current bank.
+export function corridor(p, latency, windChange) {
+  const centre=flightPath(p,latency);
+  if(!p.gliding || !windChange) return centre;
+  const turn=clamp((p.bank||0)*(.4+latency),-.8,.8);
+  const c=Math.cos(turn), s=Math.sin(turn);
+  const arc=flightPath({vx:p.vx*c-p.vz*s+windChange.x, vy:p.vy+windChange.y,
+    vz:p.vz*c+p.vx*s+windChange.z},latency);
+  return {reach:Math.max(centre.reach,arc.reach),touches:(...args)=>centre.touches(...args)||arc.touches(...args)};
+}
+
 function select(p, view, flight, previous) {
   const candidates = [];
   let roots = 0,
@@ -242,12 +254,12 @@ export function createStream(config, siteAt) {
       if (!Number.isFinite(ms) || ms < 0) throw new RangeError('Invalid region load duration');
       latency = 0.8 * latency + 0.2 * clamp(ms / 1000, 0.016, 2);
     },
-    update(p, camera = {}) {
+    update(p, camera = {}, windChange) {
       if (
         ![p?.x, p?.y, p?.z].every((n) => Number.isFinite(n) && Math.abs(n) < Number.MAX_SAFE_INTEGER - 2048)
       )
         throw new RangeError('Invalid region position');
-      const next = select(p, viewOf(camera, p), flightPath(p, latency), previous);
+      const next = select(p, viewOf(camera, p), corridor(p, latency,windChange), previous);
       const pending = new Map();
       let generated = 0;
       for (const { id, i, j, k, lod } of next.selected) {

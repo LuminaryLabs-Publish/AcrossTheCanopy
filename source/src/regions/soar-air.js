@@ -1,3 +1,4 @@
+import {vent,convection} from '../living/thermals.js';
 import {bendWind} from '../living/air.js';
 import { forestField } from './caverns.js';
 // Regional weather shapes Nexus wind samples. The field is independent of
@@ -69,7 +70,7 @@ function sample(values, f) {
 /**
  * Local air velocity in metres per second, Y up. Time is simulation seconds.
  * Bright exposed north rims feed the main convection column, smaller openings
- * lift on the other three routes. Heat vents do not supply wind or free lift.
+ * lift on the other three routes. Living groves also convect above heated vents.
  */
 export function airAt(site, x, y, z, t = 0) {
   if (!site || ![x, y, z, t, site.x, site.y, site.z].every(Number.isFinite))
@@ -126,5 +127,7 @@ export function airAt(site, x, y, z, t = 0) {
     air.y+=(-.48+Math.sin(z/196)*.39-air.y)*f;
     air.z+=(-8.7+.012*warp+.24*speed-air.z)*f;
   }
-  return site.config?.living ? bendWind(site.config,x,y,z,air) : air;
+  if(!site.config?.living)return air;
+  air.y+=local*convection(vent(site),x,y,z,t);
+  return bendWind(site.config,x,y,z,air);
 }

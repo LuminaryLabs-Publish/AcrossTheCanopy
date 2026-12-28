@@ -50,7 +50,7 @@ const snap=()=>page.evaluate(()=>{
 });
 const click=id=>page.locator('[data-do="'+id+'"]').first().click({force:true});
 try{
-  await open();
+  await open('?training=1');
   const initial=await snap();
   assert.equal(initial.production,1);
   assert.equal(initial.journal.flight,'walking');
@@ -82,14 +82,14 @@ try{
   assert.equal((await snap()).panel,'');
   trace('charted bearing');
   await click('logbook');
-  await page.locator('.leaflet summary').click({force:true});
+  await page.getByText('Field notes and backups',{exact:true}).click({force:true});
   const pending=page.waitForEvent('download');
   await click('backup');
   const file=await pending;
   const backup=await file.path();
   await click('log-pause');
   assert.equal((await snap()).journal.paused,true);
-  await page.locator('.leaflet summary').click({force:true});
+  await page.getByText('Field notes and backups',{exact:true}).click({force:true});
   const chooser=page.waitForEvent('filechooser');
   await click('restore');
   page.once('dialog',d=>d.accept());
