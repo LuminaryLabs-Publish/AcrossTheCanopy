@@ -12,7 +12,7 @@
 
 ## 2026-12-27 · UHD qualification is open
 
-The current game runs against the requested Engine 0.0.7 commit. The older ATC-019 finding concerns a different revision.
+This historical review used the Engine 0.0.7 branch. The older ATC-019 finding concerns a different revision.
 
 - In offscreen 4K tests on a 4070 SUPER, submission cadence in normal Upward Signal averaged 48.7 FPS after caching props. Investigate simulation and browser presentation alongside GPU timing. Repeat both default and scripted views.
 - The four-site flight reached 59.34 FPS with a 228 ms worst frame. This route includes deliberate camera jumps. Profile continuous gliding separately and check large cell replacement, coordinate shifts and upload scheduling. No route met the proposed 55 FPS low.

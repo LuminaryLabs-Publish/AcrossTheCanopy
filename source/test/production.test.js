@@ -7,8 +7,12 @@ import {NEXUS_COMMIT} from '../src/game/content.js';
 
 test('the running Engine identity matches the package and lock',()=>{
   const read=p=>JSON.parse(readFileSync(new URL('../'+p,import.meta.url)));
-  assert.equal(read('package.json').dependencies.nexusengine.split('#')[1],NEXUS_COMMIT);
-  assert.equal(read('package-lock.json').packages['node_modules/nexusengine'].resolved.split('#')[1],NEXUS_COMMIT);
+  const pin=read('package.json').dependencies.nexusengine;
+  const {packages}=read('package-lock.json');
+  assert.equal(pin,'github:LuminaryLabs-Dev/NexusEngine#'+NEXUS_COMMIT);
+  assert.equal(packages[''].dependencies.nexusengine,pin);
+  assert.equal(packages['node_modules/nexusengine'].resolved.split('#')[1],NEXUS_COMMIT);
+  assert.equal(packages['node_modules/nexusengine'].version,read('node_modules/nexusengine/package.json').version);
 });
 test('preflight fails closed on missing or unregistered operations and invalid parameters',()=>{
   const docs=loadDocuments();

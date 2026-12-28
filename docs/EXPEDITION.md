@@ -16,7 +16,7 @@ At Bell Market, take amber resin with H or the gold button. J opens the field jo
 
 ## Build and state ownership
 
-The editable game lives in `source/`. The root static assets are historical. The runtime and production graph use NexusEngine 0.0.7 at `a671e5427b605448f72f4fadd4411ea7d4c13abf`. No external factory checkout is required.
+The editable game lives in `source/`. The root static assets are historical. The runtime and production graph use the NexusEngine (Monarch) branch `0.0.8` at `7f5f0125d267c2b42e067b9f914b9d0c8bec60b3`. The installed package reports version `0.0.7`. Verify the commit in the lockfile and runtime when comparing builds. No external factory checkout is required.
 
 | Data or recipe | Runtime responsibility |
 | --- | --- |

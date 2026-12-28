@@ -1,6 +1,7 @@
 import { followCamera, cameraBoomFraction, angleDelta } from '../src/game/third-person.js';
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import { readFileSync } from 'node:fs';
 
 import { NEXUS_COMMIT } from '../src/game/content.js';
 import { createAcrossTheCanopyRuntime } from '../src/game/nexus-runtime.js';
@@ -13,7 +14,9 @@ test('the pinned Nexus composition owns the complete greybox authority graph', (
   assert.equal(runtime.capabilities.nexus.commit, NEXUS_COMMIT);
   assert.deepEqual(runtime.engine.n.ownersOf('n:runtime:sequence'), ['runtime-sequence-kit']);
   assert.equal(typeof runtime.engine.n.sequence.reproduce, 'function');
-  assert.equal(runtime.capabilities.nexus.branch, '0.0.7');
+  assert.equal(runtime.capabilities.nexus.branch, '0.0.8');
+  const installed = JSON.parse(readFileSync(new URL('../node_modules/nexusengine/package.json', import.meta.url)));
+  assert.equal(runtime.capabilities.nexus.version, installed.version);
   assert.ok(runtime.capabilities.nexus.installedKitIds.length >= 40);
   assert.equal(runtime.getTrees().length, 2300);
   assert.equal(runtime.getPlacements().length, 31);

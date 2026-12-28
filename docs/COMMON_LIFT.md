@@ -48,7 +48,7 @@ This is a bounded open exploration chapter with two endings, repeatable freight 
 
 ## Wave 1 local build
 
-Use the build in `source/dist` for this revision. The previous repository-root snapshot remains unchanged. The dependency in `source/package.json` and its lockfile is NexusEngine branch `0.0.7` at `a671e5427b605448f72f4fadd4411ea7d4c13abf`.
+Use the build in `source/dist` for this revision. The previous repository-root snapshot remains unchanged. The dependency in `source/package.json` and its lockfile is NexusEngine branch `0.0.8` at `7f5f0125d267c2b42e067b9f914b9d0c8bec60b3`.
 
 * Open **Market** on a deck to barter local goods for imports. At Stonewake on the first day, gather three forest fibers for one sunfruit. Each crew trades once per shift. Rest to change the order. Complete three trades at the same site to open a second stall and reduce that site's material charge by one, down to a minimum of one. The offer changes with the shift. Existing sales, quests, fares and public works remain separate.
 * Hold **F** beside the launch ladder to climb. Hold **Shift** to climb faster. The boards above the ladder support a standing launch. Jump with **Space** and keep holding it to glide, then hold **B** to slow your approach. Reversing direction costs altitude. The flight deck preserves your last safe settlement for **R** recovery. The continuous bridges and cable stations still serve all five decks.

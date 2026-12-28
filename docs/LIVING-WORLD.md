@@ -10,7 +10,7 @@ A signal mast reduces cable time at either end of a route. The hanging nursery s
 
 ## World ownership
 
-Edit source/data/ and source/production/ in this repository. Run from source/ with Node 24 and the pinned NexusEngine 0.0.7 dependency. Keep production output under the ignored evidence/ directory.
+Edit source/data/ and source/production/ in this repository. Run from source/ with Node 24 and the pinned NexusEngine 0.0.8 dependency. Keep production output under the ignored evidence/ directory.
 
 ```text
 data/planet.json + profiles.json + habitats.json + seasons.json + campaign.json + expedition.json

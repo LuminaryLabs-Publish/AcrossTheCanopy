@@ -8,7 +8,7 @@ A traveler should grow from walking a landing to flying among recognizable commu
 
 ## 2026-12-27 · Native UHD presentation
 
-Preserve the world, saves, traversal and no-ground rule while improving PBR and reaching a visible 3840 × 2160 at 60 FPS on high-end PCs. The explicit Engine target for this work is 0.0.7 at `a671e5427b605448f72f4fadd4411ea7d4c13abf`. Keep the lockfile pin for reproduction. The older Engine main investigation below is historical.
+Preserve the world, saves, traversal and no-ground rule while improving PBR and reaching a visible 3840 × 2160 at 60 FPS on high-end PCs. Use the [current Engine pin](../docs/EXPEDITION.md#build-and-state-ownership) for new work. The previous measurements used 0.0.7 at `a671e5427b605448f72f4fadd4411ea7d4c13abf`. The older Engine main investigation below is historical.
 
 Native buffers and deterministic production have been exercised. The release gate remains open for frame pacing, reference hardware, endurance and visual acceptance. See [the current measurements](evidence/native-4k.json).
 

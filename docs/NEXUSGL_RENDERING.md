@@ -6,7 +6,7 @@ The game keeps its existing story, inventory, save, object, camera and input own
 
 NexusGL renders the desktop world at 1024×576 and the 640×360 replay at 320×180. The sky and distant canopy fill transparent pixels before the HUD. The browser presents a 2560×1440 canvas: native-resolution bitmap HUD over an upscaled world bitmap. Canvas only presents completed pixels; NexusGL owns geometry, materials and rasterization. The staged image is committed synchronously and owned RGBA captures are composed on demand. Premultiplied HUD pixels are converted to straight alpha for upload. Resize fits the 16:9 surface inside the viewport without increasing the world raster. This is 1440p output with an upscaled world, not native 1440p geometry fidelity.
 
-No Three.js package, provider, picker or texture helper remains in the application. The build rejects bundled modules from `node_modules/three`. NexusEngine is pinned to the 0.0.5 development revision cb61b578. the package lock records the commit used by each install. Historical Three adapter names in engine metadata do not load Three.js.
+No Three.js package, provider, picker or texture helper remains in the application. The build rejects bundled modules from `node_modules/three`. See [the active Engine pin](EXPEDITION.md#build-and-state-ownership) and `source/package-lock.json` for the exact source revision. Historical Three adapter names in engine metadata do not load Three.js.
 
 ## Rendering mapping
 

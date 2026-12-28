@@ -39,7 +39,7 @@ These examples use the initial weights and bearing. The paired openings, eastwar
 
 ## Implementation and verification
 
-The game owns the recipes under `source/src/regions`. The game pins NexusEngine branch `0.0.7` at `a671e5427b605448f72f4fadd4411ea7d4c13abf`. Public wind and visibility services supply the wind curves and frustum tests. The product controls behaviour and content. Engine Sequence runs offline, and Blender reads the exact runtime vertex arrays.
+The game owns the recipes under `source/src/regions`. The game pins NexusEngine branch `0.0.8` at `7f5f0125d267c2b42e067b9f914b9d0c8bec60b3`. Public wind and visibility services supply the wind curves and frustum tests. The product controls behaviour and content. Engine Sequence runs offline, and Blender reads the exact runtime vertex arrays.
 
 | Plan | Production code | What to verify |
 | --- | --- | --- |

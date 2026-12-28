@@ -1,4 +1,4 @@
-> Living world · Start at [the production spine](.agent/spine.jsonl). The editable game is in source/. Use npm ci with the pinned 0.0.7 dependency. Older update and deployment notes are historical. Keep publication separate from main checkpoints.
+> Living world · Start at [the production spine](.agent/spine.jsonl). The editable game is in source/. Use npm ci with the pinned 0.0.8 dependency. Older update and deployment notes are historical. Keep publication separate from main checkpoints.
 
 # Across the Canopy agent operating contract
 
@@ -29,7 +29,7 @@ Across the Canopy opens in a persistent forest. A traveler can learn to glide, t
 - The deterministic 2,300-tree forest uses cell visibility and LOD for atmosphere/streaming context and must not own authored story route placement.
 - Preserve the no-visible-conventional-ground rule.
 - Gameplay logic targets stable IDs and roles, not primitive mesh names/colors.
-- Use the locked 0.0.7 source revision a671e5427. See `.agent/goal.md` and `docs/NEXUSGL_RENDERING.md` for integration status and proof limits.
+- Use the locked 0.0.8 source revision 7f5f0125d. See `.agent/goal.md` and `docs/NEXUSGL_RENDERING.md` for integration status and proof limits.
 - Product-specific story/dialogue/puzzle/choice behavior remains in the AcrossTheCanopy story Kit; do not move it into reusable engine ownership casually.
 - Test/build/capture evidence tiers must remain distinct from subjective final-art/gameplay-quality approval.
 
