@@ -1,3 +1,5 @@
+import {sillGarden} from './rimwood.js';
+import {canopyRules} from '../regions/dense.js';
 import spec from '../../data/expedition.json' with {type:'json'};
 import {shaft} from '../regions/ecology.js';
 import {nearestSite} from '../regions/atlas.js';
@@ -56,13 +58,23 @@ export function fallGeometry(f,origin) {
   const m=new Joinery(3100);
   const [X,Y,Z]=f.from.map((n,i)=>n-origin[i]);
   const t=f.flight?f.seconds+opening.introSeconds:f.seconds;
-  const flame=tint(0xff571a,11),gold=tint(0xffcd64,11),tile=tint(0x176069);
+  const tile=tint(0x176069);
   function fire(x,y,z,size,i){
-    for(let j=0;j<5;j++){
-      const k=j*1.7+i,h=size*(.8+.34*Math.sin(8*t+k));
-      const a=x+size*Math.sin(k)*.34,b=z+size*Math.cos(k)*.34;
-      m.tri([a-size*.19,y,b],[a+size*.23,y,b+.2],
-        [a+Math.sin(k+t)*.4*size,y+h,b-.2*size],j%2?gold:flame);
+    for(let j=0;j<3;j++){
+      const smoke=j===2;
+      if(smoke&&size<3)continue;
+      const a=i+j*1.57,w=size*(smoke?1.23:.71);
+      const u=w*Math.cos(a),v=w*Math.sin(a);
+      const h=size*(smoke?2.92:1.35+.18*Math.sin(6*t+a));
+      const drift=(smoke?.75:.17)*size;
+      const low=y+(smoke?size*.68:0);
+      const begin=m.used;
+      m.quad([x-u,low,z-v],[x+u,low,z+v],[x+u+drift,low+h,z+v],[x-u+drift,low+h,z-v],[0,0,smoke?37:36,a]);
+      for(let k=begin;k<m.used;k+=10){
+        const n=(k-begin)/10;
+        m.data[k+6]=Number(n===1||n===2||n===4);
+        m.data[k+7]=Number(n===2||n>=4);
+      }
     }
   }
   // The small room opens directly onto the launch planks.
@@ -77,6 +89,7 @@ export function fallGeometry(f,origin) {
       m.rod([X+i*1.13,Y+.03,Z-2.45],[X+i*1.13,Y-.4,Z-5.4],.07,oak,4);
     }
     for(const side of [-1,1]){
+      sillGarden(m,X+2.51*side,Y,Z-2.34,side);
       for(let j=0;j<3;j++)m.post(X+2.73*side,Z+j*2-2,Y,Y+3.1,.125,ink);
       m.rod([X+2.66*side,Y+3,Z-2.4],[X+2.66*side,Y+.2,Z+.5],.08,ink);
     }
@@ -91,31 +104,50 @@ export function fallGeometry(f,origin) {
   // Walkways sink into the shaft in a wave, preserving the central flight lane.
   for(let i=0;i<64;i++){
     const side=i%2===0?1:-1, row=Math.floor(i/2);
-    const age=Math.max(0,t-3-row*.42-(i%3));
+    const age=Math.max(0,t-canopyRules.fire.roofDelay-row*canopyRules.fire.spreadSeconds-(i%3));
     const x=X+side*(24+(row%3)*11+Math.sin(i)*6);
     const z=Z+8-row*12;
-    const y=Y-4-row*2.7+(row%3)*5-Math.min(230,age*age*2);
+    const y=Y-4-row*2.7+(row%3)*5-Math.min(230,age*age*canopyRules.fire.fallAcceleration);
     if(y<Y-205)continue;
     m.box(x,y,z,16,1.1,11,oak);
+    if(age<2){
+      const brace=[X+side*(canopyRules.well.edge-4),y-14,z+5*Math.sin(i)];
+      for(const edge of [-4,4])m.rod(brace,[x-side*5,y-.41,z+edge],1.6,ink,5,.57);
+    }
     if(row%2===0&&age<2){
       const link=[x+side*18,y-6,z-22];
       for(const q of [-1.2,1.2])m.rod([x+q,y,z],link,.26,hemp,3);
     }
-    if(age>.2&&i%2===0)for(let j=0;j<7;j++){
-      const a=j*.8+i+t*.25;
-      const h=3+j*1.55+Math.sin(t*1.5+i);
-      const dx=x+Math.sin(a)*4+h*.38,dz=z+Math.cos(a)*3;
-      m.tri([dx-1.5,y+h+4,dz],[dx+2,y+h+4,dz],[dx+1.5,y+h+9,dz+.9],tint(j%2?0x604742:0x735449));
-    }
     m.rod([x,y,z],[x+side*40,y+50,z-12],.17,ink,4);
     for(const j of [-4,4]){
-      const h=4+(i+Math.abs(j))%5;
+      const h=4+(i*3+j+5)%5;
       m.box(x+j,y+h*.5,z,6,h,6,i%3?hemp:oak);
-      m.box(x+j,y+h,z,7,.8,7,i%3?tile:red);
+      const roof=i%3?tile:red;
+      const left=[x+j,y+h+2.2,z-3.6],right=[x+j,y+h+2.2,z+3.6];
+      for(const sign of [-1,1]){
+        const eave=x+j+sign*3.7;
+        m.quad([eave,y+h,z-3.6],[eave,y+h,z+3.6],right,left,roof);
+        m.tri([x+j-3,y+h,z+3*sign],[x+j+3,y+h,z+3*sign],[x+j,y+h+2.2,z+3*sign],ink);
+        m.box(x+j+sign*2.79,y+h*.5,z+3,.25,h,.31,ink);
+      }
+      m.box(x+j,y+h-.25,z+3,6,.3,.4,ink);
       for(const a of [-1,1])m.box(x+j+a*1.4,y+2.5,z+3.04,1,1.6,.08,ember);
       if(i%3||age>0)fire(x+j,y+h+.4,z,5,i+j);
     }
-    if(i%6===0 && !f.flight)m.box(X,y-2,z,Math.abs(x-X)*2,.6,3,ink);
+    if(i%6===0 && !f.flight){
+      const span=Math.abs(x-X);
+      for(let n=-5;n<5;n++){
+        const at=(k,dz)=>[X+span*k/5,y-4+.13*k*k,z+dz];
+        const u=at(n,0),v=at(n+1,0);
+        m.box((u[0]+v[0])*.5,u[1],z,span*.204,.4,2.7,oak);
+        for(const dz of [-1.3,1.3]){
+          const a=at(n,dz),b=at(n+1,dz);
+          m.post(a[0],a[2],a[1],a[1]+1.65,.096,ink);
+          a[1]+=1.53;b[1]+=1.53;
+          m.rod(a,b,.073,hemp,3);
+        }
+      }
+    }
   }
   // Nets and signal lanterns at the rescue altitude also read from a dive.
   const net=Y-opening.drop-3;

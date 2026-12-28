@@ -186,6 +186,26 @@
       }
     },
     {
+      "id": "CanopyVolume",
+      "use": "CanopyVolume",
+      "version": "1",
+      "bind": {
+        "job": "input.job",
+        "Branch": "Branch.asset",
+        "Geometry": "Geometry.asset"
+      }
+    },
+    {
+      "id": "FoliageCluster",
+      "use": "FoliageCluster",
+      "version": "1",
+      "bind": {
+        "job": "input.job",
+        "CanopyVolume": "CanopyVolume.asset",
+        "LOD": "LOD.asset"
+      }
+    },
+    {
       "id": "Vegetation",
       "use": "Vegetation",
       "version": "1",
@@ -193,7 +213,8 @@
         "job": "input.job",
         "Leaf": "Leaf.asset",
         "Moss": "Moss.asset",
-        "GiantTree": "GiantTree.asset"
+        "GiantTree": "GiantTree.asset",
+        "FoliageCluster": "FoliageCluster.asset"
       }
     },
     {

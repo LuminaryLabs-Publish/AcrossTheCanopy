@@ -6,10 +6,13 @@ const {chromium}=await import(process.env.PLAYWRIGHT_MODULE??'playwright');
 const host=process.argv[2]??'http://127.0.0.1:4173/';
 const dir=resolve(process.argv[3]??'evidence/expedition/browser');
 await mkdir(dir,{recursive:true});
+const hardware=process.argv.includes('--hardware');
 const browser=await chromium.launch({executablePath:process.env.CHROME_PATH,
-  args:['--enable-unsafe-swiftshader','--use-angle=swiftshader','--disable-dev-shm-usage','--mute-audio']});
+  args:hardware?['--enable-gpu','--disable-software-rasterizer','--mute-audio',
+    ...(process.platform==='win32'?['--use-angle=d3d11']:[])]:
+    ['--enable-unsafe-swiftshader','--use-angle=swiftshader','--disable-dev-shm-usage','--mute-audio']});
 const report={build:buildId(),browser:browser.version(),errors:[],steps:[],complete:false};
-const page=await browser.newPage({viewport:{width:960,height:600}});
+const page=await browser.newPage({viewport:hardware?{width:1920,height:1080}:{width:960,height:600}});
 page.setDefaultTimeout(150000);
 page.on('pageerror',e=>{console.error(e);report.errors.push(e.message);});
 page.on('console',e=>{if(e.type()==='error'){console.error(e.text());report.errors.push(e.text());}});
@@ -26,17 +29,27 @@ async function snap(name){
       choice:s.chronicle.finished.rafts?.choice,sections:s.stats.sections?.resident,gliding:s.p.gliding,panel:s.panel};
   });
   report.steps.push({name,...record});console.log(name,JSON.stringify(record));
-  await page.screenshot({path:resolve(dir,name+'.jpg'),quality:83,type:'jpeg',timeout:120000});
+  await page.screenshot({path:resolve(dir,name+'.jpg'),quality:hardware?95:86,type:'jpeg',timeout:120000});
   return record;
 }
 try{
   await page.goto(host,{waitUntil:'domcontentloaded'});
   await ready();
   await wait(()=>!!document.querySelector('#opening strong')?.textContent);
+  if(hardware){
+    report.device=await page.evaluate(()=>{
+      const gl=document.querySelector('.forest-layer').getContext('webgl2');
+      const ext=gl.getExtension('WEBGL_debug_renderer_info');
+      return {gpu:gl.getParameter(ext?.UNMASKED_RENDERER_WEBGL??gl.RENDERER),size:[gl.drawingBufferWidth,gl.drawingBufferHeight]};
+    });
+    assert.doesNotMatch(report.device.gpu,/llvmpipe|swiftshader|software|warp/i);
+    await wait(()=>window.__REGIONS__.snapshot().fall?.seconds>=5);
+  }
   assert.equal((await snap('warning')).escape,'warning');
   await page.keyboard.press('Space');
   await page.keyboard.down('ShiftLeft');
   await wait(()=>window.__REGIONS__.snapshot().fall?.flight);
+  if(hardware)await wait(()=>window.__REGIONS__.snapshot().fall?.seconds>=1.8);
   assert.ok((await snap('flight')).gliding);
   await wait(()=>window.__REGIONS__.snapshot().chronicle.field.escape==='landed');
   await page.keyboard.up('ShiftLeft');

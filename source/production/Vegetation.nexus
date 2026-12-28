@@ -5,7 +5,8 @@
     "job": "object",
     "Leaf": "object",
     "Moss": "object",
-    "GiantTree": "object"
+    "GiantTree": "object",
+    "FoliageCluster": "object"
   },
   "outputs": {
     "asset": "object"
@@ -19,7 +20,8 @@
         "job": "input.job",
         "Leaf": "input.Leaf",
         "Moss": "input.Moss",
-        "GiantTree": "input.GiantTree"
+        "GiantTree": "input.GiantTree",
+        "FoliageCluster": "input.FoliageCluster"
       }
     }
   ],

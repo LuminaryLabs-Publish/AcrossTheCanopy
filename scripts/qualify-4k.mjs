@@ -30,6 +30,9 @@ const report={game,dirty,engine:NEXUS_COMMIT,build:buildId(),platform:platform()
   started:new Date().toISOString(),browser:browser.version(),smoke:quick,readback,offscreenGPU:probe,runs:[]};
 const routes=[['settlement','wilds=1&vista=city'],['flight','wilds=1'],['cavern','caverns=1'],
   ['lift','world=lift'],['storyNormal','story=signal'],['signal','story=signal&capture=1']];
+// Additional diagnostic route through the actual opening, never a replacement
+// for the six standard workloads or the physical display endurance run.
+if(probe && process.argv.includes('--forest'))routes.push(['skywell','']);
 await mkdir(dir,{recursive:true});
 async function run([name,query],seconds,index) {
   const page=await browser.newPage({viewport:quick?{width:1280,height:720}:probe?{width:3840,height:2160}:null});
@@ -40,7 +43,7 @@ async function run([name,query],seconds,index) {
   },(seconds+(quick?1200:360))*1000);
   page.on('pageerror',e=>errors.push(String(e)));
   page.on('console',m=>{if(m.type()==='error')errors.push(m.text());});
-  const url=new URL('?quality=4k&benchmark=1&seed=41731&'+query,root);
+  const url=new URL('?quality=4k&benchmark=1&'+(name==='skywell'?'':'seed=41731&')+query,root);
   try {
     if(quick)await page.addInitScript(limit=>{
       // Software smoke checks prove framebuffer allocation and readback.
@@ -74,6 +77,10 @@ async function run([name,query],seconds,index) {
     }
     if(name==='settlement'||name==='cavern')await page.keyboard.down('ArrowLeft');
     if(name==='flight'){if(!probe)await page.keyboard.press('Digit1');await page.keyboard.down('KeyA');}
+    if(name==='skywell'){
+      await page.keyboard.press('Space');
+      await page.keyboard.down('ShiftLeft');
+    }
     if(name==='lift')await page.keyboard.down('ArrowRight');
     // Replay the existing review vistas through the game input path. Each
     // key resets direction, so bank again after each return to the air.
@@ -107,6 +114,12 @@ async function run([name,query],seconds,index) {
       return list;
     },{seconds,route:name,probe});
     const result=readback?{frames:frames.length,pass:false,reason:'Single readback, no timing sample'}:measure(frames,seconds,name);
+    if(probe && frames.length && ['flight','settlement','skywell'].includes(name)){
+      result.peakSections=Math.max(...frames.map(f=>f.sectionCount??0));
+      result.peakSectionBytes=Math.max(...frames.map(f=>f.sectionBytes??0));
+      result.sectionWorker=frames.every(f=>f.sectionWorker);
+      if(name==='skywell'&&!frames.some(f=>f.gliding))errors.push('Skywell descent missing');
+    }
     const glError=await page.evaluate(()=>document.querySelector('.forest-layer').getContext('webgl2').getError());
     if(glError)errors.push('WebGL error '+glError);
     const stem=name+'-'+index;

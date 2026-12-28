@@ -1,3 +1,4 @@
+import recipe from '../../data/canopy.json' with {type:'json'};
 import {dielectric} from './highlights.js';
 import {finishes} from './finishes.js';
 import {sunlightGLSL, deepSurface} from './solar.js';
@@ -36,14 +37,21 @@ void main(){
     // An anchored blade root (uv.y=0) and fluttering tip.
     sway+=(.052+.055*smoothstep(30.,140.,p.y))*uv.y*uv.y*sin(time*(1.42+.007*p.y)+p.x*.72+p.y*.57+p.z*.3);
   }
+  bool sprayLeaf=matId>=31. && matId<=34.;
+  if(sprayLeaf){
+    float flex=uv.y*uv.y;
+    float oscillate=sin(time*1.5+dot(p.xz,vec2(.37,.45)));
+    p.xz+=flex*(.095+.039*oscillate)*clamp(breeze.xz,vec2(-10.),vec2(10.));
+    p.y+=flex*.078*oscillate;
+  }
   if(matId==1. || matId==4.){
     float flutter=matId==1.?uv.y*uv.y:.28;
     p.xz+=breeze.xz*flutter*(.044+.023*sin(time*2.3+p.x*.35+p.z*.51));
   }
-  if(matId==1. && materialShade.y>=1.5) {
+  if(sprayLeaf || (matId==1. && materialShade.y>=1.5)) {
     vec3 delta=p-contactPoint;
-    float push=1.-smoothstep(.35,1.8,length(delta-vec3(0.,.82,0.)));
-    p.xz+=delta.xz/max(.12,length(delta.xz))*push*uv.y*.81;
+    float push=1.-smoothstep(.35,${recipe.contact.reach},length(delta-vec3(0.,.82,0.)));
+    p.xz+=delta.xz/max(.12,length(delta.xz))*push*uv.y*${recipe.contact.push};
     p.y-=push*uv.y*.24;
   }
   if(matId==23.||matId==24.){
@@ -69,7 +77,7 @@ export const fragment = `#version 300 es
 precision highp float;
 in vec3 vWorld; in vec3 vNormal; in vec2 vUv;
 flat in float vMaterial; in float vShade; in float vTint; in float vHeight;
-uniform sampler2D spray; uniform sampler2D barkMap; uniform sampler2D barkNormal;
+uniform sampler2D botanical; uniform sampler2D spray; uniform sampler2D barkMap; uniform sampler2D barkNormal;
 uniform sampler2D leafMap; uniform sampler2D leafNormal;
 uniform vec3 eye; uniform float time; uniform vec3 rider; uniform vec4 climate;
 out vec4 outColor;
@@ -129,6 +137,49 @@ void illuminate(){
   float id=vMaterial;
   float sun=lightField(vWorld)*(.14+.86*canopy(vWorld));
   if(solarCenter.z>0.)sun*=exposed(vWorld);
+  // Leaf sprays use a stem-to-tip coordinate. Coarse lobes keep a common
+  // world-space grain through cell refinement and microgeometry changes.
+  if(id>=31. && id<=35.){
+    vec3 n=normalize(vNormal);
+    vec3 ray=normalize(eye-vWorld);
+    vec3 l=normalize(vec3(-.68,1.,.38));
+    vec2 st=vWorld.xz+vWorld.y*vec2(.55,.92);
+    float clusters=texture(fibres,st*.062).b;
+    vec3 pigment;
+    if(id==35.){
+      vec3 bits=texture(fibres,st*.32).rgb;
+      float fleck=smoothstep(.32,.72,bits.r*.48+bits.g*.18+clusters*.34);
+      pigment=mix(vec3(.028,.123,.085),vec3(.24,.46,.12),fleck);
+      n=normalize(n+.54*(bits-.5));
+    }else{
+      float tile=id-31.;
+      vec2 atlas=(vec2(mod(tile,2.),floor(tile*.5))+clamp(vUv,.003,.997))*.5;
+      vec4 leaf=texture(botanical,atlas);
+      if(leaf.a<.32)discard;
+      pigment=leaf.rgb/max(.78,leaf.a)*vec3(.82,.98,.86)*(.7+.43*vUv.y);
+      n=faceforward(n,-ray,n);
+    }
+    float transmission=max(0.,dot(-ray,l))*(1.-abs(dot(n,l)));
+    float glint=pow(max(dot(n,normalize(l+ray)),0.),20.);
+    vec3 sky=mix(vec3(.26,.42,.44),vec3(.69,.78,.88),n.y*.5+.5);
+    vec3 sunlit=vec3(1.21,1.02,.65)*sun*(.2+max(0.,dot(n,l))+.65*transmission);
+    outColor=vec4(pigment*(sky+sunlit)*vShade*(.74+.49*clusters)+sun*glint*.14,1.);
+    return;
+  }
+  if(id==36. || id==37.){
+    vec2 st=vUv;
+    float ember=id==36.?1.:0.;
+    vec2 scroll=vec2(vShade,-time*(.058+.17*ember));
+    float plume=texture(fibres,st*vec2(.51,.72)+scroll).a;
+    float tendril=texture(fibres,st*vec2(.56,.29)+scroll*1.57).b;
+    float fuel=1.-abs(st.x*2.-1.+.39*st.y*sin(vShade+time*2.+st.y*6.));
+    float heat=fuel+.85*(plume-.47)+.67*(tendril-.51)-st.y*.83;
+    if(heat<.17 || st.y>.76+.24*tendril)discard;
+    vec3 color=mix(vec3(.096,.085,.093),vec3(.39,.31,.27),plume);
+    if(id==36.)color=mix(vec3(1.,.105,.017),vec3(1.68,1.14,.36),smoothstep(.19,.88,heat));
+    outColor=vec4(color,1.);
+    return;
+  }
   if(id>=13. && id!=16. && id!=17.){
     vec3 n=normalize(vNormal),view=normalize(eye-vWorld);
     vec4 patina=texture(fibres,vWorld.xz*.23+vWorld.y*vec2(.014,.031));
@@ -454,7 +505,7 @@ void main(){
  }
  // Only foreground bark and leaves can obscure the pilot. Keep the
  // footing, mushroom caps, decks, houses and everything behind them intact.
- bool vegetation=vMaterial==0. || vMaterial==1. || vMaterial==4.;
+ bool vegetation=vMaterial==0. || vMaterial==1. || vMaterial==4. || (vMaterial>=31. && vMaterial<=35.);
  if(chaseCutaway && vegetation && vWorld.y>rider.y+.16){
    vec3 boom=rider+vec3(0.,1.29,0.)-eye;
    vec3 offset=vWorld-eye;

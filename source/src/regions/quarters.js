@@ -1,3 +1,4 @@
+import {marketGarden} from './dense.js';
 import { resident } from './dispatch.js';
 import { Joinery, oak, ink, iron, brass, bronze, paper, hemp, cedar, jade, tint, tau } from './village-mesh.js';
 import { hash, wardAt, discovery, ports, planTown, siteFor, metric } from './civilization.js';
@@ -308,6 +309,7 @@ export function streetscape(site,lod) {
   if(ward){
     const plots=lots(site);
     walkway(m,ward,plots,lod,site);
+    if(site.config?.living)marketGarden(m,site.seed,lod);
     for(const l of plots)house(m,l,lod);
     if(ward.index%5===0&&ward.town.rank>=3){
       m.rod([-6,-4,6],[-10,0,10],.92,ink);

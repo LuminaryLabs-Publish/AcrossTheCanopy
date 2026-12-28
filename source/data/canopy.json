@@ -1,0 +1,78 @@
+{
+  "version": 1,
+  "tiers": [
+    {
+      "name": "crown",
+      "density": 1,
+      "spread": 1.15,
+      "drape": 1
+    },
+    {
+      "name": "shaded",
+      "density": 0.86,
+      "spread": 0.96,
+      "drape": 1.19
+    },
+    {
+      "name": "deep",
+      "density": 0.65,
+      "spread": 0.81,
+      "drape": 1.48
+    }
+  ],
+  "profileDensity": [
+    1.1,
+    1.03,
+    1.2,
+    1.07,
+    0.91,
+    0.85,
+    1.18,
+    1.08,
+    0.87,
+    1.05,
+    0.94,
+    1.14,
+    0.83,
+    1.04,
+    0.98,
+    0.9
+  ],
+  "generationLimit": 2,
+  "standLimit": 16,
+  "detail": {
+    "maxSections": 54,
+    "maxBuilds": 5,
+    "bytes": 65536,
+    "levels": [
+      15,
+      37,
+      77,
+      166
+    ],
+    "sprays": [
+      21,
+      9,
+      3,
+      0,
+      0
+    ],
+    "leadMin": 0.45,
+    "leadMax": 1.45
+  },
+  "well": {
+    "rows": 14,
+    "spacing": 26,
+    "edge": 64,
+    "clearance": 19
+  },
+  "contact": {
+    "reach": 1.8,
+    "push": 0.81
+  },
+  "fire": {
+    "spreadSeconds": 0.42,
+    "fallAcceleration": 2,
+    "roofDelay": 3
+  }
+}

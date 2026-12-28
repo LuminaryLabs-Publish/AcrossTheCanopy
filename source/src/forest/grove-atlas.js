@@ -21,7 +21,7 @@ void main(){
  vec3 s=(p-sphere.xyz)*basis/sphere.w;
  gl_Position=vec4(s.xy,-s.z,1.);
  float lit=.62+.38*abs(dot(n,normalize(vec3(.6,.8,.2))));
- pigment=mat.x==38.?vec3(paint,mat.y)*lit:(mat.x==1.||mat.x==4.?vec3(.34,.59,.18):vec3(.32,.21,.14))*lit;
+ pigment=mat.x==38.?vec3(paint,mat.y)*lit:(mat.x==1.||mat.x==4.||mat.x==35.?vec3(.34,.59,.18):vec3(.32,.21,.14))*lit;
 }`;
 const captureFS=`#version 300 es
 precision highp float;

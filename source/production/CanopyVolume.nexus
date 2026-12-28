@@ -1,0 +1,27 @@
+{
+  "id": "CanopyVolume",
+  "version": "1",
+  "inputs": {
+    "job": "object",
+    "Branch": "object",
+    "Geometry": "object"
+  },
+  "outputs": {
+    "asset": "object"
+  },
+  "steps": [
+    {
+      "id": "make",
+      "version": "1",
+      "use": "canopy.CanopyVolume",
+      "bind": {
+        "job": "input.job",
+        "Branch": "input.Branch",
+        "Geometry": "input.Geometry"
+      }
+    }
+  ],
+  "publish": {
+    "asset": "make.asset"
+  }
+}

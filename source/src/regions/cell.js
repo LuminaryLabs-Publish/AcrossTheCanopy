@@ -1,4 +1,5 @@
 // Both Sequence and the live stream build the same local-space meshes.
+import {planCanopy,canopyMesh} from './dense.js';
 import { timber } from './timber.js';
 import { settlement } from './village.js';
 import { crossings } from './routes.js';
@@ -11,9 +12,10 @@ import { fungi } from './fungi.js';
 export function streamMeshes(config,site,record,lod){
   return cellMeshes(config,site,record,lod,config.living?timber(site,record.stand,lod,true):undefined);
 }
-export function cellMeshes(config, site, record, lod, wood) {
+export function cellMeshes(config, site, record, lod, wood, withCrowns=true) {
   const {stand, caps} = record;
   const parts = { wood: wood ?? timber(site, stand, lod) };
+  if (config.living && withCrowns) parts.canopy=canopyMesh(planCanopy(site,stand),lod);
   if (inhabited(site)) {
     parts.village = settlement(site, lod);
     parts.bridge = crossings(config, site, lod);

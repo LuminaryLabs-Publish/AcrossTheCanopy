@@ -1,0 +1,27 @@
+{
+  "id": "FoliageCluster",
+  "version": "1",
+  "inputs": {
+    "job": "object",
+    "CanopyVolume": "object",
+    "LOD": "object"
+  },
+  "outputs": {
+    "asset": "object"
+  },
+  "steps": [
+    {
+      "id": "make",
+      "version": "1",
+      "use": "canopy.FoliageCluster",
+      "bind": {
+        "job": "input.job",
+        "CanopyVolume": "input.CanopyVolume",
+        "LOD": "input.LOD"
+      }
+    }
+  ],
+  "publish": {
+    "asset": "make.asset"
+  }
+}

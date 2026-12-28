@@ -1,3 +1,4 @@
+import {planCanopy,canopyMesh} from '../src/regions/dense.js';
 import {mkdirSync, readFileSync, writeFileSync} from 'node:fs';
 import {resolve} from 'node:path';
 import {pathToFileURL} from 'node:url';
@@ -44,7 +45,8 @@ const ports={
   Bark:['TextureGeneration'],Branch:['Variation'],Root:['Branch'],Leaf:['TextureGeneration','Variation'],
   Moss:['Variation','PBRMaterials'],Fungi:['Variation','LOD'],Timber:['TextureGeneration'],
   Rope:['PBRMaterials'],Fabric:['PBRMaterials'],Metalwork:['PBRMaterials'],Fasteners:['Metalwork','Timber'],
-  GiantTree:['Bark','Branch','Root','LOD'],Vegetation:['Leaf','Moss','GiantTree'],
+  GiantTree:['Bark','Branch','Root','LOD'],CanopyVolume:['Branch','Geometry'],
+  FoliageCluster:['CanopyVolume','LOD'],Vegetation:['Leaf','Moss','GiantTree','FoliageCluster'],
   Buildings:['Timber','Metalwork','Fabric','Fasteners','LOD'],Bridges:['Timber','Fasteners','Rope','LOD'],
   Platforms:['Timber','Fasteners','LOD'],Characters:['Fabric','Metalwork'],Creatures:['Variation','PBRMaterials'],
   Glider:['Characters','Rope','Fabric','Fasteners'],Forest:['GiantTree','Vegetation','Fungi','Creatures'],
@@ -97,7 +99,7 @@ export function worldFactory(documents=loadDocuments()) {
   }
   function parts(lod) {
     const {config,site,terrain,cache}=state;
-    return cache[lod]??=cellMeshes(config,site,terrain,lod);
+    return cache[lod]??=cellMeshes(config,site,terrain,lod,undefined,false);
   }
   const family=(part,lods)=>lods.flatMap(lod=>{
     const data=parts(lod)[part];
@@ -148,7 +150,18 @@ export function worldFactory(documents=loadDocuments()) {
     Fasteners:({Metalwork,Timber})=>({pin:Metalwork.material,socket:Timber.material,radius:.038}),
     GiantTree:({LOD,Root,Branch,Bark})=>({meshes:family('wood',LOD.levels),rootCount:Root.paths.length,
       branchCount:Branch.limbs.length,finish:Bark,trees:state.terrain.stand.trees.map(t=>t.id)}),
-    Vegetation:({GiantTree,Leaf,Moss})=>({hosts:GiantTree.trees,foliage:Leaf,understory:Moss}),
+    CanopyVolume({Branch,Geometry}){
+      if(Branch.seed!==state.site.seed||Geometry.site!==state.site.id)throw Error('Mismatched host stand');
+      return planCanopy(state.site,state.terrain.stand);
+    },
+    FoliageCluster({CanopyVolume,LOD}){
+      const meshes=state.config.living?LOD.levels.flatMap(l=>{
+        const data=canopyMesh(CanopyVolume,l);
+        return data.length?[mesh('canopy-'+l,data)]:[];
+      }):[];
+      return {meshes,attachments:CanopyVolume.roots.length};
+    },
+    Vegetation:({GiantTree,Leaf,Moss,FoliageCluster})=>({hosts:GiantTree.trees,foliage:Leaf,understory:Moss,canopy:FoliageCluster.meshes}),
     Buildings:({LOD,Timber,Metalwork,Fabric,Fasteners})=>({meshes:[...family('village',LOD.levels),...family('streets',LOD.levels)],
       palette:[Timber.material,Metalwork.material,Fabric.material],joint:Fasteners}),
     Bridges:({LOD,Rope,Fasteners,Timber})=>({deck:Timber.material,meshes:family('bridge',LOD.levels),handline:Rope,joint:Fasteners}),
@@ -159,7 +172,7 @@ export function worldFactory(documents=loadDocuments()) {
     Glider:({Characters,Rope,Fasteners,Fabric})=>({wing:Fabric.material,pilot:Characters.bind.sha256,line:Rope.material,pin:Fasteners.radius,
       deployed:mesh('rig',regionalPilot({x:0,y:0,z:0,facing:0,vy:0,wings:1,gliding:true},0,true,false))}),
     Forest:({GiantTree,Vegetation,Fungi,Creatures})=>({wood:GiantTree.meshes,hosts:Vegetation.hosts,
-      understory:Fungi.meshes,pollinators:Creatures.bind}),
+      understory:[...Fungi.meshes,...Vegetation.canopy],pollinators:Creatures.bind}),
     Settlement:({Buildings,Platforms,Bridges,Characters,Glider})=>({geometry:[...Buildings.meshes,...Bridges.meshes],
       platforms:Platforms,actors:[Characters.bind,Glider.deployed]}),
     Biome:({Variation,Forest})=>({id:state.site.profile,name:Variation.profile,weight:state.site.distribution,trees:Forest.hosts.length}),

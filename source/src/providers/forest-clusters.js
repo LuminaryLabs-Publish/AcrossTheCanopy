@@ -8,7 +8,7 @@ export function clusterMesh(data, step=96) {
     for(let v=start*10;v<end*10;v+=10){
       const m=data[v+8];
       // Feather growth, camera-facing leaf cards and wind-blown blades.
-      const d=.03+(m===5?Math.abs(data[v+9])*2.6:m===1 ? .11*data[v+7]**2:0);
+      const d=.03+(m===5?Math.abs(data[v+9])*2.6:m>=31&&m<=34 ? 2.2*data[v+7]:m===1 ? .11*data[v+7]**2:0);
       x=Math.min(x,data[v]-d);X=Math.max(X,data[v]+d);
       y=Math.min(y,data[v+1]-d);Y=Math.max(Y,data[v+1]+d);
       z=Math.min(z,data[v+2]-d);Z=Math.max(Z,data[v+2]+d);

@@ -166,7 +166,7 @@ void livingLight(){
  }
  illuminate();
  vec3 color=outColor.rgb;
- if(leafPalette.a>0. && (vMaterial==1.||vMaterial==4.)){
+ if(leafPalette.a>0. && (vMaterial==1.||vMaterial==4.||(vMaterial>=31.&&vMaterial<=35.))){
    float lum=dot(color,vec3(.24,.65,.11));
    color=mix(color,leafPalette.rgb*lum*1.76,leafPalette.a);
  }
@@ -176,7 +176,7 @@ void livingLight(){
  vec3 local=mix(vec3(.94,.98,1.),nightFill,night);
  local=mix(local,vec3(.89,1.,1.),chamber*.83);
  vec3 fill=local+warmth*beam*(.09+.66*night);
- if(vMaterial==11.){
+ if(vMaterial==11.||vMaterial==36.){
    color*=.98+.19*night;
  }else{
    color*=fill;
@@ -200,7 +200,7 @@ void livingLight(){
    }
  }
  float fog=1.-exp(-(.0018+.0055*atmosphere.y)*max(0.,dist-8.));
- if(vMaterial==11.)fog*=.73;
+ if(vMaterial==11.||vMaterial==36.)fog*=.73;
  color=mix(color,mist,fog);
  if(dist>7.)color+=warmth*shafts(ray,dist)*(.14+.23*night);
  outColor=vec4(color,1.);

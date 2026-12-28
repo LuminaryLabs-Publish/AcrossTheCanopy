@@ -20,8 +20,17 @@ function cascade(gl,program,surface,software,scale) {
   const size=software?768:1536;
   const vs=`#version 300 es
   layout(location=0) in vec3 position;
+  layout(location=2) in vec2 uv;
+  layout(location=3) in vec2 materialShade;
   uniform vec3 anchor;
   void main(){
+    // The closed foliage core casts the stable shadow. Exclude moving
+    // frond rectangles, fire and smoke from both depth caches.
+    float id=materialShade.x;
+    if((id>=31.&&id<=34.)||id==36.||id==37.){
+      gl_Position=vec4(2.,2.,2.,1.);
+      return;
+    }
     vec3 p=position-anchor;
     gl_Position=vec4((p.xz+vec2(.68,-.38)*p.y)/${reach.toFixed(1)},-p.y/${height.toFixed(1)},1.);
   }`;

@@ -1,3 +1,4 @@
+import {sectionMesh} from './sections.js';
 import {bounds} from '../forest/grove-atlas.js';
 import {proxyWood} from './timber.js';
 import {siteAt, makeConfig} from './atlas.js';
@@ -6,6 +7,11 @@ import {cellMeshes,streamMeshes, placeCell} from './cell.js';
 
 let config,terrain;
 self.onmessage=({data})=>{
+  if(data.details){
+    const details=data.details.map(({key,section,level})=>({key,vertices:sectionMesh(section,level)}));
+    self.postMessage({details},details.map(({vertices})=>vertices.buffer));
+    return;
+  }
   if(data.config){
     config=makeConfig(data.config.seed,data.config);
     terrain=createTerrain(config);
@@ -18,8 +24,8 @@ self.onmessage=({data})=>{
     const wood=proxyWood(site,record.stand);
     let vertices=wood;
     if(data.card==='section'){
-      const {fungi,village,bridge,streets}=cellMeshes(config,site,record,2,wood);
-      vertices=placeCell([wood,fungi,...(village?[village,bridge,streets]:[])].filter(Boolean),0,0,0);
+      const {fungi,village,bridge,streets,canopy}=cellMeshes(config,site,record,2,wood);
+      vertices=placeCell([wood,fungi,canopy,...(village?[village,bridge,streets]:[])].filter(Boolean),0,0,0);
     }
     self.postMessage({key,card:data.card,vertices,bounds:bounds(vertices)},[vertices.buffer]);
     return;

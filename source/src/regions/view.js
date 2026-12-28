@@ -1,3 +1,5 @@
+import {canopyMesh,planCanopy} from './dense.js';
+import {rimForest} from '../living/rimwood.js';
 import {sectionStream} from './sections.js';
 import {budget} from '../forest/finishes.js';
 import {vent} from '../living/thermals.js';
@@ -162,8 +164,9 @@ export function openView(canvas, s, safeMode=false) {
     exclude: () => false,
   });
   if (!renderer) throw Error('WebGL2 is required for the forest.');
-  const sections=sectionStream();
+  let rim;
   const cells=cellStream(s.config,s.terrain,renderer);
+  const sections=sectionStream(cells);
   let origin = [0, 0, 0],
     frame = 0,
     climate = null,
@@ -263,8 +266,15 @@ export function openView(canvas, s, safeMode=false) {
     // Test in world coordinates before rebasing. Keep the block uploaded for
     // turns, but avoid drawing the forest behind the camera.
     const groves=[];
-    const drawIds = [...visible.keys()],woodIds=[],plantIds=[];
+    const drawIds = [],woodIds=[],plantIds=[];
     const frustum = depths && viewOf(camera, p);
+    // Keep the predictive reserve resident, including behind the pilot.
+    // The margin includes projecting limbs, tall leaders and bridge endpoints.
+    for(const {site:a} of near){
+      if(!visible.has(a.id))continue;
+      if(!frustum||frustum.visible(a.x-frustum.x,a.y-frustum.y,a.z-frustum.z,131,192))
+        drawIds.push(a.id);
+    }
     camera.position = camera.position.map((v, i) => v - origin[i]);
     let light,
       regions = visible,
@@ -319,6 +329,14 @@ export function openView(canvas, s, safeMode=false) {
       const skyline=s.config.cities&&(!site.empty||site.naturalCavern)?towns(site,p,origin):new Map();
       drawIds.push(...skyline.keys());
       regions = new Map([...visible, ...far,...skyline]);
+      if(s.fall){
+        if(rim?.origin!==origin || rim.from!==s.fall.from){
+          rim={origin,from:s.fall.from,data:rimForest(s.fall.from,origin)};
+          bytes+=rim.data.byteLength;
+        }
+        regions.set('skywell-rim',rim);
+        drawIds.push('skywell-rim');
+      }else rim=null;
       if(groups.length && (!s.config.wilds || p.y < -690)){
         if(archOrigin!==origin){arches.clear();archOrigin=origin;}
         const draws=[];
@@ -352,7 +370,7 @@ export function openView(canvas, s, safeMode=false) {
     const queued = performance.now();
 
     const detail=s.config.living && frustum && regions!==visible ?
-      sections.update(near,terrain,book.day,origin,p,frustum.zoom,regions,drawIds,budget.uploads-bytes):null;
+      sections.update(near,terrain,book.day,origin,p,frustum.zoom,regions,drawIds,budget.uploads-bytes,stream.stats().latencyMs,windChange):null;
     if(detail)bytes+=detail.bytes;
     if(expansive && renderer.groveCards)for(const {site:a} of near){
       const entry=visible.get(a.id);
@@ -381,7 +399,8 @@ export function openView(canvas, s, safeMode=false) {
         groves.push({id:a.id,key:'section/'+a.id+'/'+book.day,offset,range:reach*.35+Math.abs(side),
           source:()=>cells.card(a,book.day,'section',()=>{
             const stand=growStand(a,book.day);
-            return assemble([proxyWood(a,stand),fungi(a,1,stand),
+            return assemble([proxyWood(a,stand),fungi(a,2,stand),
+              ...(s.config.living?[canopyMesh(planCanopy(a,stand),2)]:[]),
               ...(inhabited(a)?[settlement(a,1),crossings(s.config,a,1),streetscape(a,1)]:[])]);
           })});
       }
@@ -407,6 +426,8 @@ export function openView(canvas, s, safeMode=false) {
         elevation,
         revision: ++frame,
         streamFrame:renderer.benchmarking ? {cellBytes:bytes,buildMs:built-begin,
+          sectionCount:detail?.resident??0,sectionBytes:detail?.bytes??0,
+          sectionWorker:detail?.worker??false,sectionWaiting:detail?.waiting??0,
           queued:cells.stats().pending,worker:cells.stats().worker,gliding:p.gliding,
           speed:p.airspeed??0,site:site.id} : undefined,
       },

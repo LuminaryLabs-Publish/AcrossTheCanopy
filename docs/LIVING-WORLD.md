@@ -24,7 +24,7 @@ data/planet.json + profiles.json + habitats.json + seasons.json + campaign.json 
     Optimization + GameState + TreeSection + Entity -> Streaming -> Validation -> WorldBuild
 ```
 
-The browser executes Planet, Campaign, Encounter and GameState with Sequence on living-world startup. The streaming code builds nearby cells from the same generators as the offline job. The offline graph has 43 child documents. Its root output includes assets, byte references, diagnostics, normalized inputs and the Engine revision. The lock binds the recipes, data and providers. A build replays before export and reads back every generated resource.
+The browser executes Planet, Campaign, Encounter and GameState with Sequence on living-world startup. The streaming code builds nearby cells from the same generators as the offline job. The offline graph has 45 child documents. Its root output includes assets, byte references, diagnostics, normalized inputs and the Engine revision. The lock binds the recipes, data and providers. A build replays before export and reads back every generated resource.
 
 ```sh
 npm ci

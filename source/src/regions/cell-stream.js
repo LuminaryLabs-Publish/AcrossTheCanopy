@@ -6,13 +6,14 @@ import {streamMeshes,placeCell} from './cell.js';
 // frustum and flight path instead of appending to an unbounded FIFO.
 export function cellStream(config,terrain,renderer,makeWorker=()=>new Worker(new URL('./cell-worker.js',import.meta.url),{type:'module'})){
   const pending=new Map(), ready=new Map(), cards=new Map();
-  let cardInFlight;
+  let cardInFlight, batch;
+  const detailed=new Map();
   let worker,failed=false;
   const key=(a,day,lod)=>a.id+'@'+day+'/'+lod;
   const cancel=()=>{
     worker?.terminate();
     worker=null;
-    ready.clear();pending.clear();cards.clear();cardInFlight=null;
+    ready.clear();pending.clear();cards.clear();cardInFlight=null;batch=null;detailed.clear();
   };
   const fallback=()=>{failed=true;cancel();};
   if(makeWorker && (!renderer.software || renderer.mode || config.living)){
@@ -21,6 +22,12 @@ export function cellStream(config,terrain,renderer,makeWorker=()=>new Worker(new
       worker.onerror=fallback;
       worker.onmessageerror=fallback;
       worker.onmessage=({data})=>{
+        if(data.details){
+          if(!worker||!batch)return;
+          for(const {key,vertices} of data.details)if(batch.has(key))detailed.set(key,vertices);
+          batch=null;
+          return;
+        }
         if(data.card){
           if(!worker||data.key!==cardInFlight)return;
           cardInFlight=null;
@@ -39,6 +46,19 @@ export function cellStream(config,terrain,renderer,makeWorker=()=>new Worker(new
   }
   return {
     dispose:cancel,
+    // At most one transferable section batch. Never queue obsolete camera
+    // frames behind cell requests. Apply translations only when consuming.
+    details(requests){
+      if(!worker)return null;
+      const available=new Map();
+      for(const {key} of requests)if(detailed.has(key))available.set(key,detailed.get(key));
+      detailed.clear();
+      if(!batch && !available.size && requests.length){
+        batch=new Set(requests.map(({key})=>key));
+        try{worker.postMessage({details:requests});}catch{fallback();return null;}
+      }
+      return available;
+    },
     // Keep the coarse representation live until a full ten-view bake can
     // use its local-space payload. The key includes the day and recipe kind.
     card(a,day,kind,fallback){

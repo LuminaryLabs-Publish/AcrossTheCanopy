@@ -1,7 +1,10 @@
 // A section is addressed by its owning tree and axis, never by its draw order.
 // Sockets live in site metres. The structural path remains the collider at all LODs.
+import {canopyRules,spray} from './dense.js';
 import { Joinery, tint } from './village-mesh.js';
 import { placeCell } from './cell.js';
+
+const detail=canopyRules.detail;
 
 const hash = id => {
   let n = 2166136261;
@@ -32,7 +35,7 @@ export function blueprint(site, stand) {
 export function selectSection(section, eye, prior = -1, zoom = 1) {
   const [x,y,z] = section.center;
   const distance = Math.max(0, Math.hypot(x-eye[0],y-eye[1],z-eye[2])-section.radius)/zoom;
-  const limits = [15, 37, 77, 166];
+  const limits = detail.levels;
   const index = limits.findIndex((limit,i)=>distance < limit*(prior<0 ? 1 : prior<=i ? 1.14 : .93));
   return {distance, level:index<0?4:index};
 }
@@ -43,7 +46,7 @@ export function sectionMesh(section, level) {
   if (!Number.isInteger(level)||level<0||level>4) throw RangeError('Invalid section detail');
   const out = new Joinery(96);
   const {points,seed,crown,role} = section;
-  const count = [21,9,3,0,0][level];
+  const count = detail.sprays[level];
   // Attached moss ridges inherit the exact same control points at both ends
   // of a span. The core wood never disappears when this relief streams out.
   if(level<=2&&role!=='twig'){
@@ -68,6 +71,7 @@ export function sectionMesh(section, level) {
     const length=(crown?1.45:.61)*(.72+.48*along);
     const tip=[x+c*(r+length),y+d*length*.51,z+s*(r+length)];
     out.rod(base,tip,.025,twig,3,.009);
+    spray(out,tip,angle,length*1.22,d*length*.84,length*1.25,(i+seed)%4,.96);
     for (const sign of [-1,1]) {
       const end=[tip[0]+(c-sign*s*.48)*length,tip[1]+d*(.32+along*.39)*length,tip[2]+(s+sign*c*.48)*length];
       const w=length*.23;
@@ -88,10 +92,25 @@ export function sectionMesh(section, level) {
   return out.finish();
 }
 
-export function sectionStream() {
+// Preview both the direct sweep and a banked, wind-corrected arrival.
+// Keep the current neighborhood first when a fast turn changes the queue.
+export function forecast(eye,latencyMs,wind){
+  if(!eye.gliding)return [];
+  const eta=Math.min(detail.leadMax,detail.leadMin+Math.max(0,latencyMs)*.001);
+  const turn=Math.max(-.8,Math.min(.8,(eye.bank||0)*eta));
+  const c=Math.cos(turn),s=Math.sin(turn);
+  const {vx=0,vy=0,vz=0}=eye;
+  const offsets=[[vx*eta,vy*eta,vz*eta]];
+  if(turn||wind)offsets.push([(vx*c-vz*s+(wind?.x||0))*eta,
+    (vy+(wind?.y||0))*eta,(vz*c+vx*s+(wind?.z||0))*eta]);
+  return offsets;
+}
+
+export function sectionStream(cells) {
   let active=new Map(), plans=new Map(), previousOrigin;
   return {
-    update(near,terrain,day,origin,eye,zoom,regions,ids,allowance) {
+    update(near,terrain,day,origin,eye,zoom,regions,ids,allowance,latencyMs=150,wind) {
+      const offsets=forecast(eye,latencyMs,wind);
       if(previousOrigin!==origin)active.clear();
       previousOrigin=origin;
       const wanted=[], current=new Map();
@@ -102,12 +121,12 @@ export function sectionStream() {
         const plan=plans.get(key)??blueprint(site,terrain.terrain(site,day).stand);
         current.set(key,plan);
         const camera=[eye.x-site.x,eye.y-site.y,eye.z-site.z];
+        const future=offsets.map(v=>v.map((n,i)=>camera[i]+n));
         for(const section of plan.sections){
           const old=active.get(section.id);
           const pick=selectSection(section,camera,old?.level,zoom);
-          if(eye.gliding){
-            const eta=.6;
-            const ahead=selectSection(section,[camera[0]+eye.vx*eta,camera[1]+eye.vy*eta,camera[2]+eye.vz*eta],old?.level,zoom);
+          for(const target of future){
+            const ahead=selectSection(section,target,old?.level,zoom);
             pick.level=Math.min(pick.level,ahead.level);
             pick.distance=Math.min(pick.distance,ahead.distance+4);
           }
@@ -119,11 +138,24 @@ export function sectionStream() {
       const next=new Map();
       let bytes=0,builds=0;
       wanted.sort((a,b)=>a.distance-b.distance||a.section.id.localeCompare(b.section.id));
-      for(const {section,site,level,old} of wanted.slice(0,54)){
+      const ranked=wanted.slice(0,detail.maxSections);
+      const capacity=Math.min(detail.maxBuilds,Math.max(0,Math.floor(allowance/detail.bytes)));
+      const requests=[];
+      for(const item of ranked){
+        if(requests.length===capacity)break;
+        if(item.old?.level===item.level)continue;
+        const {section,level}=item;
+        item.key=section.id+'@'+day+'/'+level;
+        requests.push({key:item.key,section,level});
+      }
+      const received=cells?.details(requests);
+      for(const {section,site,level,old,key} of ranked){
         let entry=old;
-        if(entry?.level!==level && builds<5 && bytes+65536<=allowance){
-          const data=placeCell([sectionMesh(section,level)],site.x-origin[0],site.y-origin[1],site.z-origin[2]);
-          if(data.byteLength+bytes>allowance)throw RangeError('Section upload exceeds reserved bytes');
+        if(key && (!received || received.has(key))){
+          const local=received?received.get(key):sectionMesh(section,level);
+          if(local.byteLength>detail.bytes||bytes+local.byteLength>allowance)
+            throw RangeError('Section upload exceeds reserved bytes');
+          const data=placeCell([local],site.x-origin[0],site.y-origin[1],site.z-origin[2]);
           entry={level,day,data};
           bytes+=data.byteLength;
           builds++;
@@ -134,7 +166,7 @@ export function sectionStream() {
         ids.push(section.id);
       }
       active=next;
-      return {counts,bytes,builds,resident:active.size};
+      return {counts,bytes,builds,resident:active.size,worker:!!received,forecast:offsets.length,waiting:requests.length-builds};
     }
   };
 }

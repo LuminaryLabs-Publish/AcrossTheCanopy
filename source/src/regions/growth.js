@@ -1,3 +1,4 @@
+import recipe from '../../data/canopy.json' with {type:'json'};
 import {succession,rootingSoil,planet} from '../living/planet.js';
 import { biomeAt } from './atlas.js';
 import { gyroid, gyroidGradient } from './gyroid.js';
@@ -605,7 +606,7 @@ function loadPath(stand, tree, host, pocket, stationRatio, ancestors) {
 }
 
 function colonize(site, stand, tree, ancestors = []) {
-  if (tree.generation >= 2 || (tree.generation > 0 && stand.day - tree.rootedDay < 8)) return;
+  if (tree.generation >= recipe.generationLimit || (tree.generation > 0 && stand.day - tree.rootedDay < 8)) return;
   const dead = tree.role === 'fallen',
     juvenile = tree.generation > 0;
   const budget = juvenile || dead ? 1 : site.profile === 11 || site.density > 0.7 ? 2 : 1;
@@ -655,7 +656,7 @@ function colonize(site, stand, tree, ancestors = []) {
       reject('overload');
       continue;
     }
-    if (occupied >= budget || stand.trees.length >= 16) {
+    if (occupied >= budget || stand.trees.length >= recipe.standLimit) {
       reject('competition');
       continue;
     }

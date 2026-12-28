@@ -35,7 +35,7 @@ The bark worker prepares a 4096² albedo and normal/AO pair while the base maps 
 
 The game pins [Engine 0.0.8](https://github.com/LuminaryLabs-Dev/NexusEngine/tree/7f5f0125d267c2b42e067b9f914b9d0c8bec60b3). The 0.0.8 branch reports package version 0.0.7 at this commit. The lockfile and runtime commit identify the installed revision.
 
-`source/production/AcrossTheCanopy.nexus` composes 43 versioned child documents. The game registers its operations with `defineRuntimeKit` and executes through `engine.n.sequence`. Shared foundations feed natural and manufactured components, then complete assets, the region and production checks. Some components produce dimensions, material bindings or placement data consumed by the larger assemblies. The graph builds a selected cell. The browser uses the same cell mesh producers during streaming. No other factory checkout is required.
+`source/production/AcrossTheCanopy.nexus` composes 45 versioned child documents. The game registers its operations with `defineRuntimeKit` and executes through `engine.n.sequence`. Shared foundations feed natural and manufactured components, then complete assets, the region and production checks. Some components produce dimensions, material bindings or placement data consumed by the larger assemblies. The graph builds a selected cell. The browser uses the same cell mesh producers during streaming. No other factory checkout is required.
 
 From the repository root, use an empty scratch directory for each export.
 

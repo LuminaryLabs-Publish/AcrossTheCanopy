@@ -167,6 +167,10 @@ export function createLivingForest(canvas, graphics, expedition = null) {
   gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, sprayTexture());
   gl.generateMipmap(gl.TEXTURE_2D);
   gl.uniform1i(loc(surface, 'spray'), 5);
+  gl.uniform1i(loc(surface, 'botanical'), 10);
+  gl.activeTexture(gl.TEXTURE10);
+  gl.bindTexture(gl.TEXTURE_2D,botanicalMap??spray);
+  gl.activeTexture(gl.TEXTURE5);
   const template = (variant, lod) => {
     const t = generateTree(701 + Number(variant) * 137, lod);
     for (let i = 0; i < t.mesh.length; i += 10) {

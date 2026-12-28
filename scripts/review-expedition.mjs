@@ -19,7 +19,7 @@ function current(p){
 const review=current('review.json');
 const reviewer=fileURLToPath(new URL('./review-living-world.mjs',import.meta.url));
 assert.deepEqual(JSON.parse(execFileSync(process.execPath,[reviewer,dir])),review);
-assert.equal(review.production.childRecipes,43);
+assert.equal(review.production.childRecipes,45);
 assert.equal(review.production.textureSize,4096);
 const states=current('states/report.json');
 assert.equal(states.seeds,40);
