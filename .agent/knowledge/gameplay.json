@@ -1,0 +1,23 @@
+{
+  "version": 1,
+  "id": "gameplay",
+  "intent": "Flight uses wind and heat. Knowledge works immediately with suitable gear. No powered jetpack.",
+  "gap": "Keep access to optional recall separate from unaided landings.",
+  "action": "Fly out and return, land at Mender’s Rest, check gear and resource wear.",
+  "source": "docs/EXPEDITION.md",
+  "basis": "Project direction and review of ff347cf",
+  "factories": [
+    "Glider",
+    "Wind",
+    "Airflow",
+    "Entity",
+    "Community"
+  ],
+  "files": [
+    "source/src/regions/journey.js",
+    "source/src/regions/soar.js",
+    "source/src/regions/soar-air.js",
+    "source/src/living/field.js"
+  ],
+  "test": "test/expedition.test.js"
+}

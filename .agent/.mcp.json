@@ -1,0 +1,11 @@
+{
+  "mcpServers": {
+    "canopy": {
+      "command": "node",
+      "args": [
+        "-e",
+        "const fs=require('node:fs'),path=require('node:path');let root=path.resolve(process.env.CANOPY_ROOT||process.cwd());while(!fs.existsSync(path.join(root,'source/production/AcrossTheCanopy.nexus'))||!fs.existsSync(path.join(root,'.agent/tools/server.mjs'))){if(root===path.dirname(root))throw Error('Open AcrossTheCanopy first');root=path.dirname(root)}import(require('node:url').pathToFileURL(path.join(root,'.agent/tools/server.mjs')).href)"
+      ]
+    }
+  }
+}

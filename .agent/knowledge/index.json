@@ -1,0 +1,83 @@
+{
+  "world": [
+    "skywell",
+    "rimwatch",
+    "canopy",
+    "world",
+    "opening",
+    "well",
+    "depth",
+    "collapse"
+  ],
+  "ecology": [
+    "ecology",
+    "forest",
+    "foliage",
+    "density",
+    "trees",
+    "canopy",
+    "leaves",
+    "regrowth",
+    "skywell"
+  ],
+  "rendering": [
+    "visual",
+    "reference",
+    "shader",
+    "graphics",
+    "pbr",
+    "light",
+    "fog",
+    "texture",
+    "skywell",
+    "lod"
+  ],
+  "performance": [
+    "performance",
+    "fps",
+    "4k",
+    "streaming",
+    "hitch",
+    "gpu",
+    "budget"
+  ],
+  "gameplay": [
+    "gameplay",
+    "glider",
+    "flight",
+    "travel",
+    "craft",
+    "wind",
+    "market",
+    "trade",
+    "jetpack"
+  ],
+  "story": [
+    "story",
+    "campaign",
+    "opening",
+    "mother",
+    "character",
+    "fire",
+    "encounter",
+    "civilization"
+  ],
+  "persistence": [
+    "persistence",
+    "save",
+    "identity",
+    "reload",
+    "restore",
+    "discovery",
+    "damage"
+  ],
+  "architecture": [
+    "architecture",
+    "dependency",
+    "factory",
+    "monarch",
+    "nexus",
+    "plugin",
+    "kit"
+  ]
+}

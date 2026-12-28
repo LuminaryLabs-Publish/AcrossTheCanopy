@@ -1,0 +1,20 @@
+{
+  "version": 1,
+  "id": "performance",
+  "intent": "Target sustained native 3840 by 2160 at 60 FPS on high-end hardware.",
+  "gap": "A software readback cannot establish frame pacing.",
+  "action": "Measure flight, descent and market turns on hardware. Check stalls and memory against the hardware protocol.",
+  "source": "docs/NATIVE_4K.md",
+  "basis": "Project direction and review of ff347cf",
+  "factories": [
+    "Optimization",
+    "Streaming",
+    "TreeSection"
+  ],
+  "files": [
+    "source/src/regions/sections.js",
+    "source/src/regions/long-view.js",
+    "source/src/regions/cell-stream.js"
+  ],
+  "test": "test/turn-pacing.test.js"
+}

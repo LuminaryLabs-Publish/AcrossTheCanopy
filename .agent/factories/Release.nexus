@@ -1,0 +1,23 @@
+{
+  "id": "Release",
+  "version": "1",
+  "inputs": {
+    "job": "object"
+  },
+  "outputs": {
+    "asset": "object"
+  },
+  "steps": [
+    {
+      "id": "make",
+      "version": "1",
+      "use": "kit.Release",
+      "bind": {
+        "job": "input.job"
+      }
+    }
+  ],
+  "publish": {
+    "asset": "make.asset"
+  }
+}

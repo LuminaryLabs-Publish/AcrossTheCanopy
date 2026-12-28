@@ -1,0 +1,24 @@
+{
+  "version": 1,
+  "id": "world",
+  "intent": "A Skywell is a usually circular collapse through continuous foliage. Support, age and regrowth vary the opening. Preserve lateral flight at every height and no visible ground.",
+  "gap": "The 72 sections pass flight tests. Exposed regularly spaced stems still read as a ring.",
+  "action": "Grow the surrounding forest first, carve from the shared profile and retain two-way clearance.",
+  "source": "docs/RIMWATCH.md",
+  "basis": "Project direction and review of ff347cf",
+  "factories": [
+    "Planet",
+    "Skywell",
+    "Forest",
+    "Settlement",
+    "Wind",
+    "Fire"
+  ],
+  "files": [
+    "source/src/living/rimwatch.js",
+    "source/src/regions/atlas.js",
+    "source/src/regions/caverns.js",
+    "source/src/living/weatherfront.js"
+  ],
+  "test": "test/expedition.test.js"
+}

@@ -1,0 +1,17 @@
+{
+  "name": "canopy-local",
+  "plugins": [
+    {
+      "name": "across-the-canopy-kit",
+      "source": {
+        "source": "local",
+        "path": "./"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Productivity"
+    }
+  ]
+}

@@ -1,0 +1,22 @@
+{
+  "version": 1,
+  "id": "rendering",
+  "intent": "Preserve leafy silhouettes, shadow depth and legible currents.",
+  "gap": "Bright distant gaps weaken the dark shaft. Art approval remains open.",
+  "action": "Compare fixed-seed overhead, oblique and pilot captures at identical exposure. Check UVs in motion.",
+  "source": "docs/NATIVE_4K.md",
+  "basis": "Project direction and review of ff347cf",
+  "factories": [
+    "PBRMaterials",
+    "TextureGeneration",
+    "Atmosphere",
+    "LOD",
+    "TreeSection"
+  ],
+  "files": [
+    "source/src/forest/solar.js",
+    "source/src/forest/surface.js",
+    "source/src/regions/view.js"
+  ],
+  "test": "test/dense.test.js"
+}

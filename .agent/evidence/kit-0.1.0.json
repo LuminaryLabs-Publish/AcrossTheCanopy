@@ -1,0 +1,22 @@
+{
+  "version": "0.1.0",
+  "base": "ff347cfe80c9c4e4f4956167e79dd63c79151459",
+  "pin": "7f5f0125d267c2b42e067b9f914b9d0c8bec60b3",
+  "scope": ".agent/",
+  "environment": "Node 24, isolated Codex home, engine from the pinned GitHub archive",
+  "passed": [
+    "Codex marketplace installed and enabled 0.1.0",
+    "Monarch startup and 15 production documents",
+    "19 skill entry points and 15 MCP calls over stdio",
+    "Skywell world, ecology and rendering selection",
+    "Forest replay verified 33 resources",
+    "19 targeted game tests",
+    "Rejected malformed write and release execution",
+    "Disposable decision persisted after restart",
+    "Modified Forest binding reported port drift and invalidated game evidence"
+  ],
+  "open": [
+    "Separate live preview and hardware checks required for new visual or timing claims",
+    "No gameplay edits or deployment"
+  ]
+}

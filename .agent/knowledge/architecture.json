@@ -1,0 +1,20 @@
+{
+  "version": 1,
+  "id": "architecture",
+  "intent": "Share registered Monarch operations and the existing deterministic chart.",
+  "gap": "Check bindings and lock before introducing providers.",
+  "action": "Lint and replay the root graph, then verify resource hashes.",
+  "source": "docs/LIVING-WORLD.md",
+  "basis": "Project direction and review of ff347cf",
+  "factories": [
+    "Planet",
+    "Region",
+    "Validation",
+    "WorldBuild"
+  ],
+  "files": [
+    "source/src/living/boot.js",
+    "source/src/living/foundations.js"
+  ],
+  "test": "test/production.test.js"
+}

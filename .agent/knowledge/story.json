@@ -1,0 +1,22 @@
+{
+  "version": 1,
+  "id": "story",
+  "intent": "Open with the mother’s warning from a poor household during evacuation. Keep the nomadic journey and author-owned story beats.",
+  "gap": "The cause of the fire and the mother’s fate remain open.",
+  "action": "Verify caption timing, voluntary jump, evacuation and both adventure returns.",
+  "source": "docs/EXPEDITION.md",
+  "basis": "Project direction and review of ff347cf",
+  "factories": [
+    "Campaign",
+    "Encounter",
+    "Fire",
+    "GameState",
+    "Settlement"
+  ],
+  "files": [
+    "source/src/living/expedition.js",
+    "source/src/living/fall.js",
+    "source/src/regions/dispatch.js"
+  ],
+  "test": "test/expedition.test.js"
+}

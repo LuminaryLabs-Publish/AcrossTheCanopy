@@ -1,0 +1,19 @@
+{
+  "version": 1,
+  "id": "persistence",
+  "intent": "Preserve world identity, pilot position, choices and lasting damage.",
+  "gap": "Legacy slots may only have a prior checkpoint.",
+  "action": "Round-trip midflight, then test malformed saves and competing tabs.",
+  "source": "docs/EXPEDITION.md",
+  "basis": "Project direction and review of ff347cf",
+  "factories": [
+    "GameState",
+    "Entity",
+    "Fire"
+  ],
+  "files": [
+    "source/src/living/passage.js",
+    "source/src/regions/journey.js"
+  ],
+  "test": "test/expedition.test.js"
+}

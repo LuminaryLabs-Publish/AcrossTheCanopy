@@ -1,0 +1,151 @@
+{
+  "id": "AcrossTheCanopyKit",
+  "version": "1",
+  "inputs": {
+    "job": "object"
+  },
+  "outputs": {
+    "asset": "object"
+  },
+  "steps": [
+    {
+      "id": "Bootstrap",
+      "use": "Bootstrap",
+      "version": "1",
+      "bind": {
+        "job": "input.job"
+      }
+    },
+    {
+      "id": "Router",
+      "use": "Router",
+      "version": "1",
+      "bind": {
+        "job": "Bootstrap.asset"
+      }
+    },
+    {
+      "id": "Inventory",
+      "use": "Inventory",
+      "version": "1",
+      "bind": {
+        "job": "Router.asset"
+      }
+    },
+    {
+      "id": "Knowledge",
+      "use": "Knowledge",
+      "version": "1",
+      "bind": {
+        "job": "Inventory.asset"
+      }
+    },
+    {
+      "id": "Context",
+      "use": "Context",
+      "version": "1",
+      "bind": {
+        "job": "Knowledge.asset"
+      }
+    },
+    {
+      "id": "DependencyGraph",
+      "use": "DependencyGraph",
+      "version": "1",
+      "bind": {
+        "job": "Context.asset"
+      }
+    },
+    {
+      "id": "Reference",
+      "use": "Reference",
+      "version": "1",
+      "bind": {
+        "job": "DependencyGraph.asset"
+      }
+    },
+    {
+      "id": "Requirements",
+      "use": "Requirements",
+      "version": "1",
+      "bind": {
+        "job": "Reference.asset"
+      }
+    },
+    {
+      "id": "Planning",
+      "use": "Planning",
+      "version": "1",
+      "bind": {
+        "job": "Requirements.asset"
+      }
+    },
+    {
+      "id": "Implementation",
+      "use": "Implementation",
+      "version": "1",
+      "bind": {
+        "job": "Planning.asset"
+      }
+    },
+    {
+      "id": "Validation",
+      "use": "Validation",
+      "version": "1",
+      "bind": {
+        "job": "Implementation.asset"
+      }
+    },
+    {
+      "id": "VisualReview",
+      "use": "VisualReview",
+      "version": "1",
+      "bind": {
+        "job": "Validation.asset"
+      }
+    },
+    {
+      "id": "Performance",
+      "use": "Performance",
+      "version": "1",
+      "bind": {
+        "job": "VisualReview.asset"
+      }
+    },
+    {
+      "id": "Diagnostics",
+      "use": "Diagnostics",
+      "version": "1",
+      "bind": {
+        "job": "Performance.asset"
+      }
+    },
+    {
+      "id": "Reconciliation",
+      "use": "Reconciliation",
+      "version": "1",
+      "bind": {
+        "job": "Diagnostics.asset"
+      }
+    },
+    {
+      "id": "Evidence",
+      "use": "Evidence",
+      "version": "1",
+      "bind": {
+        "job": "Reconciliation.asset"
+      }
+    },
+    {
+      "id": "Release",
+      "use": "Release",
+      "version": "1",
+      "bind": {
+        "job": "Evidence.asset"
+      }
+    }
+  ],
+  "publish": {
+    "asset": "Release.asset"
+  }
+}

@@ -1,0 +1,24 @@
+{
+  "version": 1,
+  "id": "ecology",
+  "intent": "Smaller trees root on larger limbs. Crowns overlap across scales with hanging growth and permeable gaps.",
+  "gap": "Separated crowns reveal far too much trunk and sky.",
+  "action": "Vary crown size and clustering across sections. Keep parent sockets and silhouette through LOD.",
+  "source": "docs/LIVING-WORLD.md",
+  "basis": "Project direction and review of ff347cf",
+  "factories": [
+    "GiantTree",
+    "CanopyVolume",
+    "FoliageCluster",
+    "Vegetation",
+    "Forest",
+    "Cohort"
+  ],
+  "files": [
+    "source/src/regions/dense.js",
+    "source/src/regions/long-view.js",
+    "source/src/regions/epiphytes.js",
+    "source/src/living/rimwatch.js"
+  ],
+  "test": "test/dense.test.js"
+}
