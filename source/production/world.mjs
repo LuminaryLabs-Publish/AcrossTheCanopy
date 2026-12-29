@@ -55,7 +55,7 @@ export function normalize(input={}) {
 // merely because two dependencies happen to be typed as objects.
 const operationVersion=id=>id==='FungalOcean'?'3':id==='Root'?'2':'1';
 const ports={
-  Planet:[],FungalOcean:['Planet'],Campaign:['Planet'],Skywell:['Planet'],Wind:['Skywell'],Fire:['Skywell','Wind'],Geometry:['Planet'],Variation:['Geometry'],PBRMaterials:['Variation'],TextureGeneration:['PBRMaterials'],LOD:['Geometry'],
+  Planet:[],FungalOcean:['Planet'],Campaign:['Planet'],Skywell:['Planet','PlanetHistory'],Wind:['Skywell'],Fire:['Skywell','Wind'],Geometry:['Planet','PlanetHistory'],Variation:['Geometry'],PBRMaterials:['Variation'],TextureGeneration:['PBRMaterials'],LOD:['Geometry'],
   Bark:['TextureGeneration'],Branch:['Variation','Skywell'],Root:['FungalOcean'],Trunk:['Root','FungalOcean'],PlanetHistory:["Planet","FungalOcean","Root","Trunk","WoodStructure","WoodDecay","WoodCollapse","WoodRenewal","WoodValidation"],WoodValidation:["Trunk","WoodStructure","WoodDecay","WoodCollapse","WoodRenewal"],WoodRenewal:["WoodCollapse","FungalOcean","Root"],WoodCollapse:["WoodDecay","FungalOcean"],WoodDecay:["WoodStructure","FungalOcean","Trunk"],WoodStructure:["Trunk"],Leaf:['TextureGeneration','Variation'],
   Moss:['Variation','PBRMaterials'],Fungi:['Variation','LOD'],Timber:['TextureGeneration'],
   Rope:['PBRMaterials'],Fabric:['PBRMaterials'],Metalwork:['PBRMaterials'],Fasteners:['Metalwork','Timber'],
@@ -129,7 +129,8 @@ export function worldFactory(documents=loadDocuments()) {
       return chartWorld({job});
     },
     FungalOcean:fungalOcean,Campaign:bindCampaign,Skywell:skywell,Wind:wind,Fire:fire,
-    Geometry({job,Planet}) {
+    Geometry({job,Planet,PlanetHistory}) {
+      if(PlanetHistory.history?.hash!==Planet.history.hash)throw Error('Mismatched substrate');
       const {address,recipe}=Planet,day=job.day;
       const config=makeConfig(recipe.seed,recipe),site=siteAt(config,...address);
       if(Planet.site!==site.id)throw Error('Site and planet disagree');
@@ -138,7 +139,7 @@ export function worldFactory(documents=loadDocuments()) {
       const issues=auditGrowth(terrain.stand);
       if(issues.length)throw Error(site.id+' '+issues.join(', '));
       Object.assign(state,{config,site,terrain});
-      return {address,origin:[site.x,site.y,site.z],stride:10,units:'metres',site:site.id};
+      return {history:PlanetHistory.history,substrate:site.history??null,address,origin:[site.x,site.y,site.z],stride:10,units:'metres',site:site.id};
     },
     Variation:({Geometry})=>({seed:state.site.seed,profile:state.site.name,at:Geometry.origin}),
     PBRMaterials:({Variation})=>({library:finishes,humidity:state.site.moisture,region:Variation.profile}),

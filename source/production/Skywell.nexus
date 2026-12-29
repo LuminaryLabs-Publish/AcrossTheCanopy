@@ -3,7 +3,8 @@
   "version": "1",
   "inputs": {
     "job": "object",
-    "Planet": "object"
+    "Planet": "object",
+    "PlanetHistory": "object"
   },
   "outputs": {
     "asset": "object"
@@ -15,7 +16,8 @@
       "use": "canopy.Skywell",
       "bind": {
         "job": "input.job",
-        "Planet": "input.Planet"
+        "Planet": "input.Planet",
+        "PlanetHistory": "input.PlanetHistory"
       }
     }
   ],

@@ -1,3 +1,4 @@
+import {historyKey} from './substrate.js';
 import {planet,validatePlanet,geosphere} from './planet.js';
 import {campaign,validateCampaign} from './chronicle.js';
 import {makeConfig,siteAt} from '../regions/atlas.js';
@@ -10,7 +11,7 @@ export function chartWorld({job}){
   const version=validatePlanet();
   const recipe=makeConfig(job.seed,job.recipe);
   const site=siteAt(recipe,...job.address);
-  return {version,recipe,address:job.address,site:site.id,radius:planet.radiusMetres,
+  return {version,history:historyKey(recipe.seed),recipe,address:job.address,site:site.id,radius:planet.radiusMetres,
     position:[site.x,site.y,site.z],source:geosphere(recipe.seed,site.x,site.z),
     wells:planet.skywells.anchors,well:site.well?.name??null};
 }

@@ -7,13 +7,14 @@ import {boundary} from './rimwatch.js';
 
 // Small, serializable outputs. WorldBuild and browser boot use these providers.
 // Neither path bakes mesh data for unvisited bands.
-export function skywell({Planet}){
+export function skywell({Planet,PlanetHistory}){
+  if(PlanetHistory&&(PlanetHistory.history?.hash!==Planet.history.hash||PlanetHistory.history.seed!==Planet.recipe.seed))throw Error('Mixed forest history');
   const {seed}=Planet.recipe,w=rimwatch(seed);
   const market=siteAt(makeConfig(seed,Planet.recipe),0,0,0);
   const host=structure(market)[0];
   if(!host||!Planet.wells.some(a=>a.i+','+a.k===w.id))throw Error('Missing Rimwatch or market host');
   const socket=host.path.reduce((a,b)=>Math.abs(b[1])<Math.abs(a[1])?b:a);
-  return {well:w,rooms:anchors(w),market:{site:market.id,tree:host.id,
+  return {history:Planet.history,well:w,rooms:anchors(w),market:{site:market.id,tree:host.id,
     pin:[market.x+socket[0],market.y+socket[1],market.z+socket[2]],at:[market.x,market.y,market.z+5]}};
 }
 

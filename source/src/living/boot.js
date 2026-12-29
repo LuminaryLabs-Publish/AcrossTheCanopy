@@ -19,7 +19,7 @@ export async function openWorld(recipe){
     inputs,outputs:{asset:'object'},execute:args=>({asset:make(args)})});
   engine.installKit(defineRuntimeKit({id:'canopy-chart',operations:[
     op('Planet',{job:'object'},chartWorld),op('Campaign',{job:'object',Planet:'object'},bindCampaign),
-    op('Skywell',{job:'object',Planet:'object'},skywell),
+    op('Skywell',{job:'object',Planet:'object',PlanetHistory:'object'},skywell),
     op('Wind',{job:'object',Skywell:'object'},wind),
     op('Fire',{job:'object',Skywell:'object',Wind:'object'},fire),
     op('Encounter',{job:'object',Campaign:'object',Skywell:'object',Wind:'object',Fire:'object'},encounter),
@@ -36,7 +36,7 @@ export async function openWorld(recipe){
   const Planet=await execute(planetSource,{job});
   const Campaign=await execute(campaignSource,{job,Planet});
   if(Campaign.seed!==Planet.recipe.seed||Campaign.home!==Planet.site)throw Error('Campaign belongs to a different world');
-  const Skywell=await execute(skywellSource,{job,Planet});
+  const Skywell=await execute(skywellSource,{job,Planet,PlanetHistory:{history:Planet.history}});
   const Wind=await execute(windSource,{job,Skywell});
   const Fire=await execute(fireSource,{job,Skywell,Wind});
   const Encounter=await execute(encounterSource,{job,Campaign,Skywell,Wind,Fire});

@@ -1,0 +1,48 @@
+{
+  "version": 1,
+  "seed": 41731,
+  "source": "06793706fb9bc883abf60890d72f69098c30cacfedb2f452be7bd97a5fe04c5d",
+  "passes": [
+    {
+      "parent": "1c59acf07bb69a2a69ec621e534620aa6f37c378",
+      "pass": 1,
+      "title": "Playable history",
+      "metrics": "10,000 sites, 789 occupied cells, 146/146 crossings, 41,474 samples, 2/2 Kit tests",
+      "shot": {
+        "build": "5f8033ba9481426e14b60d060ef7ac49dd69d7a1b82adf3e8841ce03d857c890",
+        "site": "0:0:-14",
+        "gliding": false,
+        "position": [
+          -9.463785128705098,
+          214,
+          -1550.595206695335
+        ],
+        "elapsed": 6.516666666666649,
+        "gpu": "ANGLE (NVIDIA, NVIDIA GeForce RTX 4070 SUPER (0x00002783) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+        "width": 3840,
+        "height": 2160,
+        "lost": false,
+        "error": 0,
+        "name": "start",
+        "pass": 1,
+        "sha256": "65f3ca29d2dfad239d06c1d64120fe556921f49adf23e5fb9a7e1f1a940f63c3"
+      },
+      "flight": {
+        "total": 146,
+        "steered": 2,
+        "metreSamples": 41474,
+        "minClearance": 47.87667484994978,
+        "descent": {
+          "steps": 27437,
+          "sections": 72,
+          "x": 27.02092226885844,
+          "y": -20640.312269623788,
+          "z": -2021.5141323340945,
+          "gliding": true,
+          "well": 20735
+        }
+      },
+      "id": "kit-1c18130cdc6eff7637ac"
+    }
+  ]
+}

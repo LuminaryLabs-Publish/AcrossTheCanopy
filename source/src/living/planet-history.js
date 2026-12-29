@@ -80,7 +80,7 @@ export function PlanetHistory(input,cfg){
   checkPlanetHistory(cfg)
   const {Trunk,Root,Planet,FungalOcean:ocean,WoodValidation,WoodRenewal,job}=input
   const opts=job.history
-  if(!opts)return {schema:'canopy.history/1',status:'on demand'}
+  if(!opts)return {schema:'canopy.history/1',status:'on demand',history:Planet.history}
   const step=opts.step
   if(!Number.isInteger(step)||step<1||step>cfg.stop||!WoodValidation.summary.passed||!Trunk.trees.length)throw Error('Invalid historical stop')
   const seed=Trunk.seed,previous=opts.previous

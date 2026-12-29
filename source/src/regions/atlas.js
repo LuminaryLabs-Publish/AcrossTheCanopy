@@ -1,3 +1,4 @@
+import {inherit} from '../living/substrate.js';
 import {planet} from '../living/planet.js';
 import profiles from '../../data/profiles.json' with {type:'json'};
 import {wardAt} from './civilization.js';
@@ -178,6 +179,7 @@ export function siteAt(config, i, j, k) {
   if (cfg.version === 2) {
     Object.defineProperty(site, 'config', { value: cfg });
     if(cfg.wilds)blendStand(site,profiles,cfg.seed);
+    if(cfg.living)inherit(site,cfg);
     shapeSite(cfg, site, TOP);
     if(cfg.caverns) {
       const spatial=forestField(cfg.seed).sample(site.x,site.y,site.z);
