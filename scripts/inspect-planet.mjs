@@ -11,7 +11,7 @@ const browser=await chromium.launch({executablePath:process.env.CHROME_PATH,args
 try{
  const page=await browser.newPage({viewport:{width:3840,height:2160}})
  const errors=[]
- page.on('pageerror',e=>{errors.push(e.message);console.error(e.message)})
+ page.on('pageerror',e=>{errors.push(e.message);console.error(e.stack?.slice(0,360)??e.message)})
  await page.goto(pathToFileURL(file+'.html').href+'#still')
  await page.waitForFunction(()=>document.querySelector('canvas').dataset.ready)
  const canvas=page.locator('canvas').first()
@@ -38,6 +38,56 @@ try{
   return digest(buf)
  }
  check.image=await shoot('')
+ if(step===10){
+   // Exercise both surfaces and the timeline. Frame intervals are measured
+   // from the active field renderer, never inferred from the atlas snapshot.
+   for(const [i,key] of data.globe.frames.entries()){
+     await page.locator('#when').evaluate((e,i)=>{e.value=i;e.dispatchEvent(new Event('input'))},i)
+     assert.equal(await canvas.evaluate(e=>e.dataset.frame),'Planet '+key.generation)
+   }
+   await page.keyboard.press('h')
+   await page.locator('#visit').click()
+   await page.waitForFunction(()=>document.querySelector('#survey').contentDocument?.querySelector('canvas')?.dataset.ready==='true')
+   const frame=page.frameLocator('#survey')
+   const field=frame.locator('canvas[data-ready="true"]').first()
+   await field.waitFor({timeout:25000})
+   await page.locator('#back').evaluate(e=>e.style.visibility='hidden')
+   const local=await field.evaluate(c=>{
+     document.body.classList.add('clean')
+     const gl=c.getContext('webgl2')
+     return {w:gl.drawingBufferWidth,h:gl.drawingBufferHeight,source:c.dataset.source,pose:JSON.parse(c.dataset.pose),stream:JSON.parse(c.dataset.stream),error:gl.getError()}
+   })
+   assert.deepEqual([local.w,local.h,local.source,local.error],[3840,2160,data.digest,0])
+   check.field={...local,image:await shoot('-field')}
+   const perf=await field.evaluate(async c=>{
+     const gl=c.getContext('webgl2')
+     const key=(on,code)=>c.dispatchEvent(new KeyboardEvent(on?'keydown':'keyup',{code,key:code.at(-1).toLowerCase(),bubbles:true}))
+     const next=()=>new Promise(ok=>requestAnimationFrame(ok))
+     const eyes=[],times=[],coverage=[]
+     for(let i=0;i<15;i++)await next()
+     let last=await next()
+     for(let n=0;n<300;n++){
+       if(n%100===0){key(false,'KeyS');key(true,'KeyW')}
+       if(n%100===50){key(false,'KeyW');key(true,'KeyS')}
+       const t=await next()
+       times.push(t-last);last=t
+       eyes.push(JSON.parse(c.dataset.pose))
+       coverage.push(JSON.parse(c.dataset.stream))
+     }
+     key(false,'KeyS')
+     const sorted=times.slice().sort((a,b)=>a-b)
+     return {samples:times.length,fps:times.length*1000/times.reduce((a,b)=>a+b),p50:sorted[149],p95:sorted[284],p99:sorted[296],worst:sorted.at(-1),
+       fineMax:Math.max(...coverage.map(a=>a[0])),prefetch:Math.max(...coverage.map(a=>a[2])),
+       poses:[eyes[0],eyes[49],eyes.at(-1)],contextLost:gl.isContextLost(),error:gl.getError(),times}
+   })
+   console.log('4K local',perf.fps,perf.p95,perf.poses,perf.prefetch)
+   assert.deepEqual([perf.contextLost,perf.error],[false,0])
+   assert.ok(perf.fineMax>0&&perf.fineMax<=90&&perf.prefetch>0)
+   assert.ok(Math.hypot(...perf.poses[1].slice(0,3).map((x,i)=>x-perf.poses[0][i]))>10)
+   check.timing=perf
+   await page.locator('#back').evaluate(e=>{e.style.visibility='visible';e.click()})
+   await canvas.waitFor({state:'visible'})
+ }
  assert.deepEqual(errors,[])
  writeFileSync(file+'-capture.json',JSON.stringify(check,null,2)+'\n')
  console.log(check.frame,check.width,check.height,check.pose)

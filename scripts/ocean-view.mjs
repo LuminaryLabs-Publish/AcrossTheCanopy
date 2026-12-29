@@ -1,4 +1,5 @@
 import {mountTrunks,trunkV,trunkF,trunkStyle,trunkControls} from './trunk-view.mjs'
+import {forestWindow} from '../source/src/living/forest-window.js'
 import {trunkAt,trunkLine} from '../source/src/living/trunk-time.js'
 
 const shaders={
@@ -476,6 +477,35 @@ async function explore({width,half,field,volume},ocean,shaders,roots,extension){
    if(!gl.getProgramParameter(p,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(p))
    return p
  }
+ const streamed=!!extension?.stand.book?.stream
+ if(streamed){
+   // Reuse a seamless four-octave field across all fragments and eyes.
+   // Only the scalar material noise is cached. Scene and depth stay native.
+   const n=1024,bytes=new Uint8Array(n*n)
+   const lattice=new Float32Array(n*n)
+   let seed=ocean.seed
+   for(let i=0;i<lattice.length;i++){
+     seed=(Math.imul(1664525,seed)+1013904223)>>>0
+     lattice[i]=seed/4294967296
+   }
+   const octave=(x,y,period)=>{
+     const i=Math.floor(x),j=Math.floor(y),mask=period-1
+     const sample=(a,b)=>lattice[(b&mask)*n+(a&mask)]
+     const s=x-i,t=y-j,u=s*s*(3-2*s),v=t*t*(3-2*t)
+     return (sample(i,j)*(1-u)+sample(i+1,j)*u)*(1-v)+(sample(i,j+1)*(1-u)+sample(i+1,j+1)*u)*v
+   }
+   for(let j=0;j<n;j++)for(let i=0;i<n;i++){
+     bytes[j*n+i]=Math.round(255*(.53*octave(i/8,j/8,128)+.27*octave(i/4,j/4,256)+.13*octave(i/2,j/2,512)+.07*lattice[j*n+i]))
+   }
+   gl.activeTexture(gl.TEXTURE6)
+   gl.bindTexture(gl.TEXTURE_2D,gl.createTexture())
+   gl.texImage2D(gl.TEXTURE_2D,0,gl.R8,n,n,0,gl.RED,gl.UNSIGNED_BYTE,bytes)
+   gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR)
+   gl.generateMipmap(gl.TEXTURE_2D)
+   gl.activeTexture(gl.TEXTURE0)
+   shaders.common=shaders.common.replace(/float fb\(vec2 p\)\{[^}]+\}/,
+     'uniform sampler2D materialNoise;float fb(vec2 p){return textureLod(materialNoise,p/128.,0.).r;}')
+ }
  const sea=program(shaders.skyV,shaders.fsCommon+shaders.poreF)
  const silk=program(shaders.fiberV,shaders.fsCommon+shaders.fiberF)
  const tex=gl.createTexture()
@@ -657,7 +687,7 @@ async function explore({width,half,field,volume},ocean,shaders,roots,extension){
  }
  buttons.forEach((b,i)=>b.onclick=()=>view(i))
  view(0)
- const forest=extension?.mount({gl,grid,attr,program,shaders,half,cx,cz,canvas,ocean},extension.stand,extension.sample,extension.line)
+ const forest=extension?.mount({gl,grid,attr,program,shaders,half,cx,cz,canvas,ocean},extension.stand,extension.sample,extension.line,extension.window)
  const composite=program(shaders.skyV,shaders.resolveF)
  const target=gl.createFramebuffer(),scene=gl.createTexture(),depthMap=gl.createTexture()
  function allocateView(w,h){
@@ -678,8 +708,8 @@ async function explore({width,half,field,volume},ocean,shaders,roots,extension){
  const keys=new Set()
  function hud(){document.body.classList.toggle('clean')}
  onkeydown=e=>{
-   if(e.repeat||e.target?.matches('input')&&e.code!=='KeyH')return
-   if('123456'.includes(e.key))view(Number(e.key)-1)
+   if(e.repeat||e.target?.matches?.('input')&&e.code!=='KeyH')return
+   if(e.key&&'123456'.includes(e.key))view(Number(e.key)-1)
    if(e.code==='KeyH')hud()
    if(e.code==='KeyR')showRoots()
    if(e.code==='Space'){e.preventDefault();paused=!paused;forest?.pause()}
@@ -700,7 +730,7 @@ async function explore({width,half,field,volume},ocean,shaders,roots,extension){
  function draw(now){
    const dt=Math.min(.09,(now-last)/1000);last=now
    if(!paused)clock+=dt
-   forest?.update(dt)
+   forest?.update(dt,[x,y,z],[sin(yaw)*cos(pitch),sin(pitch),-cos(yaw)*cos(pitch)])
    const scale=Math.min(window.devicePixelRatio,3840/innerWidth,2160/innerHeight)
    const w=Math.round(innerWidth*scale),h=Math.round(innerHeight*scale)
    if(!allocated||canvas.width!==w||canvas.height!==h){allocateView(w,h);allocated=true;canvas.width=w;canvas.height=h;gl.viewport(0,0,w,h)}
@@ -723,6 +753,7 @@ async function explore({width,half,field,volume},ocean,shaders,roots,extension){
      gl.uniform3f(loc('front'),sin(yaw)*cos(pitch),sin(pitch),-cos(yaw)*cos(pitch))
      gl.uniform3f(loc('side'),cos(yaw),0,sin(yaw))
      gl.uniform3f(loc('up'),-sin(yaw)*sin(pitch),cos(pitch),cos(yaw)*sin(pitch))
+     if(streamed)gl.uniform1i(loc('materialNoise'),6)
      gl.uniform1i(loc('scene'),3)
      gl.uniform1i(loc('canopyShadow'),5)
      gl.uniform1i(loc('depthMap'),4)
@@ -770,7 +801,7 @@ export function oceanPage(saved,patch){
  const stand=saved.trunks,parent=stand?saved.parent:saved
  const {ocean}=parent.parent??parent,roots=parent.roots
  const active=stand?{...shaders,trunkV,trunkF,common:'#define TRUNK_SURVEY\n'+shaders.common}:shaders
- const extension=stand?`{stand:${JSON.stringify(stand)},mount:${mountTrunks},sample:${trunkAt},line:${trunkLine}}`:'null'
+ const extension=stand?`{stand:${JSON.stringify(stand)},mount:${mountTrunks},window:${stand?.book?.stream?forestWindow:'null'},sample:${trunkAt},line:${trunkLine}}`:'null'
  return `<!doctype html><html lang="en"><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>${stand?'Trunks':'Fungal Ocean'} | Across the Canopy</title>

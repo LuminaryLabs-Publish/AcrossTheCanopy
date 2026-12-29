@@ -103,11 +103,17 @@ export function PlanetHistory(input,cfg){
   if(step>=3&&step<=5)extra.metrics=collapse(rows,env)
   if(step>=4&&step<=5)Object.assign(extra.metrics,deposit(rows,network(rows)))
   if(step===5)Object.assign(extra.metrics,recruit(rows,env,network(rows)))
+  if(step===10){
+    const census=new Map(previous.epochs.map(e=>[e.generation,e.living/count]))
+    extra.globe=rollPlanet(seed,generations,census)
+    env.weather=extra.globe.records
+  }
   if(step>=6){
     // Preserve the original health snapshot as input evidence.
     Object.assign(extra,advance(rows,env,previous))
   }
   if(step>=8)extra.rimHosts=rimHosts(rows,seed)
+  if(step===10)Object.assign(extra.metrics,{planetCells:extra.globe.width*extra.globe.height,maps:extra.globe.frames.length})
   checkRows(rows)
   const stats={trees:count,generations,meanHeight:Math.round(total(rows,r=>r.height)/count),
     massTonnes:Math.round(total(rows,r=>r.mass)),regrowing:rows.filter(r=>r.young>0).length,...(extra.metrics??{})}
@@ -248,6 +254,14 @@ function advance(rows,env,previous){
   for(let g=previous.generations+1;g<=env.generations;g++){
     const tally={generation:g,living:0,offspring:0,returned:0}
     const prior=g>=11?rows.map(r=>r.level):null
+    if(env.weather){
+      const [rain,wood,fire]=env.weather[g-1].rim
+      for(const d of zones.list){
+        d.water=.9*d.water+.1*rain
+        d.cover=.92*d.cover+.08*wood
+        d.burn=Math.max(d.burn,fire*.5)
+      }
+    }
     if(zones)regionalTick(rows,env,zones,g,tally)
     const inflow=g>=4?compete(rows,links,g,env.seed):null
     if(inflow){tally.migrations=inflow.migrations;tally.scarce=inflow.scarce}
@@ -388,3 +402,5 @@ export function rimHosts(rows,seed){
 }
 
 import {restoreWeather,regionalTick,saveWeather} from './forest-climate.js'
+
+import {rollPlanet} from './forest-globe.js'

@@ -515,6 +515,162 @@
         "error": 0,
         "image": "8c28353ae53cdd2f2a588f930d66b4d172ef2415fcb919425a7d97faed6c02b9"
       }
+    },
+    {
+      "step": 10,
+      "name": "Planetary history",
+      "build": "280496a522cf9ff34b7911ffdd074381683c8455fb223ed4a542500a6958fc32",
+      "id": "kit-c6ef25543b4dda22fb25",
+      "hash": "06793706fb9bc883abf60890d72f69098c30cacfedb2f452be7bd97a5fe04c5d",
+      "previous": "352c6f47ea9bd2f5344c97b433f0540303c2ecf25cc9206edf5bc0e0ce6588b4",
+      "stats": {
+        "trees": 10000,
+        "generations": 160,
+        "meanHeight": 161,
+        "massTonnes": 305362931,
+        "regrowing": 2634,
+        "regions": 187,
+        "fireLosses": 12596,
+        "occupied": 4048,
+        "years": 23200,
+        "open": 9,
+        "channels": 1229,
+        "bedMetres": 630,
+        "juvenileTonnes": 1251499,
+        "migrations": 280320,
+        "scarce": 972,
+        "planetCells": 32768,
+        "maps": 7
+      },
+      "inherited": 10000,
+      "run": {
+        "durationMs": 7854,
+        "size": 2387204,
+        "output": "sha256:45504e3bea967fffb98a8a69526877ee4ccb9ca556607e8213872e8197200657",
+        "control": "ca0e64fef5c4a87ab9dc59f3dc717f957b63dc65514fe48dd0bbf192472b7e98",
+        "anchor": "247906499db25d1ba316c893b6d059bd53a046f5220d63ccb0d0542f9ea39fc7",
+        "stages": [
+          "Planet",
+          "FungalOcean",
+          "Root",
+          "Trunk",
+          "WoodStructure",
+          "WoodDecay",
+          "WoodCollapse",
+          "WoodRenewal",
+          "WoodValidation",
+          "PlanetHistory"
+        ]
+      },
+      "shot": {
+        "gpu": "ANGLE (NVIDIA, NVIDIA GeForce RTX 4070 SUPER (0x00002783) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+        "width": 3840,
+        "height": 2160,
+        "pose": [
+          -0.34,
+          -0.2,
+          1
+        ],
+        "frame": "Planet 160",
+        "source": "06793706fb9bc883abf60890d72f69098c30cacfedb2f452be7bd97a5fe04c5d",
+        "error": 0,
+        "image": "e73efd2300e8f4e6c8d8050286d007d53a7af4983a2fe1e06fd1b112657eb522",
+        "field": {
+          "w": 3840,
+          "h": 2160,
+          "source": "06793706fb9bc883abf60890d72f69098c30cacfedb2f452be7bd97a5fe04c5d",
+          "pose": [
+            126,
+            162,
+            -282,
+            0.58,
+            -0.072
+          ],
+          "stream": [
+            52,
+            135,
+            0
+          ],
+          "error": 0,
+          "image": "3b1ae9a88348813cd60b73942b3f8f3c3567f305cee1bdd89b87b3552452a20d"
+        },
+        "timing": {
+          "samples": 300,
+          "fps": 59.99760009599616,
+          "p50": 16.699999999999818,
+          "p95": 16.90000000000009,
+          "p99": 17.5,
+          "worst": 17.800000000000182,
+          "fineMax": 68,
+          "prefetch": 13,
+          "poses": [
+            [
+              126.88072269253097,
+              162,
+              -283.34426908712686,
+              0.58,
+              -0.072
+            ],
+            [
+              169.69013642591182,
+              162,
+              -348.6853486435447,
+              0.58,
+              -0.072
+            ],
+            [
+              125.97903041208241,
+              162,
+              -281.96799359316356,
+              0.58,
+              -0.072
+            ]
+          ],
+          "contextLost": false,
+          "error": 0
+        }
+      }
     }
-  ]
+  ],
+  "qualification": {
+    "coldReplay": 10,
+    "tests": 352,
+    "build": "passed",
+    "hardware": "ANGLE (NVIDIA, NVIDIA GeForce RTX 4070 SUPER (0x00002783) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+    "flights": [
+      {
+        "id": "before",
+        "samples": 300,
+        "fps": 46.27273147933922,
+        "p95": 33.399999999999636,
+        "p99": 33.5,
+        "worst": 34.30000000000018
+      },
+      {
+        "id": "flight1",
+        "samples": 300,
+        "fps": 60.00240009600384,
+        "p95": 16.899999999999636,
+        "p99": 17.600000000000364,
+        "worst": 17.800000000000182
+      },
+      {
+        "id": "flight2",
+        "samples": 300,
+        "fps": 59.80145915560339,
+        "p95": 16.90000000000009,
+        "p99": 17.59999999999991,
+        "worst": 32.80000000000018
+      },
+      {
+        "id": "flight3",
+        "samples": 300,
+        "fps": 59.99760009599616,
+        "p95": 16.90000000000009,
+        "p99": 17.5,
+        "worst": 17.800000000000182
+      }
+    ],
+    "scope": "Scripted field viewer route at Rimwatch. These are requestAnimationFrame intervals. No game-wide performance claim."
+  }
 }

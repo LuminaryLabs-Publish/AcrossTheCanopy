@@ -124,3 +124,44 @@ test('downhill exchange balances before evaporation and fires respect their geog
  assert.ok(at(62,-32,storm).wind>at(62,-32).wind)
  assert.ok(file.stats.regrowing>0&&file.stats.fireLosses>0)
 })
+
+import {cell,width,height,readBands} from '../src/living/forest-globe.js'
+import {forestWindow} from '../src/living/forest-window.js'
+test('the equal-area chart wraps, resolves authoring events, and keeps 160 generations',async()=>{
+ const s=await history(10)
+ assert.equal(s.previous,(await history(9)).digest)
+ assert.equal(cell(-180,0),cell(180,0))
+ assert.equal(cell(0,-90),width/2)
+ assert.ok(cell(179.99,90)<width*height)
+ assert.throws(()=>cell(0,93))
+ const {records,frames}=s.globe
+ assert.deepEqual(records.filter(e=>e.event).map(e=>e.generation),[18,47,83,116])
+ assert.equal(records.length,160)
+ assert.ok(records.every(e=>e.runoff>0&&e.biomass>0&&e.rim.every(n=>n>=0&&n<=1)))
+ assert.ok(frames.every(f=>readBands(f).length===4*width*height))
+ assert.notDeepEqual(readBands(frames[0]),readBands(frames.at(-1)))
+ assert.equal(s.epochs.length,159)
+ assert.ok(s.stats.regrowing>0&&s.stats.regions>0)
+})
+test('predictive detail remains bounded and returns at identical endpoints after eviction',()=>{
+ const rows=Array.from({length:60},(_,i)=>({id:i,phase:i,path:Array.from({length:13},(_,k)=>[100*i,k,0,3,0,0,0])}))
+ const view=forestWindow(rows,[0,0,0],5)
+ const a=view([0,0,0],[100,0,0])
+ assert.ok(a.fine<=5&&a.forecast>0)
+ assert.equal(a.trees.length,60)
+ const b=view([1600,10,0],[-100,0,0])
+ assert.ok(b.fine<=5&&b.trees[0].path.length<a.trees[0].path.length)
+ const c=view([0,0,0],[100,0,0])
+ assert.deepEqual(c.trees,a.trees)
+ assert.ok(c.trees.every((r,i)=>r.path[0]===rows[i].path[0]&&r.path.at(-1)===rows[i].path.at(-1)))
+})
+
+test('angular culling restores the same fibres after a reverse turn',()=>{
+ const bodies=[-1,1].map(z=>({id:z,phase:2,path:[[0,0,z*180,5],[0,10,z*180,5],[0,20,z*180,3]]}))
+ const pick=forestWindow(bodies,[0,0,0])
+ const select=z=>pick([0,0,0],[0,0,0],[0,0,z]).trees
+ const a=select(1)
+ assert.deepEqual(a.map(t=>t.id),[1])
+ assert.deepEqual(select(-1).map(t=>t.id),[-1])
+ assert.deepEqual(select(1),a)
+})

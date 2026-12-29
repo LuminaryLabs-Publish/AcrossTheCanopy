@@ -4,7 +4,7 @@
   "intent": "Grow the planet from a compact atlas and the same validated Root and Trunk patch, one full lifecycle per stop.",
   "gap": "Isolated bare timber. Planetary scale uses regional statistics. No player integration.",
   "action": "Start at the last verified history file, advance exactly one pass, check material, replay and the matched field view. Use the PlanetHistory factory and reconcile the spine.",
-  "source": "docs/FUNGAL-OCEAN.md",
+  "source": "docs/PLANETARY-FOREST.md",
   "basis": "Trunk/1 and WoodValidation home patch",
   "factories": [
     "Planet",
@@ -21,7 +21,12 @@
   "files": [
     "source/src/living/planet-history.js",
     "source/data/forest-atlas.json",
-    "scripts/planet.mjs"
+    "scripts/planet.mjs",
+    "source/src/living/forest-climate.js",
+    "source/src/living/forest-globe.js",
+    "source/src/living/forest-window.js",
+    "scripts/planet-view.mjs",
+    "scripts/verify-planet.mjs"
   ],
   "test": "test/planet-history.test.js"
 }

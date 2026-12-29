@@ -113,6 +113,7 @@ void main(){
  }
  if(condition.x>=6.)skin=mix(wood,vec3(.036,.021,.014)*(.44+grit+.27*folds),smoothstep(6.,6.69,condition.x));
  if(condition.x<-.1)skin=mix(vec3(.17,.075,.025),vec3(.85,.58,.28),knot*.52+grit*.51);
+ if(condition.x< -1.5)skin*=.42;
  float lift=mix(folds+.54*grit-.45*crack,.55*vein+.44*fuzz+.35*cord,veil);
  vec3 N=normalize(normal),V=normalize(delta);
  vec3 T=cross(dFdy(pos),N),B=cross(N,dFdx(pos));
@@ -148,18 +149,18 @@ nav,.timeline{background:rgba(20,23,19,.84);color:#f4eddc}
 export const trunkControls=`<section class="timeline" aria-label="Trunk life cycle">
 <div class="line"><button id="play">Play</button><input type="range" id="years" min="0" step="0.01" aria-label="Year"><b id="year"></b></div>
 <div class="marks"><button data-time="start">Roots</button><button data-time="mature">Mature</button><button data-time="collapse">Collapse</button><button data-time="pile">Stack</button><button data-time="fallen">Fallen</button><button data-time="end">Reclaimed</button></div></section>`
-export function mountTrunks({gl,grid,attr,program,shaders,half,cx,cz,canvas,ocean},stand,sample,line){
+export function mountTrunks({gl,grid,attr,program,shaders,half,cx,cz,canvas,ocean},stand,sample,line,windowFactory){
  const pipe=program(shaders.trunkV,shaders.fsCommon+shaders.trunkF)
  const {cos,sin,PI}=Math
- const stem=grid(2,56,(u,v)=>[u/2,v*PI*2/56])
+ const stem=windowFactory?grid(1,36,(u,v)=>[u,v*PI*2/36]):grid(2,56,(u,v)=>[u/2,v*PI*2/56])
  const book=stand.book
  const count=ts=>ts.reduce((n,t)=>n+(t.path?.length??t.axis.length)+2,0)
- const data=new Float32Array((book?Math.max(...book.frames.map(f=>count(f.trees))):count(stand.trees))*32)
+ const data=new Float32Array((book?Math.max(...book.frames.map(f=>count(f.trees)*(f.stream?2:1))):count(stand.trees))*32)
  const gpu=gl.createBuffer()
  gl.bindBuffer(gl.ARRAY_BUFFER,gpu)
  gl.bufferData(gl.ARRAY_BUFFER,data.byteLength,gl.DYNAMIC_DRAW)
  for(let i=1;i<=8;i++)attr(i,4,128,(i-1)*16)
- const threads=grid(2,6,(u,v)=>[u/2,v*PI/3])
+ const threads=windowFactory?grid(1,5,(u,v)=>[u,v*PI*2/5]):grid(2,6,(u,v)=>[u/2,v*PI/3])
  gl.bindBuffer(gl.ARRAY_BUFFER,gpu)
  for(let i=1;i<=8;i++)attr(i,4,128,(i-1)*16)
  const strand=gl.getUniformLocation(pipe,'strand')
@@ -222,7 +223,9 @@ export function mountTrunks({gl,grid,attr,program,shaders,half,cx,cz,canvas,ocea
    ctx.lineTo(b[0]-.76*top(b),b[2]+1.77*top(b))
    ctx.stroke()
  }
- function update(dt){
+ const windows=new Map()
+ let lastEye
+ function update(dt,eye,dir){
    if(playing&&book){
      year=Math.min(stand.years.end,year+dt*(book.frames[Math.floor(year)+1]?.motion?.length ? .12:book.frames[Math.floor(year)+1]?.grow ? .2:.51))
      if(year>=stand.years.end)pause()
@@ -239,7 +242,15 @@ export function mountTrunks({gl,grid,attr,program,shaders,half,cx,cz,canvas,ocea
    const elapsed=(year-Math.floor(year))*(motion?.length??0)
    const moving=elapsed>0?motion[Math.floor(elapsed)]:null
    const progress=(elapsed%1)**2
-   if(previous===year)return
+   let stream
+   if(frame?.stream&&windowFactory&&eye){
+     if(!windows.has(frame))windows.set(frame,windowFactory(frame.trees,[cx,ocean.datum,cz]))
+     const velocity=eye.map((p,k)=>lastEye?(p-lastEye[k])/Math.max(.001,dt):0)
+     lastEye=eye
+     stream=windows.get(frame)(eye,velocity,dir)
+     canvas.dataset.stream=JSON.stringify([stream.fine,stream.proxies,stream.forecast])
+   }else lastEye=null
+   if(previous===year&&!stream?.changed)return
    previous=year
    if(book)document.querySelector('#stress').textContent=isProof()?(loads?'Bearings':'Natural'):(loads?'Natural':'Stress')
    slider.value=year
@@ -251,7 +262,7 @@ export function mountTrunks({gl,grid,attr,program,shaders,half,cx,cz,canvas,ocea
    ctx.setTransform(s,0,0,s,shadow.width/2,shadow.height/2)
    ctx.fillStyle='white';ctx.fillRect(-half,-half,half*2,half*2)
    ctx.lineCap='round'
-   for(const t of (moving??alive?.trees??frame?.trees??stand.trees)){
+   for(const t of (moving??alive?.trees??stream?.trees??frame?.trees??stand.trees)){
      const state=frame?{growth:1,phase:'fallen',rot:t.root?0:1}:sample(t,year)
      if(!state.growth)continue
      if(state.phase==='reclaimed')covered++
@@ -306,7 +317,7 @@ export function mountTrunks({gl,grid,attr,program,shaders,half,cx,cz,canvas,ocea
    gl.drawElementsInstanced(gl.TRIANGLES,stem.count,gl.UNSIGNED_INT,0,cursor/32)
    if(book||year>stand.trees[0].down){
      gl.bindVertexArray(threads.vao)
-     for(let j=1;j<=10;j++){
+     for(let j=1;j<=(windowFactory?2:10);j++){
        gl.uniform1f(strand,j)
        gl.drawElementsInstanced(gl.TRIANGLES,threads.count,gl.UNSIGNED_INT,0,cursor/32)
      }
