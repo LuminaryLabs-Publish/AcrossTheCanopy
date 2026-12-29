@@ -1,9 +1,9 @@
 {
   "id": "Root",
-  "version": "1",
+  "version": "2",
   "inputs": {
     "job": "object",
-    "Branch": "object"
+    "FungalOcean": "object"
   },
   "outputs": {
     "asset": "object"
@@ -11,11 +11,18 @@
   "steps": [
     {
       "id": "make",
-      "version": "1",
+      "version": "2",
       "use": "canopy.Root",
       "bind": {
         "job": "input.job",
-        "Branch": "input.Branch"
+        "FungalOcean": "input.FungalOcean"
+      },
+      "config": {
+        "cell": 200,
+        "spacing": 146,
+        "reach": 124,
+        "minScore": 0.47,
+        "preferredHeat": 0.55
       }
     }
   ],

@@ -1,0 +1,22 @@
+{
+  "version": 1,
+  "id": "roots",
+  "intent": "Grow root bases from the shared fungal ocean. Preserve air shafts and the saved ocean at every depth.",
+  "gap": "The preview stops before trunks and the live forest. Root geometry has no gameplay collision yet.",
+  "action": "Verify the ocean checkpoint, then run Root. Test the water contact of every feeder, shaft clearance, crop consistency, branch connections and resource response. Compare matched camera frames with roots off and on.",
+  "source": "docs/FUNGAL-OCEAN.md",
+  "basis": "Stage 02, Root/2",
+  "factories": [
+    "Planet",
+    "FungalOcean",
+    "Root"
+  ],
+  "files": [
+    "source/src/living/root-network.js",
+    "source/src/living/fungal-ocean.js",
+    "scripts/ocean.mjs",
+    "scripts/ocean-view.mjs",
+    "scripts/inspect-ocean.mjs"
+  ],
+  "test": "test/root.test.js"
+}

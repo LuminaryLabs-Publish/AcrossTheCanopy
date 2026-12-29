@@ -116,7 +116,7 @@ async function run(job){
 }
 export async function call(task,args={}){
  if(!args||typeof args!=='object'||Array.isArray(args)||!spec.tools.includes(task))throw Error('Unknown tool')
- const {query=({profile:'performance',capture:'skywell',compare:'skywell',references:'skywell',factory:args.factory==='FungalOcean'?'ocean':'forest',release:'performance'})[task]??task,factory,entry,log,run:perform=false,mode}=args
+ const {query=({profile:'performance',capture:'skywell',compare:'skywell',references:'skywell',factory:args.factory==='FungalOcean'?'ocean':args.factory==='Root'?'roots':'forest',release:'performance'})[task]??task,factory,entry,log,run:perform=false,mode}=args
  if(typeof query!=='string'||query.length>1500||typeof perform!=='boolean'||(log!==undefined&&(typeof log!=='string'||log.length>4000)))throw Error('Invalid request')
  if(factory!==undefined&&(typeof factory!=='string'||!/^[A-Za-z0-9]+$/.test(factory)))throw Error('Invalid factory')
  if(entry!==undefined&&(task!=='reconcile'||!entry||spec.required.some(k=>typeof entry[k]!=='string'||!entry[k].trim()||entry[k].length>1500)||Object.keys(entry).length!==spec.required.length))throw Error('Invalid decision')
@@ -132,6 +132,10 @@ export async function call(task,args={}){
      if(id==='FungalOcean'){
        const {checkpoint}=await import('../../scripts/ocean.mjs')
        result={passed:true,id,...await checkpoint()}
+     }else if(id==='Root'){
+       const {rootCheckpoint}=await import('../../scripts/ocean.mjs')
+       const {parent,stages,roots,output}=await rootCheckpoint(local('evidence/ocean-checkpoint.json'))
+       result={passed:true,id,stages,output,ocean:parent.output,trees:roots.trees.length,paths:roots.paths.length}
      }else{
        const {worldFactory}=await import('../../source/production/world.mjs')
        const runner=worldFactory()

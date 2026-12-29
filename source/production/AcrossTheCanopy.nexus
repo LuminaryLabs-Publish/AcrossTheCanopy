@@ -19,10 +19,19 @@
     {
       "id": "FungalOcean",
       "use": "FungalOcean",
-      "version": "2",
+      "version": "3",
       "bind": {
         "job": "input.job",
         "Planet": "Planet.asset"
+      }
+    },
+    {
+      "id": "Root",
+      "use": "Root",
+      "version": "2",
+      "bind": {
+        "job": "input.job",
+        "FungalOcean": "FungalOcean.asset"
       }
     },
     {
@@ -124,15 +133,6 @@
         "job": "input.job",
         "Variation": "Variation.asset",
         "Skywell": "Skywell.asset"
-      }
-    },
-    {
-      "id": "Root",
-      "use": "Root",
-      "version": "1",
-      "bind": {
-        "job": "input.job",
-        "Branch": "Branch.asset"
       }
     },
     {

@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {worldFactory} from '../production/world.mjs'
 import {loadDocuments} from '../production/runtime.mjs'
-import {sampleOcean,fruitingSite,inspectOcean,hydrology,matSurface} from '../src/living/fungal-ocean.js'
+import {sampleOcean,colonySite,inspectOcean,hydrology,matSurface} from '../src/living/fungal-ocean.js'
 import {checkpoint,oceanPatch,bakeVolume} from '../../scripts/ocean.mjs'
 
 test('ocean stop replays and survives a JSON round trip without running later stages',async()=>{
@@ -53,11 +53,11 @@ test('currents carry food, supply changes growth and zero food leaves open water
     assert.deepEqual([a.vx,a.vz,0,0],[b.vx,b.vz,b.food,b.mat])
     assert.ok(a.mat>=c.mat&&a.height>=base.datum&&a.height<base.datum+72)
     if(!a.mat)water++
-    const f=fruitingSite(base,i,k)
+    const f=colonySite(base,i,k)
     if(f){
       colonies++
       assert.equal(f.at,sampleOcean(base,f.x,f.z).height)
-      assert.ok(f.at+f.rise+f.span*.35<base.datum+72)
+      assert.ok(f.at<base.datum+72&&f.mat>0&&f.food>0)
     }
     low=Math.min(low,a.vx);high=Math.max(high,a.vx)
   }
@@ -126,7 +126,7 @@ test('each tier has heated water, a closed roof and steam only above a pool',asy
   }
 })
 
-test('signed volume matches adjacent bricks and the three inspection poses are in air',async()=>{
+test('signed volume matches adjacent bricks and all inspection poses are in air',async()=>{
   const {ocean:o}=await checkpoint()
   const [x,z]=o.centre
   const brick=c=>bakeVolume({...o,centre:c},56,8)
@@ -134,7 +134,7 @@ test('signed volume matches adjacent bricks and the three inspection poses are i
   const decode=async v=>(await import('node:zlib')).gunzipSync(Buffer.from(v.brick,'base64'))
   const A=await decode(a),B=await decode(b)
   for(let i=0;i<A.length;i+=a.size)assert.equal(A[i+a.size-1],B[i])
-  for(const [u,h,v] of [[0,432,114],[119,17,166],[28,-1529,124]]){
+  for(const [u,h,v] of [[0,432,114],[147,14,-171],[-28,-1528,-64],[-32,99,-45],[119,17,166]]){
     assert.equal(inspectOcean(o,u+x,o.datum+h,v+z).material,'air')
   }
 })

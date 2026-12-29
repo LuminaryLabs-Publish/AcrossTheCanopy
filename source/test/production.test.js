@@ -23,7 +23,7 @@ test('preflight fails closed on missing or unregistered operations and invalid p
   docs.get('Leaf').steps[0].use='missing';
   assert.throws(()=>worldFactory(docs).preflight({}),/missing/);
   const changed=loadDocuments();
-  changed.get('AcrossTheCanopy').steps.find(s=>s.id==='Root').bind.Branch='Bark.asset';
+  changed.get('AcrossTheCanopy').steps.find(s=>s.id==='Root').bind.FungalOcean='Bark.asset';
   assert.throws(()=>worldFactory(changed).preflight({}),/Unresolved input/);
   const narrowed=loadDocuments();
   delete narrowed.get('Fungi').inputs.Variation;
@@ -35,6 +35,8 @@ test('all production layers replay from their seed and bind the bytes they publi
   const {world,blobs,receipt}=await worldFactory().build({size:64});
   assert.equal(world.engine,NEXUS_COMMIT);
   assert.deepEqual(world.assets.FungalOcean,(await worldFactory().ocean({size:64})).ocean);
+  assert.deepEqual(world.assets.Root,(await worldFactory().roots({size:64})).roots);
+  assert.equal(world.assets.GiantTree.rootCount,world.assets.Root.paths.length);
   assert.equal(world.region.id,'0:0:0');
   assert.equal(world.region.campaign.home,world.region.id);
   assert.equal(world.region.community.town,'Braidwood');

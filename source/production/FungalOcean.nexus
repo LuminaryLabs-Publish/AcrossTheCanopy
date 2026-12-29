@@ -1,6 +1,6 @@
 {
   "id": "FungalOcean",
-  "version": "2",
+  "version": "3",
   "inputs": {
     "job": "object",
     "Planet": "object"
@@ -11,7 +11,7 @@
   "steps": [
     {
       "id": "make",
-      "version": "2",
+      "version": "3",
       "use": "canopy.FungalOcean",
       "bind": {
         "job": "input.job",
@@ -20,7 +20,13 @@
       "config": {
         "levels": 8,
         "tier": 256,
-        "pitch": 384
+        "pitch": 384,
+        "substrate": [
+          0.63,
+          0.394,
+          0.188
+        ],
+        "fogDensity": 1.14
       }
     }
   ],

@@ -1,37 +1,48 @@
 {
-  "base": "46e770d11702413debb183cd4566312b30d8a532",
-  "build": "e8697d8b1bb7e517071a4eeb9b842209de8180925ab9e1958e87af33051fb9dc",
+  "base": "6241c0eab013cdd897766ab73203cc03e71c8355",
+  "build": "b5f2742f88d0322ef2bcd6e35b37d0d6686e64b203c88cfa63db1a9b2a5a9e71",
   "engine": "7f5f0125d267c2b42e067b9f914b9d0c8bec60b3",
+  "seed": 41731,
   "checkpoint": "ocean-checkpoint.json",
   "previous": {
-    "commit": "46e770d11702413debb183cd4566312b30d8a532",
-    "file": ".agent/evidence/ocean.json",
-    "schema": "canopy.ocean/1"
+    "commit": "6241c0eab013cdd897766ab73203cc03e71c8355",
+    "file": ".agent/evidence/ocean.json"
   },
-  "seed": 41731,
-  "stages": [
-    "Planet",
-    "FungalOcean"
-  ],
-  "output": "sha256:94000896c0b6c5c29f68cf26fa81d23213d28383623901c51822f21f00a0a3dc",
-  "patchHash": "911f7819db311999d417089a5b9258d042c8719dc663ec7d5f6a8b864a9b35bb",
-  "volume": {
-    "sha256": "474b535f367225c0951dcae8b5dd5542fc064289e33b020bec1e49b3eccc5314",
-    "size": [
-      193,
-      193,
-      275
+  "ocean": {
+    "stages": [
+      "Planet",
+      "FungalOcean"
     ],
-    "spacingMetres": 8,
-    "surfaceColonies": 234
+    "output": "sha256:f89522e4c41da61f0f422a85b14f5305b844a49a67bf6d7631f1e3d36e06daeb",
+    "patchHash": "24bc002158ec3a3c427205c5d603fad8f06f9b409be462ee32078388fd1aae04",
+    "volume": "474b535f367225c0951dcae8b5dd5542fc064289e33b020bec1e49b3eccc5314",
+    "preview": "eb5430545712f731ca9c65ac2790c21a2086046257ee4a8014283389dfdc4072"
   },
-  "preview": "0baf82a5ae14ea8d2deafa5c9c3de188b750f67ab834c4d3f8c21299fa557340",
+  "roots": {
+    "stages": [
+      "Planet",
+      "FungalOcean",
+      "Root"
+    ],
+    "output": "sha256:f5d2169c1a9a7d8f597b632f37de187cfc2d756f8594493dd18832390262e151",
+    "checkpointHash": "dd2223f36dc61516c22cc31522a8db7b36e801c98a03ece4b1d7f291349d5b31",
+    "preview": "5b68a5a9cb8dc1e013e5a9a9a605e0912668f39048cfada3b227c5c97ec7b436",
+    "bases": 29,
+    "paths": 2802,
+    "counts": {
+      "tap": 29,
+      "buttress": 244,
+      "lateral": 1755,
+      "feeder": 220,
+      "uptake": 554
+    }
+  },
   "renderer": "Chrome WebGL2 / ANGLE D3D11 / RTX 4070 SUPER",
   "pixels": [
     3840,
     2160
   ],
-  "frames": {
+  "views": {
     "Above": {
       "localCamera": [
         0,
@@ -40,27 +51,36 @@
         0,
         -1.302
       ],
-      "sha256": "66393099d58935edaeabeef2bdb106a3c34c820093e32cd08fa3807007f0c5dc"
+      "oceanJPEG": "25ce708158be7714f20fed3166cd516c1d27e56f399bc4a609177efb1a1988b9",
+      "rootJPEG": "5352103b57d902d94a85f1c0759e72d83dabab2cb19c56fdf71ef0a634ac4ab1",
+      "exactOceanMatches": 2,
+      "frames": 8
     },
     "Surface": {
       "localCamera": [
-        119,
-        17,
-        166,
-        0.26,
-        -0.07
+        147,
+        14,
+        -171,
+        -0.17,
+        0.205
       ],
-      "sha256": "7c4d9ddf5d94b04d23671db0b6713a9a62bb62b9be96a4db1f88334f943bb6a5"
+      "oceanJPEG": "370627fb653628c2e9ab7e8ca9ded0ed7b27725581664a3380fb5f3542ccd9df",
+      "rootJPEG": "aa50f0d6e8738bb54736e0d13337ec858fdc374b55f79c049a398e978261f79b",
+      "exactOceanMatches": 3,
+      "frames": 8
     },
     "Deep": {
       "localCamera": [
-        28,
-        -1529,
-        124,
-        -0.12,
-        0.132
+        -28,
+        -1528,
+        -64,
+        -1.43,
+        0.16
       ],
-      "sha256": "e0e5ed58c58e8b85766c04e07cc141a2425279025845b2b9093b79f341b1eeb5"
+      "oceanJPEG": "93c932a5f17ec8db82326f7d596308801c69532e36cc5cc1049c76ae658c0d40",
+      "rootJPEG": "8b64c0bf598b40090816328b1aba086687568b9f48f8a10a5133f1cfb3d802da",
+      "exactOceanMatches": 5,
+      "frames": 8
     },
     "Heat": {
       "localCamera": [
@@ -70,50 +90,63 @@
         0,
         -1.302
       ],
-      "sha256": "29563888c74cbb128fbd042e892fbf7d0f77db307d80f5a953e028beee7be069"
+      "oceanJPEG": "e7684bcf3c6c260b35925035f542156763c7ef3c6da40e9edc2c927fed11b456",
+      "rootJPEG": "e7684bcf3c6c260b35925035f542156763c7ef3c6da40e9edc2c927fed11b456",
+      "exactOceanMatches": 7,
+      "frames": 8
+    },
+    "Bank": {
+      "localCamera": [
+        -32,
+        99,
+        -45,
+        -1.3,
+        -0.53
+      ],
+      "oceanJPEG": "a4b8ee0dcba741529a218230c59ee6cdda38ee940b9c41d9a95409ae1953a41b",
+      "rootJPEG": "2eec4605ca265ac73286eb86c794d2260e627ad0cbb91cb3bab4630dadb39f72",
+      "exactOceanMatches": 3,
+      "frames": 8
+    },
+    "Channel": {
+      "localCamera": [
+        119,
+        17,
+        166,
+        0.26,
+        -0.07
+      ],
+      "oceanJPEG": "cfdec8155b961828a7f96bd0dc955fac8faefa17e7a07af4aedb36f74f8176fa",
+      "rootJPEG": "1ba5f1ce01714f4fcbb28986e64e9266325e48a1bdc7dd9dc5871e06ae0d8bfe",
+      "exactOceanMatches": 3,
+      "frames": 8
     }
   },
-  "reproduce": [
-    "node scripts/ocean.mjs evidence/ocean .agent/evidence/ocean-checkpoint.json",
-    "node scripts/inspect-ocean.mjs evidence/ocean 3840",
-    "node .agent/tests/ocean.mjs",
-    "npm --prefix source run validate"
-  ],
   "checks": {
-    "oceanTests": 7,
+    "tests": 324,
+    "failed": 0,
+    "build": true,
+    "kitOcean": true,
+    "kitRoots": true,
+    "identicalReopenedCheckpointAndViewer": true,
     "seeds": [
       41731,
       0,
       59,
       101
     ],
-    "sampleIntervalM": 1,
-    "depthM": 2048,
-    "tiers": 8,
-    "checksPerTier": [
-      "Both gallery axes across one spacing on all seeds",
-      "Wet and heated samples with steam, solids over pools and shaft exceptions on seed 41731"
-    ],
-    "guidedCamera": {
-      "viewport": [
-        640,
-        360
-      ],
-      "fromM": 432,
-      "downM": -2042.04,
-      "returnM": 78.9
-    },
-    "kitOcean": true,
-    "identicalReplay": true,
-    "tests": 319,
-    "failed": 0,
-    "productionBuild": true,
-    "consecutivePasses": 2
+    "connections": true,
+    "shaftClearance": true,
+    "allFeederTipsInWater": true,
+    "overlappingCrops": true,
+    "heatAffectsSiting": true,
+    "zeroSupplyOrMaturityStopsGrowth": true,
+    "styleIndependent": true
   },
+  "reproduce": "docs/FUNGAL-OCEAN.md",
   "limits": [
-    "Isolated authoring preview. No roots or gameplay use these fields.",
-    "Hot pools and steam are procedural. No fluid simulation or frame rate qualification.",
-    "One initial concurrent full-suite run stopped in the ocean test file without a specific assertion. Two subsequent complete validations passed unchanged.",
-    "The separate full Kit check still reports Game changed since Rimwatch evidence. This was also present before v2."
+    "Local production stops. No trunk mesh, player collision, gameplay integration, deployment or frame-rate qualification.",
+    "Raw GPU hashes varied across paused frames. Every off view matched its standalone 4K framebuffer repeatedly over eight samples. Checkpoint data replayed exactly.",
+    "The separate whole-game Kit check retains pre-existing Rimwatch evidence drift."
   ]
 }

@@ -42,7 +42,9 @@ export function sampleOcean(ocean,x,z){
 }
 
 export function checkNetwork(config){
-  const {levels,tier,pitch,...extra}=config
+  const {levels,tier,pitch,substrate,fogDensity,...extra}=config
+  if(!Array.isArray(substrate)||substrate.length!==3||substrate.some(v=>!Number.isFinite(v)||v<0||v>1)||
+     !Number.isFinite(fogDensity)||fogDensity<0||fogDensity>5)throw RangeError('Invalid mycelium surface')
   if(Object.keys(extra).length||![levels,tier,pitch].every(Number.isInteger)||
       levels<1||levels>12||tier<256||tier>384||tier%8||pitch<320||pitch>512||pitch%8)
     throw RangeError('Invalid mycelium levels, tier or pitch')
@@ -50,13 +52,13 @@ export function checkNetwork(config){
 
 export function fungalOcean({Planet,job},config){
   checkNetwork(config)
-  const {pitch}=config
+  const {pitch,levels,tier,substrate,fogDensity}=config
   const {recipe,address}=Planet
   if(recipe.seed!==job.seed||Planet.version!==planet.version)throw Error('Incompatible ocean chart')
   const {sections,height}=spec.rimwatch
   // Keep even mature mats below the last open flight band.
-  const ocean={schema:'FungalOcean/2',seed:recipe.seed,
-    network:{...config,offset:planet.skywells.offset,phase:hash(recipe.seed,8,4,12)*Math.PI*2},
+  const ocean={schema:'FungalOcean/3',seed:recipe.seed,style:{substrate,fogDensity},
+    network:{levels,tier,pitch,offset:planet.skywells.offset,phase:hash(recipe.seed,8,4,12)*Math.PI*2},
     datum:planet.crownMetres-sections*height-planet.cellMetres[1],
     ...oceanControls(job.ocean)}
   const [i,,k]=address,x=i*planet.cellMetres[0],z=k*planet.cellMetres[2]
@@ -65,18 +67,16 @@ export function fungalOcean({Planet,job},config){
   return {...ocean,centre:[x,z],sample:sampleOcean(ocean,x,z),mouth}
 }
 
-// One stable fruiting site per 36 m square. Neighbouring patches evaluate
+// One stable colony per 36 m square. Neighbouring patches evaluate
 // the same centre and tangent even if only one side is currently inspected.
-export function fruitingSite(ocean,i,k){
+export function colonySite(ocean,i,k){
   const rand=n=>hash(ocean.seed,i,n+660,k)
   const x=(i+.12+.76*rand(0))*36,z=(k+.12+.76*rand(1))*36
   const s=resources(ocean,x,z)
   if(s.mat<.13+rand(2)*.8||rand(6)>.3)return null
   const at=matSurface(ocean,x,z)
   if(at===null)return null
-  const vigour=Math.sqrt(s.mat)*(.41+rand(3)*.79)
-  return {id:i+'/'+k,x,z,at,span:1.6+5.5*vigour,rise:2.5+8*vigour,
-    heading:Math.atan2(s.vz,s.vx),hue:rand(4),phase:rand(5)}
+  return {id:i+'/'+k,x,z,at,food:s.food,mat:s.mat}
 }
 
 // Signed pore space in metres. Positive is open. Stations share a warped

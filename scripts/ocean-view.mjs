@@ -4,6 +4,8 @@ uniform vec3 eye,front,side,up;
 uniform float clock,aspect,halfWidth;
 uniform sampler2D field;
 uniform bool survey;
+uniform vec3 substrate;
+uniform float fogDensity;
 const vec3 lamp=vec3(.35,.46,-.815);
 const float lens=1.78;
 vec4 sampleAt(vec2 p){
@@ -55,8 +57,8 @@ float heat(vec2 p,float layer){
 vec4 steam(vec3 ray,float t){
  float layer=level(eye.y);
  float y0=-layer*habitat.z;
- float low=0.,high=min(t,max(360.,eye.y*2.));
- float start=(y0-eye.y)/ray.y,end=(y0+60.-eye.y)/ray.y;
+ float low=0.,high=min(t,max(440.,eye.y*2.));
+ float start=(y0-eye.y)/ray.y,end=(y0+90.-eye.y)/ray.y;
  if(abs(ray.y)>.0001){low=max(0.,min(start,end));high=min(high,max(start,end));}
  if(high<=low||life==0.)return vec4(0.);
  float stride=(high-low)/36.,od=0.;
@@ -67,19 +69,26 @@ vec4 steam(vec3 ray,float t){
    float y=q.y-y0;
    vec2 pt=q.xz;
    float h=heat(pt,layer);
-   if(h<=.49)continue;
+
    float activeHeat=smoothstep(.49,.91,h);
    vec3 base=vec3(pt.x,y0,pt.y);
-   if(pore(base)<0.||length(bore(base))<55.)continue;
+   float openWater=step(.02,pore(base))*step(55.,length(bore(base)));
    vec2 drift=pt*.14+vec2(.39*sin(.13*y+pt.x*.06),.1*y);
    float detail=noise(drift*1.86-clock*.3);
    float cloud=noise(.46*drift+vec2(.13*sin(y*.24),-clock*.11)+detail*.65);
    float trail=noise(pt*.041+vec2(.16*sin(.21*y-clock*.36+pt.y*.18),detail*.32));
    float body=smoothstep(.59,.91,.55*cloud+.45*trail);
    float core=smoothstep(.54,.78,noise(pt*.064+.12*detail+vec2(.08*cos(y*.42),.15*sin(y*.22))));
-   float dens=activeHeat*(.00065+.011*body+.085*core*cloud*cloud)*exp(-y/16.)*(1.-smoothstep(39.,60.,y));
+   // Cooler banks stay in a low blanket. Exposed hot pools vent through it.
+   float crest=fb(pt*.018+vec2(y*.012,.54*cloud-.061*clock));
+   float sheet=(.003+.03*smoothstep(.4,.76,crest))*exp(-y/35.);
+   float plume=activeHeat*openWater*(.004+.064*body+.136*core*cloud*cloud)*exp(-y/25.);
+   float nearFade=mix(.21,1.,smoothstep(5.,63.,length(q-eye)));
+   float dens=nearFade*fogDensity*(sheet+plume)*(1.-smoothstep(56.,90.,y))*smoothstep(-.2,1.3,y);
    float a=exp(-od)*(1.-exp(-stride*dens));od+=stride*dens;
-   light+=a*mix(vec3(.26,.54,.59),vec3(.65,.53,.29),.5*trail+.3*cloud);
+   vec3 scattered=mix(vec3(.14,.208,.213),vec3(.86,.738,.52),.45*trail+.36*cloud+.17*core);
+   if(layer>0.)scattered*=mix(vec3(.2,.34,.39),vec3(.99,.64,.34),core*activeHeat);
+   light+=a*scattered;
  }
  return vec4(light,1.-exp(-od));
 }
@@ -96,7 +105,7 @@ void main(){
  if(!survey){
    vec4 cloud=steam(rd,t);
    vec3 halo=textureLod(scene,uv,3.).rgb*.59+textureLod(scene,uv,5.).rgb*.41;
-   c=mix(c,halo,.045)+.29*max(halo-.46,vec3(0.));
+   c=mix(c,halo,.045)+.14*max(halo-.46,vec3(0.));
    c=mix(c,sqrt(cloud.rgb/max(.0001,cloud.a)),cloud.a);
    c*=1.064-.145*dot(screen,screen);
  }
@@ -133,24 +142,19 @@ fiberF:`in vec4 strand;
 in vec3 exterior;
 void main(){
  vec3 d=pos-eye;
- float u=strand.x,a=strand.y+10.*u,id=strand.z;
- float fibre=.5+.5*sin(a*7.+sin(a*11.+u*2.)*.9+id);
- float line=.5+.5*cos(a*2.+id);
- float detail=fb(vec2(u*12.+id,cos(a)*11.));
- float beam=pow(max(0.,sin(13.*u+id-clock*.37)),8.);
+ float u=strand.x,a=strand.y+6.*u,id=strand.z;
+ float fibre=.5+.5*sin(a*11.+sin(a*7.+u*2.)+id);
+ float fine=fb(vec2(u*63.+id,cos(a)*8.));
  vec3 n=normalize(exterior);
  float down=smoothstep(0.,140.,-pos.y);
- float pearl=pow(max(0.,sin(u*110.+id)),12.);
- vec3 ivory=mix(vec3(.123,.066,.05),vec3(.79,.64,.51),line);
- vec3 glow=mix(vec3(.012,.89,.83),vec3(1.,.32,.048),smoothstep(-.34,.26,cos(id*.78)));
+ vec3 ivory=mix(substrate*.29,vec3(.86,.7,.47),smoothstep(.03,.95,fine));
  vec3 l=normalize(mix(lamp,vec3(.3,-1.,.47),down));
- vec3 c=ivory*(.18+.54*detail+.38*fibre)*(.19+.84*max(0.,dot(l,n)));
- c*=mix(.68,.26,down)*(.55+.9*detail);
- float young=1.-smoothstep(.16,.44,strand.w);
- c+=glow*(.041+.56*beam+.77*pearl)*(.11+young*.88)*(.16+.85*fibre);
- c+=glow*.075*pow(1.-abs(dot(n,normalize(d))),3.);
- float fog=length(d)*mix(.0052,.0085,down);
- c=mix(mix(mist(normalize(d)),vec3(.018,.09,.103),down),c,exp(-.5*fog*fog));
+ vec3 c=ivory*(.64+.58*fibre)*(.18+.88*max(0.,dot(l,n)));
+ c*=mix(.89,.54,down)*(.51+.94*fine);
+ c+=vec3(.21,.19,.12)*pow(1.-abs(dot(n,normalize(d))),3.);
+ float fog=length(d)*mix(.0034,.0043,down);
+ fog=mix(fog,length(d)*.00061,smoothstep(66.,445.,eye.y));
+ c=mix(mix(mist(normalize(d)),vec3(.049,.044,.037),down),c,exp(-.48*fog*fog));
  color=vec4(grade(c),1.);
 }`,
 fsCommon:`in vec3 pos;
@@ -158,25 +162,15 @@ out vec4 color;
 vec3 mist(vec3 ray){
   float sun=max(dot(ray,lamp),0.);
   float sky=smoothstep(-.28,.48,ray.y);
-  vec3 a=mix(vec3(.007,.031,.068),vec3(.006,.011,.036),sky);
-  a+=vec3(.012,.082,.083)*exp(-8.*abs(ray.y))+.009*sun;
-  a+=vec3(.024,.14,.13)*pow(sun,9.)+vec3(.21,.39,.29)*pow(sun,54.);
+  vec3 a=mix(vec3(.067,.082,.071),vec3(.019,.036,.043),sky);
+  a+=vec3(.13,.113,.078)*exp(-8.*abs(ray.y))+.009*sun;
+  a+=vec3(.28,.207,.13)*pow(sun,9.)+vec3(.55,.39,.21)*pow(sun,54.);
   return a;
 }
 vec3 grade(vec3 c){
   c=max(c,vec3(0));
   c=(c*(2.51*c+.03))/(c*(2.43*c+.59)+.14);
   return pow(clamp(c,0.,1.),vec3(.48));
-}
-void finish(vec3 c){
-  vec3 d=pos-eye;float dist=length(d);
-  float haze=dist*(.00345-.00265*smoothstep(45.,480.,eye.y));
-  haze*=.8+.5*(1.-smoothstep(0.,55.,pos.y));
-  float edge=smoothstep(.8,1.,max(abs(pos.x),abs(pos.z))/halfWidth);
-  vec3 ray=d/dist;
- float beam=fb((ray.xz-lamp.xz*.54)*16./(1.+max(-.4,ray.y)))*smoothstep(-.4,.3,ray.y);
- c=mix(c,mist(ray)*(.8+.7*beam),max(edge,1.-exp(-haze*haze*.48)));
-  color=vec4(grade(c),1.);
 }
 `,
 skyV:`out vec2 screen;
@@ -185,62 +179,6 @@ void main(){
  pos=vec3(0.);
  screen=vec2((gl_VertexID<<1)&2,gl_VertexID&2)*2.-1.;
  gl_Position=vec4(screen,.99999,1.);
-}`,
-capV:`layout(location=0) in vec4 ring;
-layout(location=1) in vec4 base;
-layout(location=2) in vec4 genes;
-out vec3 pos;
-out vec4 uv;
-out vec2 tint;
-void main(){
- float a=ring.x,rad=ring.y,h=ring.z,t=ring.w;
- float phase=genes.w*6.283;
- vec2 d=vec2(cos(a),sin(a));
- float lobe=sin(a*3.+phase)+.57*sin(7.*a-phase)+.18*sin(a*15.+phase);
- vec2 dir=vec2(cos(genes.y),sin(genes.y));
- vec2 centre=base.xz+dir*(h*h*genes.x*.18);
- float ripple=sin(5.*a+phase)+.6*cos(10.*a+phase)+.3*sin(18.*a);
- vec2 q=rad*d*(1.+(.097*lobe+.07*sin(2.*a+phase))*rad);
- float height=base.y+h*genes.x+base.w*(.083*ripple*rad*rad+.21*dot(q,dir));
- pos=vec3(centre.x+base.w*q.x,height,centre.y+base.w*q.y);
- uv=vec4(q,h,t);tint=genes.zw;
- gl_Position=project(pos);
-}`,
-capF:`in vec4 uv;
-in vec2 tint;
-void main(){
- vec2 q=uv.xy;float a=atan(q.y,q.x),r=length(q),t=uv.w;
- vec3 V=normalize(eye-pos);
- vec3 N=normalize(cross(dFdx(pos),dFdy(pos)));
- float s=dot(N,lamp);
- float phase=tint.y*6.283;
- vec2 surface=q*4.+phase;
- float n=fb(surface),grit=fb(surface*16.+n);
- float radial=r+(.12*n+.036*grit);
- float folds=.5+.5*cos(66.*radial+1.78*sin(radial*21.+phase));
- float lip=exp(-abs(t-.57)*50.);
- float rings=.5+.5*sin(19.*radial+1.4*folds+phase);
- float dark=pow(smoothstep(0.,1.,n),2.);
- vec3 fluor=mix(vec3(1.,.264,.038),vec3(.02,.73,.86),smoothstep(.43,.59,tint.x));
- vec3 top=mix(vec3(.018,.012,.04),vec3(.29,.055,.03),dark);
- top=mix(top,fluor,(.055+.22*rings+.08*folds)*(.26+.88*grit));
- top*=.15+.91*max(s,0.)+.3*max(N.y,0.);
- top+=fluor*(.028+.18*rings*rings)*grit;
- float pores=smoothstep(.69,.78,noise(surface*25.))*smoothstep(.52,.66,n);
- top+=vec3(1.,.65,.28)*pores*1.6;
- float angle=a*47.+n*3.+phase;
- float gills=pow(.5+.5*cos(angle*2.),2.);
- vec3 under=fluor*(.17+1.1*gills+.42*sin(angle)*sin(angle))*(.25+.75*grit);
- under*=.21+.76*smoothstep(.21,1.,r);
- float ridge=.5+.5*sin(42.*a+uv.z*6.+n*5.);
- vec3 stem=vec3(.062,.048,.079)*(.45+.55*ridge)+fluor*pow(ridge,3.)*.23*uv.z*uv.z;
- vec3 c=mix(stem,under,smoothstep(.2,.31,t));
- c=mix(c,top,smoothstep(.56,.59,t));
- c+=fluor*lip*(1.1+.89*grit);
- c+=vec3(.3,.31,.24)*pow(max(dot(reflect(-lamp,N),V),0.),24.)*grit;
- float rim=pow(max(0.,1.-abs(dot(N,V))),3.);
- c+=fluor*(rim*.12+pow(ridge,10.)*.053)*smoothstep(.14,.69,uv.z);
- finish(c);
 }`,
 poreF:`in vec2 screen;
 uniform highp sampler3D brick;
@@ -323,62 +261,65 @@ vec3 water(vec3 p,vec3 rd,float l){
  float cells=abs(fire-.52);
  float web=exp(-cells*41.);
  float shore=exp(-max(pore(p),0.)*.2);
- vec3 glow=mix(vec3(.014,.36,.52),vec3(.025,.89,.55),hot);
- vec3 c=vec3(.001,.011,.024)+glow*(.058*fire*fire+.036*web+.25*shore)*(.56+.55*hot);
+ vec3 glow=mix(vec3(.064,.32,.358),vec3(.114,.5,.33),hot);
+ vec3 c=vec3(.006,.02,.019)+glow*(.058*fire*fire+.036*web+.25*shore)*(.56+.55*hot);
  vec3 refl=mist(r);
  if(l>0.){
    vec3 rp=p+24.*r;
    float cavern=clamp(pore(rp)/26.,0.,1.);
    refl=mix(vec3(.62,.19,.045)*pow(fb(rp.xz*.13),2.),vec3(.035,.17,.16),cavern);
-   refl+=vec3(1.2,.48,.12)*pow(max(0.,sin(12.*r.x+4.*r.z)),12.)*cavern;
+   refl+=vec3(.67,.41,.27)*pow(max(0.,sin(12.*r.x+4.*r.z)),12.)*cavern;
  }
  c+=refl*(.03+.52*fres);
- c+=vec3(.022,.32,.18)*pow(.5+.49*cos(31.*fire+.95*swell),11.)*fire;
+ c+=vec3(.024,.132,.075)*pow(.5+.49*cos(31.*fire+.95*swell),11.)*fire;
  c+=vec3(.64,.88,.69)*pow(max(dot(r,lamp),0.),93.)*(l>0.?.26:.88);
  return c;
 }
 vec3 fungus(vec3 p,vec3 rd,float l){
  vec3 N=norm(p);
  float ao=occlusion(p,N);
- vec2 xy=p.xz*.85+p.y*vec2(.43,.91)+vec2(sin(.21*p.y+p.x*.12),cos(p.z*.14-.16*p.y))*1.38;
- float broad=fb(xy*.031);
- float fine=fb(xy*.55);
- float dust=fb(xy*2.6);
- vec2 w=vec2(broad,fb(xy*.053+2.));
- vec2 q=xy*.035+w*1.65+fine*.073;
+ // Warp the field in world space. Ridges fork into finer cords and felt.
+ vec2 u=p.xz+vec2(.47,.81)*p.y+1.25*vec2(sin(p.x*.18+p.y*.22),sin(p.z*.2-.19*p.y));
+ float m=fb(u*.022);
+ vec2 clump=vec2(m,fb(u.yx*.043+13.1));
+ vec2 flow=u+clump*23.+vec2(2.,-1.3)*fb(u*.22);
+ vec2 q=flow*.04;
+ float n=fb(u*.56),grain=fb(u*3.41);
  float d=lace(q);
- float e=lace(q*3.24+fine*.25+w*1.5);
- float small=lace(q*10.+dust*.09);
- float mainCord=exp(-d*17.);
- float thread=exp(-e*25.);
- float fuzz=exp(-small*36.);
- float stria=.5+.5*sin(d*396.+fine*3.+1.27*sin(e*56.));
- float clump=fb(p.xz*.008+p.y*.012);
- vec3 skin=mix(vec3(.023,.013,.035),vec3(.19,.088,.042),broad);
- skin+=vec3(.54,.39,.21)*(mainCord*(.62+.43*stria)+.32*thread+.2*fuzz);
- float tuft=fb(p.zy*1.7+p.x*.64);
- float twine=exp(-abs(tuft-.5)*90.);
- skin*=(.04+.63*fine+.38*dust)*(.07+1.21*fb(xy*3.71)+.31*tuft);
- skin+=vec3(.54,.38,.25)*twine*.41;
- float s=.5+.5*dot(N,lamp);
- vec3 tint=mix(vec3(.93,.31,.065),vec3(.012,.67,.59),smoothstep(.38,.61,clump));
- float glint=pow(max(0.,dot(reflect(rd,N),lamp)),14.);
- float hot=heat(p.xz,l);
- float wet=exp(-abs(p.y+l*habitat.z)*.31);
- float gleam=smoothstep(.32,.75,fb(xy*.056+11.));
- vec3 emission=tint*(exp(-d*59.)+.32*thread+.07*fuzz)*(.15+1.36*gleam)*(.21+.79*hot);
+ float e=lace(q*3.1+clump+.18*n);
+ float f=lace(q*9.8+.2*grain);
+ float mainCord=exp(-9.*d),thread=exp(-15.*e),fuzz=exp(-24.*f);
+ float striation=d*335.+5.*n+sin(e*47.);
+ float micro=.5+.5*cos(striation);
+ float ridge=mainCord+.36*thread+.22*fuzz+.12*n;
+ // Use derivatives of the cords to light the relief without extra geometry.
+ vec3 tx=dFdx(p),ty=dFdy(p);
+ vec3 A=cross(ty,N),B=cross(N,tx);
+ float det=dot(tx,A);
+ float raised=.72*ridge+.058*micro+.083*grain;
+ vec3 bump=(A*dFdx(raised)+B*dFdy(raised))*sign(det)/max(.00005,abs(det));
+ vec3 b=normalize(N-bump/(.85+length(bump)*.67));
+ float wet=exp(-abs(p.y+l*habitat.z)*.14);
+ vec3 skin=substrate*(.18+1.35*m*m+.38*n);
+ skin=mix(skin,vec3(.92,.735,.478),.76*min(1.,ridge));
+ skin*=mix(.58,1.25,grain)*(.77+.38*micro)*(.97-.42*wet);
+ float g=pow(max(0.,dot(reflect(rd,b),lamp)),18.);
+ float warm=heat(p.xz,l);
  vec3 c;
  if(l>0.||p.y<-15.){
-   vec3 below=vec3(.016,.57,.59)*max(.13,-N.y)*exp(-abs(p.y+l*habitat.z)*.017);
-   float key=max(0.,dot(N,normalize(vec3(0.,38.-p.y-l*habitat.z,0.)-bore(p).xyx*vec3(1.,0.,1.))));
-   c=skin*(vec3(.068,.087,.16)*(.5+s)+below*1.29+vec3(1.,.36,.1)*key*.7)*ao;
-   c+=emission*(1.63+.8*wet)+below*.038;
+   vec3 incident=normalize(vec3(0.,61.-p.y-l*habitat.z,0.)-bore(p).xyx*vec3(1.,0.,1.));
+   float bounce=max(.1,-b.y)*exp(-abs(p.y+l*habitat.z)*.013);
+   c=skin*(vec3(.12,.109,.098)+vec3(.95,.52,.25)*max(0.,dot(b,incident))+
+     vec3(.15,.5,.53)*bounce)*ao;
+   c+=vec3(.5,.29,.095)*pow(mainCord,2.7)*(.36+.72*warm)*(.3+n);
  }else{
-   float shade=smoothstep(-3.,23.,pore(p+lamp*32.));
-   c=skin*(.18+1.22*s*s*shade)*ao+emission*.73;
+   float shade=smoothstep(-5.,24.,pore(p+lamp*33.));
+   float s=max(0.,dot(b,lamp));
+   c=skin*mix(vec3(.22,.2,.185),vec3(1.25,1.14,.98),shade*s)*ao;
+   c+=vec3(.25,.18,.12)*g;
  }
- c+=vec3(.026,.54,.57)*wet*(.12+.56*thread+.38*mainCord)*hot;
- c+=vec3(.5,.62,.65)*glint*(.04+.21*fine)*ao;
+ float rim=pow(1.-abs(dot(b,rd)),3.);
+ c+=vec3(.35,.28,.19)*(rim*.26+wet*g)*ao;
  return c;
 }
 void main(){
@@ -387,7 +328,7 @@ void main(){
  float t=castRay(eye,rd,wet);
  vec3 p=eye+rd*t;
  float l=level(p.y);
- vec3 fog=eye.y < -80.?vec3(.007,.054,.066):mist(rd);
+ vec3 fog=eye.y < -80.?vec3(.049,.044,.037):mist(rd);
  vec3 c=fog;
  if(t<2000.){
    c=wet?water(p,rd,l):fungus(p,rd,l);
@@ -406,10 +347,88 @@ void main(){
  color=vec4(grade(c),1.);
  float w=max(.12,t*dot(rd,front));
  gl_FragDepth=t>=2000.?.999999:min(.99999,1.00005-.12/w);
+}`,
+rootV:`layout(location=0) in vec2 param;
+layout(location=1) in vec4 a;
+layout(location=2) in vec4 b;
+layout(location=3) in vec4 c;
+layout(location=4) in vec4 d;
+layout(location=5) in vec4 along;
+layout(location=6) in vec4 across;
+layout(location=7) in vec4 variation;
+out vec3 pos;
+out vec3 normal;
+out vec4 wood;
+vec4 curve(float t){
+ return b+.5*t*(c-a+t*(2.*a-5.*b+4.*c-d+t*(3.*(b-c)+d-a)));
+}
+void main(){
+ float u=param.x,v=param.y;
+ vec4 q=curve(u);
+ float distanceM=mix(along.w,across.w,u);
+ float seed=variation.x;
+ float winding=seed+distanceM*.059+.37*sin(distanceM*.161+seed);
+ vec3 tangent=normalize(curve(u+.001).xyz-curve(u-.001).xyz);
+ vec3 axis=mix(along.xyz,across.xyz,u);
+ vec3 T=normalize(cross(tangent,axis)),S=cross(T,tangent);
+ float t=v+winding*.33;
+ float lobe=cos(5.*t+seed)*.123+.081*cos(9.*t+winding)+.11*sin(3.*t+.64*seed);
+ float swell=1.+.069*sin(distanceM*.28+seed)+.041*cos(distanceM*.76+1.34*seed);
+ vec3 radial=cos(v)*S+sin(v)*T;
+ float r=max(.015,q.w)*swell;
+ float curl=variation.y;
+ if(curl>0.){
+   float o=winding*curl+seed+variation.z;
+   q.xyz+=r*(.95+.22*cos(distanceM*.249+seed))*(cos(o)*S+sin(o)*T);
+   r*=variation.w;
+ }
+ pos=q.xyz+r*(1.+lobe)*radial;
+ normal=radial+.21*sin(5.*t+seed)*(-sin(v)*S+cos(v)*T);
+ wood=vec4(t,distanceM,seed,q.w);
+ gl_Position=project(pos);
+}`,
+rootF:`in vec3 normal;
+in vec4 wood;
+void main(){
+ vec3 delta=pos-eye;
+ float seed=wood.z;
+ float a=wood.x+.18*sin(wood.y*.23+seed);
+ float spine=wood.y;
+ float n=fb(vec2(2.*cos(a),2.*sin(a))+vec2(spine*.062,seed));
+ float dry=fb(pos.xz*.12+vec2(.46,.7)*pos.y);
+ float swirl=sin(a*6.+seed+spine*.074);
+ vec2 grainUV=vec2(cos(a+swirl*.08),sin(a+swirl*.08))*16.+vec2(seed,spine*.24);
+ float rough=fb(grainUV+.23*vec2(dry,n));
+ float fleck=fb(pos.xz*1.83+pos.y*vec2(.52,1.));
+ float line=a*21.+n*18.+2.8*rough+1.4*sin(spine*.8+seed)*swirl;
+ float crack=smoothstep(.35,.9,sin(line))*(.44+.96*rough);
+ float fibre=.5+.5*sin(line*4.+2.*n+sin(line*.5));
+ float warm=.5+.5*cos(6.*a+seed);
+ vec3 base=mix(vec3(.049,.012,.006),vec3(.243,.083,.031),n*.73+warm*.26);
+ base*=mix(.43,1.47,dry)*(.69+.57*fibre)*(1.-.64*crack)*(.3+.89*fleck+.44*rough);
+ base+=vec3(.11,.052,.018)*smoothstep(.46,.91,dry)*fibre;
+ float grain=rough+.5*fleck-.42*crack;
+ vec3 v=normalize(delta),N=normalize(normal);
+ vec3 t=cross(dFdy(pos),N),b=cross(N,dFdx(pos));
+ float det=dot(dFdx(pos),t);
+ vec3 relief=sign(det)*(t*dFdx(grain)+b*dFdy(grain))/max(.0001,abs(det));
+ N=normalize(N-relief/(2.+length(relief)*1.2));
+ float below=smoothstep(0.,130.,-pos.y);
+ vec3 light=normalize(mix(lamp,vec3(.21,-.66,.73),below));
+ float s=max(0.,dot(N,light));
+ float glint=pow(max(0.,dot(reflect(v,N),light)),18.);
+ vec3 lit=base*(.25+1.22*s)+vec3(.21,.162,.12)*glint*(1.-crack);
+ lit+=vec3(.18,.091,.046)*pow(1.-abs(dot(v,N)),4.)*(.26+dry);
+ lit*=mix(1.,.67,below);
+ lit+=below*vec3(.038,.055,.04)*max(0.,-N.y);
+ float fog=length(delta)*mix(mix(.0034,.0043,below),.00061,smoothstep(66.,445.,eye.y));
+ vec3 bg=mix(mist(v),vec3(.049,.044,.037),below);
+ float edge=smoothstep(.77,1.,max(abs(pos.x),abs(pos.z))/halfWidth);
+ color=vec4(grade(mix(lit,bg,max(edge,1.-exp(-fog*fog*.48)))),1.);
 }`
 }
 
-async function explore({width,half,sites,field,volume},ocean,shaders){
+async function explore({width,half,field,volume},ocean,shaders,roots){
  const canvas=document.querySelector('canvas'),gl=canvas.getContext('webgl2',{antialias:false,alpha:false,preserveDrawingBuffer:true})
  if(!gl)throw Error('Open with WebGL2 enabled')
  const {sin,cos,PI}=Math
@@ -428,7 +447,6 @@ async function explore({width,half,sites,field,volume},ocean,shaders){
  }
  const sea=program(shaders.skyV,shaders.fsCommon+shaders.poreF)
  const silk=program(shaders.fiberV,shaders.fsCommon+shaders.fiberF)
- const caps=program(shaders.capV,shaders.fsCommon+shaders.capF)
  const tex=gl.createTexture()
  gl.bindTexture(gl.TEXTURE_2D,tex)
  const samples=Uint8Array.from(atob(field),c=>c.charCodeAt(0))
@@ -483,10 +501,6 @@ async function explore({width,half,sites,field,volume},ocean,shaders){
  const mouth=ocean.mouth.map((a,i)=>a-ocean.centre[i])
  const shaft=(h)=>[mouth[0]+24*sin(h*.009+phase)+11*cos(h*.021-phase)-24*sin(phase)-11*cos(phase),
      mouth[1]+29*cos(h*.008+phase)+9*sin(h*.017)-29*cos(phase)]
- // Continuous stalk, underside, rolled lip and upper surface.
- const profile=[[.16,-.25,0],[.108,.16,.06],[.082,.49,.13],[.12,.64,.19],[.24,.73,.25],
-    [.47,.77,.36],[.76,.75,.46],[.96,.72,.54],[1,.733,.57],[.96,.772,.6],
-    [.81,.82,.66],[.64,.87,.73],[.39,.935,.81],[.2,.97,.89],[.08,.98,.95],[0,.975,1]]
  // Generate interwoven bundles between real surface intersections. The
  // viewer holds a single tier at a time. Each strand starts and ends in mat.
  function poreAt(x,y,z){
@@ -507,8 +521,6 @@ async function explore({width,half,sites,field,volume},ocean,shaders){
    if(layer===cached)return
    cached=layer
    const rows=[],level=-layer*tier
-   bodies.length=layer?0:sites.length*8
-   lastEye=null
    let state=(ocean.seed+layer*1821+1)>>>0
    function random(){state=(Math.imul(1664525,state)+1013904223)>>>0;return state/4294967296}
    function anchor(x,z,ceiling){
@@ -526,7 +538,7 @@ async function explore({width,half,sites,field,volume},ocean,shaders){
      return null
    }
    const extent=layer?425:600
-   for(let i=0;i<(layer?3550:12400);i++){
+   for(let i=0;i<(layer?4550:15800);i++){
      const x=(2*random()-1)*extent,z=(2*random()-1)*extent
      const ceiling=layer&&random()<.61
      const a=anchor(x,z,ceiling)
@@ -535,65 +547,74 @@ async function explore({width,half,sites,field,volume},ocean,shaders){
      const span=8+random()*(layer?61:29)
      const b=anchor(x+span*cos(t),z+span*sin(t),ceiling)
      if(!b)continue
-     const weight=.085+random()**2.7*(ceiling?.91:1.51),wind=random()*6.28
-     const arch=ceiling?-Math.min(Math.min(a[1],b[1])-level-3,6+random()**2*37):.8+random()**3*4.5
-     for(let s=0;s<6;s++){
+     const weight=.085+random()**2.7*(ceiling?.6:1.25),wind=random()*6.28
+     const arch=ceiling?-Math.min(Math.min(a[1],b[1])-level-3,5+random()**2*40):.8+random()**3*4.5
+     for(let s=0;s<5;s++){
        const w=s?weight*(.089+.27*random()):weight
        rows.push(...a,w,...b,s?weight*(1.+random()*3.1):0,arch,wind+.88*s,1.57*s,5+random()*9)
-     }
-   }
-   // Small shelves follow damp faces of the same brick, even below sea level.
-   for(let i=0;i<4200;i++){
-     const x=(random()-.5)*830,z=(random()-.5)*830
-     const a=anchor(x,z,false)
-     if(!a||a[1]>level+25||random()>.82*ocean.maturity)continue
-     const hue=random(),scale=1.2+random()*3.8
-     for(let j=0;j<4;j++){
-       const t=random()*6.28
-       const u=x+j*1.2*cos(t),v=z+j*1.2*sin(t)
-       const p=anchor(u,v,false)
-       if(!p||p[1]<level)continue
-       const r=scale*(1-j*.17)
-       bodies.push(u,p[1],v,r,2.2+r*(1.1+random()),t,hue,random())
      }
    }
    gl.bindBuffer(gl.ARRAY_BUFFER,bundle)
    gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(rows),gl.DYNAMIC_DRAW)
    hypha.size=rows.length/12
  }
- const bodies=[]
- for(const f of sites){
-   bodies.push(f.x-cx,f.at-ocean.datum,f.z-cz,f.span,f.rise,f.heading,f.hue,f.phase)
- }
- // Use full gills close to the eye. Keep the lip silhouette at a distance.
- const colonies=[56,24,12].map((sides,lod)=>{
-   const rings=lod===0?profile:[0,2,4,7,8,10,12,15].map(j=>profile[j])
-   const mesh=grid(sides,rings.length-1,(i,j)=>[i*2*PI/sides,...rings[j]])
-   const data=new Float32Array(bodies.length+4200*4*8)
-   buffer(data);attr(1,4,32);attr(2,4,32,16)
-   return {...mesh,data,instances:gl.getParameter(gl.ARRAY_BUFFER_BINDING)}
- })
- let lastEye
- function select(){
-   if(lastEye&&Math.hypot(x-lastEye[0],y-lastEye[1],z-lastEye[2])<9)return
-   lastEye=[x,y,z]
-   for(const batch of colonies)batch.size=0
-   for(let i=0;i<bodies.length;i+=8){
-     const dist=Math.hypot(x-bodies[i],y-bodies[i+1],z-bodies[i+2])
-     const size=bodies[i+3]/Math.max(dist,1)
-     const batch=colonies[size>.082?0:size>.023?1:2]
-     for(let j=0;j<8;j++)batch.data[batch.size++]=bodies[i+j]
+ // Draw continuous tapered splines. Parallel transport avoids flips at elbows.
+ // Fine wrapping strands share their parent centreline and have no gameplay state.
+ const timber=roots?program(shaders.rootV,shaders.fsCommon+shaders.rootF):null
+ const rootsMesh=[]
+ if(roots){
+   const batches=[[],[],[]]
+   const dir=(a,b)=>a.slice(0,3).map((x,i)=>b[i]-x)
+   const normalize=a=>a.map(v=>v/(Math.hypot(...a)||1))
+   const cross=([x,y,z],[a,b,c])=>[y*c-z*b,z*a-x*c,x*b-y*a]
+   for(const path of roots.paths){
+     const points=path.points.map(([x,y,z,r])=>[x-cx,y-ocean.datum,z-cz,r])
+     if(path.kind==='tap'){
+       const [x,y,z,r]=points[0]
+       points.unshift([x,y+r*.86,z,.025],[x,y+r*.66,z,r*.68])
+     }
+     let length=0,axis
+     const at=i=>points[Math.max(0,Math.min(points.length-1,i))]
+     const frame=points.map((p,i)=>{
+       const tangent=normalize(dir(at(i-1),at(i+1)))
+       if(i)length+=Math.hypot(...dir(at(i-1),p))
+       if(!axis||Math.hypot(...cross(axis,tangent))<.025)axis=Math.abs(tangent[1])>.8?[0,0,1]:[0,1,0]
+       axis=normalize(cross(tangent,cross(axis,tangent)))
+       return [...axis,length]
+     })
+     const seed=(Math.abs(points[0][0]*.7+points[1][2]*.94))%87
+     for(let i=0;i<points.length-1;i++){
+       const row=[...at(i-1),...at(i),...at(i+1),...at(i+2),...frame[i],...frame[i+1],seed]
+       const lod=['lateral','uptake'].includes(path.kind)?2:path.kind==='feeder'?1:0
+       batches[lod].push(...row,0,0,1)
+       for(let j=0;j<(lod===0?3:lod===1?2:0);j++)
+         batches[2].push(...row,.72+j*.39,j*2.12,.18-j*.044)
+     }
    }
-   for(const batch of colonies){
-     gl.bindBuffer(gl.ARRAY_BUFFER,batch.instances)
-     if(batch.size)gl.bufferSubData(gl.ARRAY_BUFFER,0,batch.data,0,batch.size)
+   for(const [i,batch] of batches.entries()){
+     if(!batch.length)continue
+     const nx=[7,6,5][i],ny=[24,14,7][i]
+     const m=grid(nx,ny,(u,v)=>[u/nx,v*2*PI/ny])
+     buffer(new Float32Array(batch))
+     for(let a=0;a<7;a++)attr(a+1,4,112,a*16)
+     rootsMesh.push({...m,instances:batch.length/28})
    }
  }
  gl.bindVertexArray(null)
  gl.enable(gl.DEPTH_TEST)
  let x,y,z,yaw,pitch,survey=false,paused=location.hash.includes('still'),clock=0
- const views=[[0,432,114,0,-1.302],[119,17,166,.26,-.07],[28,-tier*Math.min(6,levels)+7,124,-.12,.132],[0,432,114,0,-1.302]]
- const buttons=[...document.querySelectorAll('button')]
+ const views=[[0,432,114,0,-1.302],[147,14,-171,-.17,.205],[-28,-tier*Math.min(6,levels)+8,-64,-1.43,.16],
+   [0,432,114,0,-1.302],[-32,99,-45,-1.3,-.53],[119,17,166,.26,-.07]]
+ let visible=!!roots
+ const toggle=document.querySelector('#roots')
+ function showRoots(){
+   if(!roots)return
+   visible=!visible
+   toggle.setAttribute('aria-pressed',String(visible))
+   toggle.textContent=visible?'Roots on':'Roots off'
+ }
+ if(toggle)toggle.onclick=showRoots
+ const buttons=[...document.querySelectorAll('button:not(#roots)')]
  function view(i){
    ;[x,y,z,yaw,pitch]=views[i];survey=i===3
    if(y<=top&&poreAt(x,y,z)<4){
@@ -625,8 +646,9 @@ async function explore({width,half,sites,field,volume},ocean,shaders){
  function hud(){document.body.classList.toggle('clean')}
  onkeydown=e=>{
    if(e.repeat)return
-   if('1234'.includes(e.key))view(Number(e.key)-1)
+   if('123456'.includes(e.key))view(Number(e.key)-1)
    if(e.code==='KeyH')hud()
+   if(e.code==='KeyR')showRoots()
    if(e.code==='Space'){e.preventDefault();paused=!paused}
    keys.add(e.code)
  }
@@ -673,6 +695,8 @@ async function explore({width,half,sites,field,volume},ocean,shaders){
      gl.uniform1i(loc('warmth'),2)
      gl.uniform4f(loc('dims'),size,slices,top,step)
      gl.uniform4f(loc('habitat'),spacing,phase,tier,levels)
+     gl.uniform3fv(loc('substrate'),ocean.style.substrate)
+     gl.uniform1f(loc('fogDensity'),ocean.style.fogDensity)
      gl.uniform1f(loc('life'),ocean.maturity*Math.min(ocean.supply,1))
      gl.uniform2f(loc('origin'),cx,cz-offset)
      gl.uniform1f(loc('clock'),clock);gl.uniform1f(loc('aspect'),w/h)
@@ -686,11 +710,11 @@ async function explore({width,half,sites,field,volume},ocean,shaders){
      gl.bindVertexArray(hypha.vao);use(silk)
      gl.drawElementsInstanced(gl.TRIANGLES,hypha.count,gl.UNSIGNED_INT,0,hypha.size)
    }
-   if(!survey&&ocean.maturity*ocean.supply>0){
-     select();use(caps)
-     for(const colony of colonies){
-       gl.bindVertexArray(colony.vao)
-       gl.drawElementsInstanced(gl.TRIANGLES,colony.count,gl.UNSIGNED_INT,0,colony.size/8)
+   if(!survey&&visible){
+     use(timber)
+     for(const m of rootsMesh){
+       gl.bindVertexArray(m.vao)
+       gl.drawElementsInstanced(gl.TRIANGLES,m.count,gl.UNSIGNED_INT,0,m.instances)
      }
    }
    gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.disable(gl.DEPTH_TEST)
@@ -698,6 +722,7 @@ async function explore({width,half,sites,field,volume},ocean,shaders){
    gl.bindVertexArray(null);use(composite);gl.drawArrays(gl.TRIANGLES,0,3)
    document.querySelector('output').textContent=survey?'Teal   hot water   /   Ochre   mycelium':Math.round(x+cx)+' X   /   '+Math.round(z+cz)+' Z   /   '+(y>=0?Math.round(y)+' m above datum':Math.round(-y)+' m deep')
    if(gl.isContextLost()||gl.getError())throw Error('GPU inspection failed')
+   canvas.dataset.rootCount=String(visible&&!survey?roots.paths.length:0)
    canvas.dataset.ready='true'
    canvas.dataset.pose=JSON.stringify([x,y,z,yaw,pitch])
    requestAnimationFrame(draw)
@@ -705,7 +730,8 @@ async function explore({width,half,sites,field,volume},ocean,shaders){
  requestAnimationFrame(draw)
 }
 
-export function oceanPage({ocean},patch){
+export function oceanPage(saved,patch){
+ const {ocean}=saved.parent??saved,roots=saved.roots
  return `<!doctype html><html lang="en"><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Fungal Ocean | Across the Canopy</title>
@@ -718,15 +744,15 @@ header{display:flex;justify-content:space-between;gap:18px;align-items:flex-star
 footer{inset:auto 0 0;background:linear-gradient(transparent,#02121fd9);display:flex;gap:10px;justify-content:space-between;flex-wrap:wrap}
 h1{font:normal clamp(28px,3.2vw,58px) Georgia,serif;letter-spacing:-.045em;margin:.2em 0}
 small{font-weight:600;font-size:11px;letter-spacing:.17em;color:#a7efdb}
-output{white-space:pre;font-variant-numeric:tabular-nums}nav{pointer-events:auto;border-radius:2em;background:#041421ac;padding:4px}
+output{white-space:pre;font-variant-numeric:tabular-nums}nav{display:flex;flex-wrap:wrap;pointer-events:auto;border-radius:2em;background:#041421ac;padding:4px}
 button{cursor:pointer;border:0;border-radius:2em;background:none;font:inherit;color:inherit;padding:.6em 1em}
 [aria-pressed=true]{color:#082926;background:#c4f3db}
 .clean :is(header,footer){display:none}
-@media(max-width:680px){body{font-size:11px}button{padding:.5em .7em}}
+@media(max-width:680px){body{font-size:11px}button{padding:.56em .67em}nav{border-radius:12px;max-width:95vw}footer span{max-width:88vw}}
 </style><canvas aria-label="Fungal ocean, drag to look around"></canvas>
-<header><div><small>01 &nbsp; / &nbsp; ACROSS THE CANOPY</small><h1>Fungal Ocean</h1>
+<header><div><small>${roots?'02':'01'} &nbsp; / &nbsp; ACROSS THE CANOPY</small><h1>Fungal Ocean${roots?' + Roots':''}</h1>
 Seed ${ocean.seed} &nbsp; / &nbsp; ${ocean.network.levels} levels &nbsp; / &nbsp; ${ocean.network.levels*ocean.network.tier} m deep</div>
-<nav><button>Above</button><button>Surface</button><button>Deep cave</button><button>Heat</button></nav></header>
-<footer><output></output><span>Drag to look &nbsp; WASD to fly &nbsp; Q/E altitude &nbsp; G + Q/E follow shaft &nbsp; Space pause &nbsp; H hide</span></footer>
-<script>(${explore})(${JSON.stringify(patch)},${JSON.stringify(ocean)},${JSON.stringify(shaders)})</script></html>`
+<nav><button>Above</button><button>Surface</button><button>Deep cave</button><button>Heat</button><button>Bank</button><button>Channel</button>${roots?'<button id="roots" aria-pressed="true">Roots on</button>':''}</nav></header>
+<footer><output></output><span>Drag to look &nbsp; WASD to fly &nbsp; Q/E altitude &nbsp; G + Q/E follow shaft &nbsp; Space pause ${roots?'&nbsp; R roots ':''}&nbsp; H hide</span></footer>
+<script>(${explore})(${JSON.stringify(patch)},${JSON.stringify(ocean)},${JSON.stringify(shaders)},${JSON.stringify(roots??null)})</script></html>`
 }

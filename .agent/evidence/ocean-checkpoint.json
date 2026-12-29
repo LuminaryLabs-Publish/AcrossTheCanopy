@@ -1,5 +1,5 @@
 {
-  "schema": "canopy.ocean/2",
+  "schema": "canopy.ocean/3",
   "engine": "7f5f0125d267c2b42e067b9f914b9d0c8bec60b3",
   "input": {
     "seed": 41731,
@@ -14,8 +14,16 @@
     "FungalOcean"
   ],
   "ocean": {
-    "schema": "FungalOcean/2",
+    "schema": "FungalOcean/3",
     "seed": 41731,
+    "style": {
+      "substrate": [
+        0.63,
+        0.394,
+        0.188
+      ],
+      "fogDensity": 1.14
+    },
     "network": {
       "levels": 8,
       "tier": 256,
@@ -43,6 +51,6 @@
       -1988.1133703093446
     ]
   },
-  "output": "sha256:94000896c0b6c5c29f68cf26fa81d23213d28383623901c51822f21f00a0a3dc",
-  "patchHash": "911f7819db311999d417089a5b9258d042c8719dc663ec7d5f6a8b864a9b35bb"
+  "output": "sha256:f89522e4c41da61f0f422a85b14f5305b844a49a67bf6d7631f1e3d36e06daeb",
+  "patchHash": "24bc002158ec3a3c427205c5d603fad8f06f9b409be462ee32078388fd1aae04"
 }
