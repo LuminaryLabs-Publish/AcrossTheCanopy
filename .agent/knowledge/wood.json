@@ -3,7 +3,7 @@
   "id": "wood",
   "intent": "Follow the same fallen trunks through structural loading, weakening, local breakage and renewal without adding crowns.",
   "gap": "Isolated model years and sampled bearings. Gameplay and release approval are separate.",
-  "action": "Resume the saved Trunk stop. Inspect the two-support crossing. Run WoodStructure and compare it with the previous stop. Verify loads, condition and checkpoint identity.",
+  "action": "Resume the saved Trunk stop. Inspect the two-support crossing. Run WoodDecay and compare it with the previous stop. Verify loads, condition and checkpoint identity.",
   "source": ".agent/knowledge/trunk-realism.md",
   "basis": "Seed 41731, saved Trunk/1 control",
   "factories": [
@@ -11,11 +11,13 @@
     "FungalOcean",
     "Root",
     "Trunk",
-    "WoodStructure"
+    "WoodStructure",
+    "WoodDecay"
   ],
   "files": [
     "scripts/wood.mjs",
-    "source/src/living/wood-1.js"
+    "source/src/living/wood-1.js",
+    "source/src/living/wood-2.js"
   ],
   "test": "test/wood.test.js"
 }

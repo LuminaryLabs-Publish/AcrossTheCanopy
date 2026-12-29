@@ -32,6 +32,41 @@
         "image": "e7fce9b1a060e0f276b809f63bc49acf6c439c1109f06f1b9b4aa89af1ff7bd1",
         "alternate": "09be567d178a1553ba026c5a7caaac0f470af8ca2f19269ed1118f3cd48a8808"
       }
+    },
+    "WoodDecay": {
+      "id": "kit-504e894f61c7f2c03cba",
+      "build": "a696c44b5037378098f0a2563cbd0b8ab85c9209259af6b76eedc912d0d49fc7",
+      "output": "sha256:85f64b7938e9f63fa44253f45c12c41bc308e84a86735747b4b8254fc56472cc",
+      "hash": "e458b0258fcb12bdd09b7446df9724cffe230143cf556f9205277743e74ac0ae",
+      "summary": {
+        "weight": 27989.305141110668,
+        "ground": 27989.305141110657,
+        "logs": 29,
+        "sections": 2308,
+        "dry": 2198280051.2933044,
+        "water": 654860126.1899446,
+        "loss": 1138478097.6419327,
+        "ties": 849,
+        "overloaded": 20,
+        "newlyOverloaded": 7
+      },
+      "shot": {
+        "gpu": "ANGLE (NVIDIA, NVIDIA GeForce RTX 4070 SUPER (0x00002783) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+        "width": 3840,
+        "height": 2160,
+        "pose": [
+          235,
+          246,
+          -176,
+          0.82,
+          -0.43
+        ],
+        "frame": "Decay",
+        "source": "ca0e64fef5c4a87ab9dc59f3dc717f957b63dc65514fe48dd0bbf192472b7e98",
+        "error": 0,
+        "image": "ccce5a16a8c1f063c1a5cda14ad4c54e1ec3372e1f6a60a7c350615a35d2a5f6",
+        "alternate": "ed14b95992d1aa89348f2d1337a613659eb2c5eff5ef8c4efeb4f41a8b27b981"
+      }
     }
   }
 }

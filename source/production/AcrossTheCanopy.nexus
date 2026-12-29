@@ -54,6 +54,17 @@
       }
     },
     {
+      "id": "WoodDecay",
+      "use": "WoodDecay",
+      "version": "1",
+      "bind": {
+        "job": "input.job",
+        "WoodStructure": "WoodStructure.asset",
+        "FungalOcean": "FungalOcean.asset",
+        "Trunk": "Trunk.asset"
+      }
+    },
+    {
       "id": "Campaign",
       "use": "Campaign",
       "version": "1",

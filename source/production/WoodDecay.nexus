@@ -1,0 +1,35 @@
+{
+  "id": "WoodDecay",
+  "version": "1",
+  "inputs": {
+    "job": "object",
+    "WoodStructure": "object",
+    "FungalOcean": "object",
+    "Trunk": "object"
+  },
+  "outputs": {
+    "asset": "object"
+  },
+  "steps": [
+    {
+      "id": "make",
+      "version": "1",
+      "use": "canopy.WoodDecay",
+      "bind": {
+        "job": "input.job",
+        "WoodStructure": "input.WoodStructure",
+        "FungalOcean": "input.FungalOcean",
+        "Trunk": "input.Trunk"
+      },
+      "config": {
+        "years": 59,
+        "rate": 0.016,
+        "binding": 1.15,
+        "rain": 0.68
+      }
+    }
+  ],
+  "publish": {
+    "asset": "make.asset"
+  }
+}

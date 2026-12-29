@@ -1,4 +1,4 @@
-import {bearingShare} from '../living/bearing.js';
+import {bearingShare,fungalBinding} from '../living/bearing.js';
 import recipe from '../../data/canopy.json' with {type:'json'};
 import {succession,rootingSoil,planet} from '../living/planet.js';
 import { biomeAt } from './atlas.js';
@@ -416,7 +416,7 @@ function history(site, stand) {
     const age = day - date;
     if (age < 0) continue;
     const colony = r8 ? (r8.fungi ?? site.moisture) : 0;
-    const binding = (site.moisture >= 0.44 && site.light < 0.83) || colony >= 0.6;
+    const binding = fungalBinding(site.moisture,site.light,colony);
     const decay = r8 ? 0.6 + 0.8 * (r8.decay ?? 0.5) : 1;
     const life = Math.round(((i < old ? 86 : 32) + (binding ? 30 + 20 * colony : 0)) / decay);
     const change = (offset, type, cause) => {
