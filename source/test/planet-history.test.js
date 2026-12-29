@@ -57,3 +57,15 @@ test('wet beds connect across bin edges and partition deadwood once',async()=>{
    r.level>0&&r.void>=0&&r.void<=1&&links[i].every(j=>i!==j&&links[j].includes(i))))
  assert.equal(rows.reduce((n,r)=>n+r.links,0),2*state.stats.links)
 })
+
+test('a single viable host feeds each juvenile and the local pile still balances',async()=>{
+ const state=await history(5),rows=unpack(state)
+ assert.ok(state.stats.regrowing>0&&state.stats.regrowing<rows.length&&state.stats.blocked>0)
+ assert.ok(rows.every((r,i)=>r.young>0?r.parent===i&&r.young<r.food&&r.links>0:r.parent===-1))
+ const {WoodRenewal:near}= (await get()).assets
+ assert.equal(near.summary.unstable,0)
+ assert.equal(state.stats.localStems,near.stems.length)
+ assert.ok(near.stems.every(t=>t.roots.length&&near.logs.some(l=>l.id===t.parent)))
+ const {assets}=await get()
+ assert.throws(()=>PlanetHistory({...assets,job:{history:{step:5,previous:state}}},cfg),/predecessor/)
+})

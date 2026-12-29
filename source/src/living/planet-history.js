@@ -100,6 +100,7 @@ export function PlanetHistory(input,cfg){
   if(step>=2)extra.health={hollows:rows.filter(r=>r.hollow>.4).length,meanRot:total(rows,r=>r.rot)/count}
   if(step>=3)extra.metrics=collapse(rows,env)
   if(step>=4)Object.assign(extra.metrics,deposit(rows,network(rows)))
+  if(step>=5)Object.assign(extra.metrics,recruit(rows,env,network(rows)))
   checkRows(rows)
   const stats={trees:count,generations,meanHeight:Math.round(total(rows,r=>r.height)/count),
     massTonnes:Math.round(total(rows,r=>r.mass)),regrowing:rows.filter(r=>r.young>0).length,...(extra.metrics??{})}
@@ -201,4 +202,31 @@ function deposit(rows,links){
     bonds+=r.links
   })
   return {links:bonds/2,cavities,retainedTonnes:Math.round(total(rows,r=>r.retained))}
+}
+
+import {drainDistance} from './root-network.js'
+export function recruit(rows,env,links){
+  const contenders=rows.map((r,i)=>{
+    const light=1-Math.min(.78,total(links[i],j=>Math.max(0,rows[j].height-r.height)*.00049))
+    const substrate=rootingSoil(r.water,{soil:r.food/Math.max(1,r.loss),supply:r.nutrient},.71+.29*r.compact)
+    const energy=r.food*Math.sqrt(r.support)*light
+    r.shade=1-light
+    r.young=0
+    r.parent=-1
+    const d=drainDistance(env.ocean,r.x,env.ocean.datum+r.level,r.z)
+    const viable=r.support>=.27&&substrate>=planet.nursery.minimumSoil&&
+      energy>35&&d>80&&r.links>0
+    return {i,score:viable?substrate*energy:0}
+  }).sort((a,b)=>b.score-a.score||a.i-b.i)
+  let blocked=0
+  for(const {i,score} of contenders){
+    if(!score)break
+    const r=rows[i]
+    const crowded=links[i].some(j=>rows[j].young>0&&Math.hypot(rows[j].x-r.x,rows[j].z-r.z)<105)
+    if(crowded){blocked++;continue}
+    r.parent=i
+    r.young=Math.min(score*.22,r.mass*.036,r.food*.34)
+    r.vitality=unit(r.vitality+.1*r.compact-.29*r.shade)
+  }
+  return {blocked,seedlingTonnes:Math.round(total(rows,r=>r.young)),localStems:env.WoodRenewal.stems.length}
 }

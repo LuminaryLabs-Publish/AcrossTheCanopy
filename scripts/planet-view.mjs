@@ -69,6 +69,19 @@ export function renderHistory(saved,assets){
    start=frames.length-2
    camera=[280,127,-234,.87,-.26]
  }
+ if(step>=5){
+   const young=frame(assets.WoodRenewal,'Recruitment').trees.filter(t=>t.root)
+   const stems=assets.WoodRenewal.stems
+   const strongest=stems.slice().sort((a,b)=>b.height-a.height)[0]
+   const [a,b,c]=strongest.path[0]
+   const h=strongest.height
+   const focus=make('Recruitment',assets.WoodRenewal.year,frames.at(-2).trees.concat(young),
+      stems.length+' bare stems  /  roots secured to fallen timber')
+   focus.grow=true
+   frames[frames.length-1]=focus
+   camera=[a-x+1.24*h,b-ocean.datum+h*.81,c-z+1.77*h,-.61,-.201]
+   start=frames.length-1
+ }
  // Further stops extend this same field view.
  const patch=oceanPatch(ocean)
  const volume=bakeVolume(ocean,patch.half)
@@ -110,7 +123,7 @@ function weave(assets,rows){
        return [x+w*3*Math.cos(i+k),y-w*best*(.14+.06*k)-.5,z+w*3*Math.sin(i+k),
          (.64+r.compact)*(1.7-.92*w)*(1-.18*k),1,.44,.01]
      })
-     fibres.push({path,phase:i+k,id:t.id+'/cord/'+k,root:true,height:best,direction:i})
+     fibres.push({path,start:path[0],phase:i+k,id:t.id+'/cord/'+k,root:true,height:best,direction:i})
    }
  })
  return logs.concat(fibres)

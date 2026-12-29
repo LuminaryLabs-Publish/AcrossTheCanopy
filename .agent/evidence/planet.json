@@ -222,6 +222,69 @@
         "error": 0,
         "image": "0d2da8160490b5c00a73ab7d490f95cce373cfae3c949e37a977a5dfb271bbd0"
       }
+    },
+    {
+      "step": 5,
+      "name": "Regeneration",
+      "build": "bc17bd7b69bca90dacf93c6b39e8afe0ffb0184974fd2526ea1c9ced05f469ca",
+      "id": "kit-bb8b33b24f3b007b2b8c",
+      "hash": "a6d389bc63b248ced621e238756a3757b333c1f588ac1b6b9f5a3f057ac05c1e",
+      "previous": "a421858fba76dfbe8dfa1b9fda75d039416314b83fc4ee981a56b75b53fe68bb",
+      "stats": {
+        "trees": 10000,
+        "generations": 1,
+        "meanHeight": 384,
+        "massTonnes": 640003447,
+        "regrowing": 3902,
+        "contacts": 4656,
+        "sinking": 6882,
+        "impactKJ": 393345007167,
+        "localBreaks": 69,
+        "localPieces": 98,
+        "meanRoll": 50.9,
+        "links": 31097,
+        "cavities": 8639,
+        "retainedTonnes": 216155429,
+        "blocked": 595,
+        "seedlingTonnes": 5549062,
+        "localStems": 44
+      },
+      "inherited": 1000,
+      "run": {
+        "durationMs": 6068,
+        "size": 1359876,
+        "output": "sha256:53ecf75e823cd1e7ef9e66b3d5d022fa2ab73838192f0f74d6f7b1038fab3e73",
+        "control": "ca0e64fef5c4a87ab9dc59f3dc717f957b63dc65514fe48dd0bbf192472b7e98",
+        "anchor": "247906499db25d1ba316c893b6d059bd53a046f5220d63ccb0d0542f9ea39fc7",
+        "stages": [
+          "Planet",
+          "FungalOcean",
+          "Root",
+          "Trunk",
+          "WoodStructure",
+          "WoodDecay",
+          "WoodCollapse",
+          "WoodRenewal",
+          "WoodValidation",
+          "PlanetHistory"
+        ]
+      },
+      "shot": {
+        "gpu": "ANGLE (NVIDIA, NVIDIA GeForce RTX 4070 SUPER (0x00002783) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+        "width": 3840,
+        "height": 2160,
+        "pose": [
+          514.5600000000001,
+          164.28315282739382,
+          454.5171808908283,
+          -0.61,
+          -0.201
+        ],
+        "frame": "Recruitment",
+        "source": "a6d389bc63b248ced621e238756a3757b333c1f588ac1b6b9f5a3f057ac05c1e",
+        "error": 0,
+        "image": "a7abdd73378da9762d02ec4f19f09003380936e5b0e3105a50e4ca5e86e4e86d"
+      }
     }
   ]
 }
