@@ -636,6 +636,7 @@ async function explore({width,half,field,volume},ocean,shaders,roots,extension){
  let x,y,z,yaw,pitch,survey=false,paused=location.hash.includes('still'),clock=0
  const views=extension?[[-84,275,442,-0.08,0.025],[147,14,-171,-0.17,0.58],[10,853,178,-0.03,-1.355],[377,226,25,-1.77,-0.055],[-32,99,-45,-1.3,-0.13],[-55,134,303,-0.31,-0.38]]:[[0,432,114,0,-1.302],[147,14,-171,-.17,.205],[-28,-tier*Math.min(6,levels)+8,-64,-1.43,.16],
    [0,432,114,0,-1.302],[-32,99,-45,-1.3,-.53],[119,17,166,.26,-.07]]
+ if(extension?.stand.book)views[0]=extension.stand.book.camera
  let visible=!!roots
  const toggle=document.querySelector('#roots')
  function showRoots(){
@@ -789,9 +790,9 @@ button{cursor:pointer;border:0;border-radius:2em;background:none;font:inherit;co
 @media(max-width:680px){body{font-size:11px}button{padding:.56em .67em}nav{border-radius:12px;max-width:95vw}footer span{max-width:88vw}}
 ${stand?trunkStyle:''}
 </style><canvas aria-label="Fungal ocean, drag to look around"></canvas>
-<header><div><small>${stand?'03':roots?'02':'01'} &nbsp; / &nbsp; ACROSS THE CANOPY</small><h1>${stand?'The life of a trunk':roots?'Fungal Ocean + Roots':'Fungal Ocean'}</h1>
+<header><div><small>${stand?'03':roots?'02':'01'} &nbsp; / &nbsp; ACROSS THE CANOPY</small><h1>${stand?.book?'The fallen grove':stand?'The life of a trunk':roots?'Fungal Ocean + Roots':'Fungal Ocean'}</h1>
 Seed ${ocean.seed} &nbsp; / &nbsp; ${ocean.network.levels} levels &nbsp; / &nbsp; ${ocean.network.levels*ocean.network.tier} m deep${stand?'<span id="state"></span>':''}</div>
-<nav>${stand?'<button>Grove</button><button>Surface</button><button>Above</button><button>Fall</button><button>Bank</button><button>Pile</button>':'<button>Above</button><button>Surface</button><button>Deep cave</button><button>Heat</button><button>Bank</button><button>Channel</button>'}${roots&&!stand?'<button id="roots" aria-pressed="true">Roots on</button>':''}</nav></header>
+<nav>${stand?'<button>'+(stand.book?'Crossing':'Grove')+'</button><button>Surface</button><button>Above</button><button>Fall</button><button>Bank</button><button>Pile</button>':'<button>Above</button><button>Surface</button><button>Deep cave</button><button>Heat</button><button>Bank</button><button>Channel</button>'}${roots&&!stand?'<button id="roots" aria-pressed="true">Roots on</button>':''}</nav></header>
 ${stand?trunkControls:''}
 <footer><output></output><span>Drag to look &nbsp; WASD to fly &nbsp; Q/E altitude &nbsp; G + Q/E follow shaft &nbsp; Space pause ${roots&&!stand?'&nbsp; R roots ':''}&nbsp; H hide</span></footer>
 <script>(${explore})(${JSON.stringify(patch)},${JSON.stringify(ocean)},${JSON.stringify(active)},${JSON.stringify(roots??null)},${extension})</script></html>`

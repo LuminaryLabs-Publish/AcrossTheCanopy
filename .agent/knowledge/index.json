@@ -115,5 +115,18 @@
     "support failure",
     "log fracture",
     "rotted"
+  ],
+  "wood": [
+    "woodstructure",
+    "wooddecay",
+    "woodcollapse",
+    "woodrenewal",
+    "woodvalidation",
+    "fallen log",
+    "bearing load",
+    "structural decay",
+    "deadwood",
+    "log fracture",
+    "wood rot"
   ]
 }

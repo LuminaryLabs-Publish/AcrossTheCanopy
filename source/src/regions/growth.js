@@ -1,3 +1,4 @@
+import {bearingShare} from '../living/bearing.js';
 import recipe from '../../data/canopy.json' with {type:'json'};
 import {succession,rootingSoil,planet} from '../living/planet.js';
 import { biomeAt } from './atlas.js';
@@ -594,7 +595,7 @@ function loadPath(stand, tree, host, pocket, stationRatio, ancestors) {
   if (stand.supports && host.targetId) {
     for (const bearing of stand.supports) {
       if (bearing.fromId !== host.id) continue;
-      const reaction = bearing.toId === host.targetId ? stationRatio : 1 - stationRatio;
+      const reaction = bearingShare(stationRatio, bearing.toId === host.targetId);
       const anchor = stand.trees.find((t) => t.id === bearing.toId);
       chain.set(bearing, reaction);
       chain.set(anchor, reaction);

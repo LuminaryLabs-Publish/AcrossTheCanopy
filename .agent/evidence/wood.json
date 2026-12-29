@@ -1,0 +1,37 @@
+{
+  "source": "ca0e64fef5c4a87ab9dc59f3dc717f957b63dc65514fe48dd0bbf192472b7e98",
+  "seed": 41731,
+  "steps": {
+    "WoodStructure": {
+      "id": "kit-e5d53a6114927974df08",
+      "build": "ec17e8b865ef8c2d195343c3690efc1e0c622843a598c988805b3f4cd958fc17",
+      "output": "sha256:b0916f4c359b30d17c05b24dfe9bfdf1aba497eb1c267a317c0ca3c2447449b0",
+      "hash": "1a9ebd7d221472f2c418ad9710ce3d13f2dbc3cf575c743b56dac9756b450c1f",
+      "summary": {
+        "logs": 29,
+        "sections": 2308,
+        "weight": 32733.597441054644,
+        "ground": 32733.597441054648,
+        "tipping": 6,
+        "onWood": 3
+      },
+      "shot": {
+        "gpu": "ANGLE (NVIDIA, NVIDIA GeForce RTX 4070 SUPER (0x00002783) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+        "width": 3840,
+        "height": 2160,
+        "pose": [
+          235,
+          246,
+          -176,
+          0.82,
+          -0.43
+        ],
+        "frame": "Structure",
+        "source": "ca0e64fef5c4a87ab9dc59f3dc717f957b63dc65514fe48dd0bbf192472b7e98",
+        "error": 0,
+        "image": "e7fce9b1a060e0f276b809f63bc49acf6c439c1109f06f1b9b4aa89af1ff7bd1",
+        "alternate": "09be567d178a1553ba026c5a7caaac0f470af8ca2f19269ed1118f3cd48a8808"
+      }
+    }
+  }
+}

@@ -45,6 +45,15 @@
       }
     },
     {
+      "id": "WoodStructure",
+      "use": "WoodStructure",
+      "version": "1",
+      "bind": {
+        "job": "input.job",
+        "Trunk": "Trunk.asset"
+      }
+    },
+    {
       "id": "Campaign",
       "use": "Campaign",
       "version": "1",

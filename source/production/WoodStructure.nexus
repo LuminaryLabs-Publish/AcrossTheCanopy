@@ -1,0 +1,31 @@
+{
+  "id": "WoodStructure",
+  "version": "1",
+  "inputs": {
+    "job": "object",
+    "Trunk": "object"
+  },
+  "outputs": {
+    "asset": "object"
+  },
+  "steps": [
+    {
+      "id": "make",
+      "version": "1",
+      "use": "canopy.WoodStructure",
+      "bind": {
+        "job": "input.job",
+        "Trunk": "input.Trunk"
+      },
+      "config": {
+        "density": 525,
+        "bending": 86,
+        "shear": 8,
+        "gravity": 9.81
+      }
+    }
+  ],
+  "publish": {
+    "asset": "make.asset"
+  }
+}

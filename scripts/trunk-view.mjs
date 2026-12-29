@@ -6,6 +6,8 @@ layout(location=4) in vec4 right1;
 layout(location=5) in vec4 normal0;
 layout(location=6) in vec4 normal1;
 layout(location=7) in vec4 life;
+layout(location=8) in vec4 section;
+out vec2 condition;
 uniform float strand;
 out vec3 pos;
 out vec3 normal;
@@ -14,6 +16,7 @@ out vec4 status;
 void main(){
  float u=uv.x,theta=uv.y,seed=life.x;
  vec4 q=mix(base,tip,u);
+ condition=mix(section.xy,section.zw,u);
  float height=mix(normal0.w,normal1.w,u);
  float colonised=mix(right0.w,right1.w,u);
  vec3 X=normalize(mix(right0.xyz,right1.xyz,u));
@@ -30,7 +33,8 @@ void main(){
  float split=sin(7.*theta+seed)+.6*cos(12.*theta)+.6*sin(theta*18.+seed);
  float cap=life.w;
  float breakage=life.y*smoothstep(life.z-11.,life.z,height);
- pos=q.xyz+radial*q.w*(1.+groove+fungus)+tangent*q.w*(breakage*.48+min(1.,exp(-height*.9))*life.y*.27)*split;
+ float loss=max(0.,condition.x);
+ pos=q.xyz+radial*q.w*(1.+groove+fungus-loss*(.056+.05*sin(12.*a+height*.28)))+tangent*q.w*(breakage*.48+min(1.,exp(-height*.9))*life.y*.27)*split;
  normal=abs(cap)>.5?tangent*cap:normalize(radial+.32*cos(6.*a)*(X*sin(theta)-Z*cos(theta)));
  if(strand>0.){
    if((right0.w<=0.&&right1.w<=0.)||abs(cap)>.5){gl_Position=vec4(2.,2.,2.,1.);return;}
@@ -49,6 +53,7 @@ void main(){
 export const trunkF=`in vec3 normal;
 in vec4 ring;
 in vec4 status;
+in vec2 condition;
 void main(){
  vec3 delta=pos-eye;
  float a=ring.x,h=ring.y,seed=ring.z;
@@ -80,7 +85,17 @@ void main(){
     float circle=.5+.5*sin(10.*ring.w+2.*grit+4.*knot);
     wood=vec3(.38,.183,.065)*(.47+.35*circle+.43*grit)*(.52+.62*knot);
  }
- vec3 skin=mix(wood,felt,veil);
+ float erosion=smoothstep(.08,.85,condition.x+.36*(m-.55));
+ float splitBark=smoothstep(.52,.95,crack+.22*erosion);
+ wood=mix(wood,vec3(.075,.033,.014)*(.54+.75*grit),erosion*(.55+.44*splitBark));
+ float mask=veil*(1.-erosion*(.37+.49*splitBark));
+ vec3 skin=mix(wood,felt,mask);
+ if(condition.y>0.){
+   float high=smoothstep(.07,.7,condition.y);
+   vec3 tone=mix(vec3(.03,.32,.34),vec3(1.,.4,.06),high);
+   skin=mix(skin,tone*(.57+.54*grit),.55);
+ }
+ if(condition.x<-.1)skin=mix(vec3(.17,.075,.025),vec3(.85,.58,.28),knot*.52+grit*.51);
  float lift=mix(folds+.54*grit-.45*crack,.55*vein+.44*fuzz+.35*cord,veil);
  vec3 N=normalize(normal),V=normalize(delta);
  vec3 T=cross(dFdy(pos),N),B=cross(N,dFdx(pos));
@@ -120,14 +135,16 @@ export function mountTrunks({gl,grid,attr,program,shaders,half,cx,cz,canvas,ocea
  const pipe=program(shaders.trunkV,shaders.fsCommon+shaders.trunkF)
  const {cos,sin,PI}=Math
  const stem=grid(2,56,(u,v)=>[u/2,v*PI*2/56])
- const data=new Float32Array(stand.trees.reduce((n,t)=>n+t.axis.length+2,0)*28)
+ const book=stand.book
+ const count=ts=>ts.reduce((n,t)=>n+(t.path?.length??t.axis.length)+2,0)
+ const data=new Float32Array((book?Math.max(...book.frames.map(f=>count(f.trees))):count(stand.trees))*32)
  const gpu=gl.createBuffer()
  gl.bindBuffer(gl.ARRAY_BUFFER,gpu)
  gl.bufferData(gl.ARRAY_BUFFER,data.byteLength,gl.DYNAMIC_DRAW)
- for(let i=1;i<=7;i++)attr(i,4,112,(i-1)*16)
+ for(let i=1;i<=8;i++)attr(i,4,128,(i-1)*16)
  const threads=grid(2,6,(u,v)=>[u/2,v*PI/3])
  gl.bindBuffer(gl.ARRAY_BUFFER,gpu)
- for(let i=1;i<=7;i++)attr(i,4,112,(i-1)*16)
+ for(let i=1;i<=8;i++)attr(i,4,128,(i-1)*16)
  const strand=gl.getUniformLocation(pipe,'strand')
  const normalize=v=>{const d=Math.hypot(...v)||1;return v.map(x=>x/d)}
  const cross=([a,b,c],[x,y,z])=>[b*z-c*y,c*x-a*z,a*y-b*x]
@@ -143,6 +160,28 @@ export function mountTrunks({gl,grid,attr,program,shaders,half,cx,cz,canvas,ocea
  const slider=document.querySelector('#years'),readout=document.querySelector('#year')
  const play=document.querySelector('#play'),stats=document.querySelector('#state')
  let year=stand.years.mature,playing=false,previous=-1,cursor=0
+ let loads=!!book&&book.frames.length===1
+ if(book){
+   year=book.frames.length-1
+   slider.step=1
+   const bar=document.querySelector('.marks')
+   bar.replaceChildren()
+   for(const [i,f] of book.frames.entries()){
+     const button=document.createElement('button')
+     button.dataset.time='wood'+i
+     button.textContent=f.label
+     bar.append(button)
+     stand.years['wood'+i]=i
+   }
+   const mode=document.createElement('button')
+   const label=()=>{mode.textContent=loads?'Natural':'Stress'}
+   label()
+   mode.id='stress'
+   mode.onclick=()=>{loads=!loads;previous=-1;label()}
+   bar.append(mode)
+   stand.years.end=book.frames.length-1
+   canvas.dataset.source=book.source
+ }
  slider.max=stand.years.end
  function pause(){playing=false;play.textContent='Play'}
  function jump(t){pause();year=Number(t)}
@@ -166,15 +205,19 @@ export function mountTrunks({gl,grid,attr,program,shaders,half,cx,cz,canvas,ocea
    ctx.stroke()
  }
  function update(dt){
-   if(playing){
+   if(playing&&book){
+     year=Math.min(stand.years.end,year+dt*.51)
+     if(year>=stand.years.end)pause()
+   }else if(playing){
      const near=stand.trees.some(t=>year>=t.fall-1.3&&year<=t.down)
      year=Math.min(stand.years.end,year+dt*(near?3.8:14))
      if(year>=stand.years.end)pause()
    }
+   const frame=book?.frames[Math.floor(year)]
    if(previous===year)return
    previous=year
    slider.value=year
-   readout.textContent='Year '+Math.floor(year)
+   readout.textContent='Year '+Math.floor(frame?.year??year)
    for(const m of marks)m.setAttribute('aria-pressed',String(Math.abs(year-stand.years[m.dataset.time])<.01))
    let tall=0,dead=0,down=0,covered=0
    cursor=0
@@ -182,26 +225,26 @@ export function mountTrunks({gl,grid,attr,program,shaders,half,cx,cz,canvas,ocea
    ctx.setTransform(s,0,0,s,shadow.width/2,shadow.height/2)
    ctx.fillStyle='white';ctx.fillRect(-half,-half,half*2,half*2)
    ctx.lineCap='round'
-   for(const t of stand.trees){
-     const state=sample(t,year)
+   for(const t of (frame?.trees??stand.trees)){
+     const state=frame?{growth:1,phase:'fallen',rot:t.root?0:1}:sample(t,year)
      if(!state.growth)continue
      if(state.phase==='reclaimed')covered++
      else if(state.phase==='fallen')down++
      else if(state.phase==='dead'||state.phase==='falling')dead++
      else tall++
-     const pts=line(t,state).map(([x,y,z,r,f])=>[x-cx,y-ocean.datum,z-cz,r,f])
+     const pts=(t.path??line(t,state)).map(([x,y,z,r,f,d,w])=>[x-cx,y-ocean.datum,z-cz,r,f,d??0,w??0])
      let last,axis
      function ring(a,b,cap){
        for(const q of [a.p,b.p,a.r,b.r,a.n,b.n]){
          data.set(q,cursor);cursor+=4
        }
-       data.set([t.phase,state.rot,t.height,cap],cursor);cursor+=4
+       data.set([t.phase,state.rot,t.height,cap,...a.tr,...b.tr],cursor);cursor+=8
      }
      for(let i=0;i<pts.length;i++){
        const p=pts[i],a=pts[Math.max(0,i-1)],b=pts[Math.min(pts.length-1,i+1)]
        const tangent=normalize([b[0]-a[0],b[1]-a[1],b[2]-a[2]])
        axis=normalize(cross(tangent,cross(axis??[sin(t.direction),0,-cos(t.direction)],tangent)))
-       const cur={p:p.slice(0,4),r:[...axis,p[4]],n:[...tangent,t.axis[i][0]]}
+       const cur={p:p.slice(0,4),r:[...axis,p[4]],n:[...tangent,t.path?i*t.height/(pts.length-1):t.axis[i][0]],tr:[p[5],loads?p[6]:0]}
        const centre={...cur,p:[p[0],p[1],p[2],0]}
        if(i===0)ring(centre,cur,-1)
        if(last){
@@ -212,7 +255,8 @@ export function mountTrunks({gl,grid,attr,program,shaders,half,cx,cz,canvas,ocea
        last=cur
      }
    }
-   stats.textContent=tall+' growing or standing   /   '+dead+' dead or falling   /   '+down+' fallen   /   '+covered+' reclaimed'
+   canvas.dataset.frame=frame?.label??''
+   stats.textContent=frame?frame.note+(loads?'  /  Teal to amber shows increasing stress':''):tall+' growing or standing   /   '+dead+' dead or falling   /   '+down+' fallen   /   '+covered+' reclaimed'
    canvas.dataset.year=String(year)
    canvas.dataset.stand=JSON.stringify([tall,dead,down,covered])
    gl.bindBuffer(gl.ARRAY_BUFFER,gpu)
@@ -226,12 +270,12 @@ export function mountTrunks({gl,grid,attr,program,shaders,half,cx,cz,canvas,ocea
    use(pipe)
    gl.uniform1f(strand,0)
    gl.bindVertexArray(stem.vao)
-   gl.drawElementsInstanced(gl.TRIANGLES,stem.count,gl.UNSIGNED_INT,0,cursor/28)
-   if(year>stand.trees[0].down){
+   gl.drawElementsInstanced(gl.TRIANGLES,stem.count,gl.UNSIGNED_INT,0,cursor/32)
+   if(book||year>stand.trees[0].down){
      gl.bindVertexArray(threads.vao)
      for(let j=1;j<=10;j++){
        gl.uniform1f(strand,j)
-       gl.drawElementsInstanced(gl.TRIANGLES,threads.count,gl.UNSIGNED_INT,0,cursor/28)
+       gl.drawElementsInstanced(gl.TRIANGLES,threads.count,gl.UNSIGNED_INT,0,cursor/32)
      }
    }
  }}
