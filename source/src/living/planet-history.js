@@ -409,7 +409,8 @@ export function stack(rows,env,base,tally){
 // Bind the authored Rimwatch axes to the nearest regional record. This
 // closes the scale transition between the timber study and the outer grid.
 export function rimHosts(rows,seed){
-  const w=rimwatch(seed)
+  // Bind the census to original sockets, before history affects living geometry.
+  const w={...rimwatch(seed),bases:null,faults:null}
   return Array.from({length:w.stems},(_,n)=>{
     const [x,,z]=axis(w,n,w.bottom)
     let best=Infinity,host=-1

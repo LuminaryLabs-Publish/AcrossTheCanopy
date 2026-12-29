@@ -253,6 +253,78 @@
         }
       },
       "id": "kit-7ff2e1a943464c5f5157"
+    },
+    {
+      "source": "56ae4bf11597aff4fe15a2c0d98dcb27082863ff7152a6c34914417b62d2bc42",
+      "parent": "acc30b51d34a30f61a4aad7674972c6ccb868f5b",
+      "pass": 7,
+      "title": "Skywell formation",
+      "metrics": "28 Kit tests. 146 main round trips + four additional outlets. Each penetrated 308+ m, all returned. Profile shifted -57.2 to +41.9 m in samples. Minimum seam clearance 47.88 m.",
+      "shot": {
+        "build": "94d371aa6348b3abf218e1f2a95e00f94ac5fa72ccff067b4ece5373006a1c7a",
+        "site": "-4:-106:-23",
+        "gliding": true,
+        "position": [
+          -410.8957891429827,
+          -7528.84372843074,
+          -2551.767372245639
+        ],
+        "elapsed": 0.6666666666666671,
+        "gpu": "ANGLE (NVIDIA, NVIDIA GeForce RTX 4070 SUPER (0x00002783) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+        "width": 3840,
+        "height": 2160,
+        "lost": false,
+        "error": 0,
+        "name": "outlet-26",
+        "pass": 7,
+        "sha256": "326987659bc06c1ad1c3dec7449f8248ed71495445ab12142f6d2e042207dd3d"
+      },
+      "flight": {
+        "total": 146,
+        "steered": 1,
+        "metreSamples": 41474,
+        "minClearance": 47.87667484994978,
+        "descent": {
+          "steps": 27437,
+          "sections": 72,
+          "x": 27.239470525970948,
+          "y": -20640.323516244513,
+          "z": -2021.062802686905,
+          "gliding": true,
+          "well": 20735
+        },
+        "outlets": [
+          {
+            "band": 34,
+            "sector": 0,
+            "offset": 0,
+            "frames": 2534,
+            "peak": 311.017552002806
+          },
+          {
+            "band": 52,
+            "sector": 8,
+            "offset": 0,
+            "frames": 2042,
+            "peak": 314.3161009512071
+          },
+          {
+            "band": 26,
+            "sector": 14,
+            "offset": 0,
+            "frames": 2689,
+            "peak": 324.4382482573386
+          },
+          {
+            "band": 18,
+            "sector": 22,
+            "offset": 0,
+            "frames": 2723,
+            "peak": 308.50622873070733
+          }
+        ]
+      },
+      "id": "kit-c2299fb638079eb36459"
     }
   ]
 }

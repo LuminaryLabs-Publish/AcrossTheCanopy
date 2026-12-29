@@ -1,3 +1,4 @@
+import {erosion} from '../living/faults.js';
 import {rimwatch,bands,localProfile} from '../living/rimwatch.js';
 import {planet} from '../living/planet.js';
 import newHabitats from '../../data/habitats.json' with {type:'json'};
@@ -85,8 +86,9 @@ export function shaft(seed,i,k,living=false){
   const width=home?home.diameter:50+Math.round(950*((t%65536)/65535)**2);
   const x=i*spacing+(home?0:(t%1201)-600);
   const z=k*spacing+planet.skywells.offset+(home?0:((t>>>12)%1201)-600);
-  const depth=home?home.depth:1440+72*(t%17);
-  return {x,z,top:planet.crownMetres,radius:width/2,depth,bottom:planet.crownMetres-depth,
+  const scar=living&&!home?erosion(seed,x,z,width):null;
+  const depth=home?home.depth:scar?.depth??(1440+72*(t%17));
+  return {x,z,top:planet.crownMetres,radius:(scar?.width??width)/2,depth,bottom:planet.crownMetres-depth,
     ...(home?{name:home.name}:{}),id:i+','+k,seed:t};
 }
 export function localShaft(seed,x,z,y,living=false){
@@ -94,7 +96,7 @@ export function localShaft(seed,x,z,y,living=false){
     const local=localProfile(seed,x,y,z);
     if(local)return local;
   }
-  const w=shaft(seed,Math.round(x/spacing),Math.round((z-planet.skywells.offset)/spacing));
+  const w=shaft(seed,Math.round(x/spacing),Math.round((z-planet.skywells.offset)/spacing),living);
   if(living&&w.id===rimwatch(seed).id)return null;
   return Math.hypot(x-w.x,z-w.z)<w.radius+360?w:null;
 }

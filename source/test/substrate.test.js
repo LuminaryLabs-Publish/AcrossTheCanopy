@@ -158,3 +158,21 @@ test('no duplicate timber or unfunded growth when replaying the lowest bands',()
  assert.equal(bands(rimwatch(99)).rows[w.sections-1].falls.length,0)
  console.log('Supported falls, successors, first seat',seen.size,sprouts,trace)
 })
+
+import {boundary} from '../src/living/rimwatch.js'
+import {shaft,localShaft} from '../src/regions/ecology.js'
+test('support reshapes the throat, preserves named wells and exposes lateral ports',()=>{
+ const w=rimwatch(seed),base={...w,faults:null}
+ const differences=[]
+ for(let y=w.bottom;y<w.top;y+=110)for(let n=0;n<12;n++){
+   const a=n*.52,x=w.x+Math.sin(a),z=w.z+Math.cos(a)
+   differences.push(boundary(w,x,y,z)-boundary(base,x,y,z))
+ }
+ assert.ok(Math.min(...differences)<-8&&Math.max(...differences)>8)
+ assert.equal(w.faults.outlets.length,4)
+ const wild=shaft(seed,-2,2,true)
+ assert.deepEqual(localShaft(seed,wild.x,wild.z,42,true),wild)
+ assert.notEqual(wild.depth,shaft(seed,-2,2,false).depth)
+ assert.equal(boundary(w,w.x,w.top,w.z),boundary(base,w.x,w.top,w.z))
+ console.log('Outlet bands, inward and outward shift',w.faults.outlets.map(o=>o.band),Math.min(...differences).toFixed(1),Math.max(...differences).toFixed(1))
+})

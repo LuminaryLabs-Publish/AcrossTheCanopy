@@ -1,5 +1,6 @@
 // Signed world metres. A section is a view of the same seeded tree axes at
 // every LOD. It owns its lower branches, never its neighbour's caps.
+import {failureMap,weathering} from './faults.js';
 import {fallenBeds} from './legacy-wood.js';
 import {bearingsFor,propRoots} from './bearings.js';
 import {orchard} from './orchard.js';
@@ -21,6 +22,7 @@ export function rimwatch(seed){
     collapse:hash(key,3,5,1)<.5?'windthrow':'failed fork',support,age,regrowth:age/900*support,
     phase:hash(key,1,2,3)*2*PI};
   w.bases=bearingsFor(w,n=>axis(w,n,w.bottom));
+  w.faults=failureMap(w);
   Object.freeze(w);
   if(plans.size>=16)plans.delete(plans.keys().next().value);
   plans.set(seed,w);
@@ -36,7 +38,7 @@ export function aperture(w,y,a=0){
   const span=683+150*(1-w.support)-120*w.regrowth+
     324*sin(d/1840+w.phase)+91*sin(d/728-w.phase);
   const lobe=32*sin(a*fault+d/814+w.phase)+19*cos(5*a-d/520);
-  return Math.max(185,w.radius+(span-w.radius)*t+lobe);
+  return Math.max(185,w.radius+(span-w.radius)*t+lobe+weathering(w,d,a));
 }
 export function boundary(w,x,y,z){
   return aperture(w,y,Math.atan2(x-w.x,z-w.z));
@@ -71,7 +73,8 @@ export function axis(w,n,y){
   // Two broken seams in the weave. Keep the elbow and its full capsule
   // clear of the crosswind channels even at the narrowest waist.
   const side=n<w.stems/4||n>=3*w.stems/4?1:-1;
-  return [x,y,w.z+side*Math.max(80,44+1.17*size,abs(z-w.z)),size];
+  const offset=Math.max(80,w.bases?50+1.17*size:0,abs(z-w.z));
+  return [x,y,w.z+side*offset,size];
 }
 export function anchors(w){
   const y=spec.opening.launchHeight;
@@ -115,14 +118,15 @@ export function growBand(w,j){
     const across=next===w.stems/4||next===3*w.stems/4;
     const p=trunk[5+Math.floor(hash(w.seed,n,j,1)*6)];
     const goal=axis(w,next,p[1]+(hash(w.seed,n,j,2)-.5)*102);
-    const q=across?[p[0]+Math.sign(p[0]-w.x)*106,p[1]+32,p[2]]:goal;
-    const bend=21+28*w.regrowth+14*hash(w.seed,n,j,3);
+    const failure=w.faults?.outlets.find(g=>g.sector===n&&g.band===j);
+    const q=failure?axis(w,n,p[1]+51):across?[p[0]+Math.sign(p[0]-w.x)*106,p[1]+32,p[2]]:goal;
+    const bend=failure?11:21+28*w.regrowth+14*hash(w.seed,n,j,3);
     const arm=Array.from({length:9},(_,u)=>{
       const f=u/8,arch=sin(PI*f);
       const a=n*2*PI/w.stems;
       const z=p[2]+f*(q[2]-p[2])-cos(a)*arch*bend;
       return [p[0]+f*(q[0]-p[0])-sin(a)*arch*bend,p[1]+(q[1]-p[1])*f-arch*22,
-        w.z+Math.sign(p[2]-w.z)*Math.max(64,abs(z-w.z)),6+(1-arch)*4];
+        w.z+Math.sign(p[2]-w.z)*Math.max(68,abs(z-w.z)),6+(1-arch)*4];
     });
     add(arm);
     const b=arm[4],bud=[b[0]+7,b[1]+37+25*hash(w.seed,n,j,7),b[2],2];

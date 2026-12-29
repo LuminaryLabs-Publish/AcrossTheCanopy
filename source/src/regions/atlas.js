@@ -1,4 +1,5 @@
 import {sea} from '../living/ocean-floor.js';
+import {outletAt} from '../living/faults.js';
 import {inherit} from '../living/substrate.js';
 import {planet} from '../living/planet.js';
 import profiles from '../../data/profiles.json' with {type:'json'};
@@ -196,7 +197,7 @@ export function siteAt(config, i, j, k) {
       site.well=w&&site.y>w.bottom-190?w:null;
       // Ordinary groves start behind the woven trunks. Leave the broken
       // east/west seams free of crossing streets and old cave volumes.
-      const reach=w?.profile && Math.abs(site.z-w.z)<90?270:103;
+      const reach=w?.profile && Math.abs(site.z-w.z)<90?270:outletAt(w,site.x,site.y,site.z)?462:103;
       site.empty=spatial.open > -145 || !!(site.well &&
         Math.hypot(site.x-w.x,site.z-w.z)<w.radius+reach);
       if(cfg.living&&site.y<=sea(cfg.seed).datum+36)site.empty=true;

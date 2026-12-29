@@ -30,7 +30,9 @@
     "source/src/living/bearings.js",
     "scripts/survey-bearings.mjs",
     "source/src/living/legacy-wood.js",
-    "scripts/survey-falls.mjs"
+    "scripts/survey-falls.mjs",
+    "source/src/living/faults.js",
+    "scripts/check-rimwatch.mjs"
   ],
   "test": "test/substrate.test.js"
 }

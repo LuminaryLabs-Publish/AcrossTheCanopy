@@ -121,6 +121,41 @@ for(const y of [...Array.from({length:w.sections},(_,i)=>w.top-i*w.height),w.bot
   }
 }
 
+// Replay the weathered radial windows using pilot controls on both legs.
+function sidePass(port,offset){
+  db.clear()
+  const g=boot()
+  g.command('glide')
+  const {s}=g,p=s.p,w=s.rim.well,{dx,dz}=port
+  const y=w.top-w.height*(port.band+.5)+offset
+  const r=boundary(w,w.x+dx,y,w.z+dz)
+  Object.assign(p,{x:w.x+dx*(r-80),y,z:w.z+dz*(r-80),vx:18*dx,vz:18*dz,vy:0,grounded:false,gliding:true,bank:0,wings:1,facing:Math.atan2(-dx,-dz)})
+  s.yaw=p.facing;s.pitch=0
+  s.site=nearestSite(s.config,p.x,y,p.z)
+  let out=false,peak=0,saved=false
+  for(let f=0;f<5100;f++){
+    const x=p.x-w.x,z=p.z-w.z,d=x*dx+z*dz,t=x*dz-z*dx
+    const speed=out?-15:15,keep=Math.max(-8,Math.min(8,-t*.62))
+    const desired=Math.atan2(s.air.x-speed*dx-keep*dz,s.air.z-speed*dz+keep*dx)
+    const a=s.yaw-desired
+    g.step({turn:Math.max(-1,Math.min(1,Math.atan2(Math.sin(a),Math.cos(a))*8)),climb:p.y<y-3,dive:p.y>y+6},1/60)
+    const gap=d-boundary(w,p.x,p.y,p.z)
+    peak=Math.max(peak,gap)
+    if(!p.gliding||Math.abs(t)>100||Math.abs(p.y-y)>100)return null
+    if(!saved&&gap>-42){save(g,'outlet-'+port.band);saved=true}
+    if(gap>300)out=true
+    if(out&&gap<-30)return {band:port.band,sector:port.sector,offset,frames:f+1,peak}
+  }
+  return null
+}
+report.outlets=w.faults.outlets.map(port=>{
+  for(const offset of [0,52,-52,91,-91,26,-26]){
+    const trip=sidePass(port,offset)
+    if(trip)return trip
+  }
+  throw Error('No round trip at outlet '+JSON.stringify(port))
+})
+
 function descend(g){
  const {s}=g,{p,rim:{well:w}}=s;
  const rows=new Set();
