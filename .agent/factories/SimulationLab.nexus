@@ -1,0 +1,74 @@
+{
+  "id": "SimulationLab",
+  "version": "1",
+  "inputs": {
+    "job": "object"
+  },
+  "outputs": {
+    "asset": "object"
+  },
+  "steps": [
+    {
+      "id": "wind",
+      "use": "audit.wind",
+      "version": "1",
+      "bind": {
+        "job": "input.job"
+      },
+      "config": {
+        "sampleSeconds": [
+          0,
+          3,
+          7,
+          15
+        ]
+      }
+    },
+    {
+      "id": "windGate",
+      "use": "QualityContract",
+      "version": "1",
+      "bind": {
+        "job": "wind.asset"
+      }
+    },
+    {
+      "id": "fire",
+      "use": "audit.fire",
+      "version": "1",
+      "bind": {
+        "job": "windGate.asset"
+      }
+    },
+    {
+      "id": "fireGate",
+      "use": "QualityContract",
+      "version": "1",
+      "bind": {
+        "job": "fire.asset"
+      }
+    },
+    {
+      "id": "collapse",
+      "use": "audit.collapse",
+      "version": "1",
+      "bind": {
+        "job": "fireGate.asset"
+      },
+      "config": {
+        "tolerance": 0.000001
+      }
+    },
+    {
+      "id": "collapseGate",
+      "use": "QualityContract",
+      "version": "1",
+      "bind": {
+        "job": "collapse.asset"
+      }
+    }
+  ],
+  "publish": {
+    "asset": "collapseGate.asset"
+  }
+}

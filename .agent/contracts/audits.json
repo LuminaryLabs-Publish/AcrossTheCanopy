@@ -1,0 +1,187 @@
+{
+  "checkpoint": {
+    "workflow": "WorldBuilder",
+    "needs": [],
+    "skill": "factory",
+    "factory": "WorldBuild",
+    "terms": [
+      "build checkpoint",
+      "generate world",
+      "world builder",
+      "seeded world"
+    ]
+  },
+  "replay": {
+    "workflow": "WorldBuilder",
+    "needs": [
+      "checkpoint"
+    ],
+    "skill": "persistence",
+    "factory": "WorldBuild",
+    "terms": [
+      "replay",
+      "reproduce",
+      "checkpoint drift"
+    ]
+  },
+  "structure": {
+    "workflow": "WorldInspector",
+    "needs": [
+      "checkpoint"
+    ],
+    "skill": "world",
+    "factory": "Settlement",
+    "terms": [
+      "supports",
+      "structure",
+      "settlement",
+      "anchors",
+      "skywell"
+    ]
+  },
+  "ecology": {
+    "workflow": "WorldInspector",
+    "needs": [
+      "checkpoint"
+    ],
+    "skill": "ecology",
+    "factory": "Root",
+    "terms": [
+      "root",
+      "ecology",
+      "habitat",
+      "tree hosts"
+    ]
+  },
+  "economy": {
+    "workflow": "WorldInspector",
+    "needs": [
+      "structure",
+      "ecology"
+    ],
+    "skill": "gameplay",
+    "factory": "Community",
+    "terms": [
+      "economy",
+      "harvest",
+      "trade",
+      "market"
+    ]
+  },
+  "wind": {
+    "workflow": "SimulationLab",
+    "needs": [
+      "structure"
+    ],
+    "skill": "world",
+    "factory": "Airflow",
+    "terms": [
+      "wind",
+      "updraft",
+      "thermal"
+    ]
+  },
+  "fire": {
+    "workflow": "SimulationLab",
+    "needs": [
+      "wind"
+    ],
+    "skill": "gameplay",
+    "factory": "Fire",
+    "terms": [
+      "fire",
+      "ignition",
+      "evacuation"
+    ]
+  },
+  "collapse": {
+    "workflow": "SimulationLab",
+    "needs": [
+      "ecology"
+    ],
+    "skill": "ecology",
+    "factory": "WoodCollapse",
+    "terms": [
+      "collapse",
+      "decay",
+      "fracture",
+      "regrowth"
+    ]
+  },
+  "shading": {
+    "workflow": "VisualLab",
+    "needs": [
+      "checkpoint"
+    ],
+    "skill": "rendering",
+    "factory": "PBRMaterials",
+    "terms": [
+      "shading",
+      "pbr",
+      "roughness",
+      "materials"
+    ]
+  },
+  "foliage": {
+    "workflow": "VisualLab",
+    "needs": [
+      "ecology"
+    ],
+    "skill": "ecology",
+    "factory": "FoliageCluster",
+    "terms": [
+      "foliage",
+      "leaf",
+      "crowns",
+      "density"
+    ]
+  },
+  "visual": {
+    "workflow": "VisualLab",
+    "needs": [
+      "shading",
+      "foliage"
+    ],
+    "skill": "visual-review",
+    "factory": "Atmosphere",
+    "terms": [
+      "visual review",
+      "screenshot",
+      "reference",
+      "compare",
+      "fog",
+      "steam"
+    ]
+  },
+  "streaming": {
+    "workflow": "PerformanceLab",
+    "needs": [
+      "checkpoint"
+    ],
+    "skill": "performance",
+    "factory": "Streaming",
+    "terms": [
+      "streaming",
+      "texture",
+      "lod",
+      "upload",
+      "prefetch"
+    ]
+  },
+  "hardware": {
+    "workflow": "PerformanceLab",
+    "needs": [
+      "streaming"
+    ],
+    "skill": "performance",
+    "factory": "Optimization",
+    "terms": [
+      "hardware",
+      "fps",
+      "frame time",
+      "performance",
+      "4k",
+      "gpu"
+    ]
+  }
+}

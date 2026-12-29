@@ -17,7 +17,8 @@ const dep=json('source/package.json').dependencies.nexusengine
 if(!dep.endsWith('#'+spec.pin)||lock[''].dependencies.nexusengine!==dep||
  lock['node_modules/nexusengine'].resolved.split('#')[1]!==spec.pin)throw Error('Monarch pin drift')
 const require=createRequire(path('source/package.json'))
-const {createEngine,defineRuntimeKit}=await import(pathToFileURL(require.resolve('nexusengine')))
+const modulePath=require.resolve('nexusengine')
+const {createEngine,defineRuntimeKit}=await import(pathToFileURL(modulePath))
 const topics=local('knowledge/index.json')
 const matched=(q,words)=>words.some(w=>q.includes(w))
 function route(query){
@@ -70,7 +71,7 @@ const execute=(args,cwd='source')=>{
 const sha=data=>createHash('sha256').update(data).digest('hex')
 const steps={
  Bootstrap:s=>({version:spec.version,engine:spec.pin,task:s.task,revision:s.revision}),
- Router:s=>({route:route(s.query)}),
+ Router:s=>({route:s.targets?{intent:s.task,nodes:s.targets}:route(s.query)}),
  Inventory:s=>({inventory:{gameFactories:json('source/production/AcrossTheCanopy.nexus').steps.length,
    spines:ls(path('.agent/spines')).length,skills:spec.skills.length}}),
  Knowledge:s=>({knowledge:s.route.topics.map(id=>local('knowledge/'+id+'.json'))}),
@@ -89,33 +90,45 @@ const steps={
  Reconciliation:s=>({next:s.issues.length?'Inspect producer, repair and repeat checks':'Review remaining gaps and record evidence',pending:s.entry??null}),
  Evidence:s=>({evidence:{source:'.agent/evidence/rimwatch.json',current:s.baseline===s.revision,results:s.result??null}}),
  Release:s=>{
-   const open=[...s.issues]
+   const open=[...s.issues,'Select a verified 0.2.0 checkpoint for release']
    if(!s.visualApproved)open.push('Visual approval')
    if(!s.performanceProof.hardware||!s.performanceProof.accepted||!(s.performanceProof.fps>=60))open.push('Sustained hardware qualification')
    return {ready:open.length===0,open,publish:false}
  }
 }
-const docs=new Map()
-for(const id of ['AcrossTheCanopyKit',...spec.routes]){
- const doc=local((['AcrossTheCanopyKit','Router','Bootstrap'].includes(id)?'app/':'factories/')+id+'.nexus')
- if(doc.id!==id||!steps[id]&&id!=='AcrossTheCanopyKit')throw Error('Invalid document '+id)
- docs.set(id,doc)
+const root=local('app/AcrossTheCanopyKit.nexus')
+function legacy(){
+  const docs=new Map()
+  for(const id of spec.routes){
+   const doc=local((['Router','Bootstrap'].includes(id)?'app/':'factories/')+id+'.nexus')
+   if(doc.id!==id||!steps[id]&&id!=='AcrossTheCanopyKit')throw Error('Invalid document '+id)
+   docs.set(id,doc)
+  }
+  if(JSON.stringify(root.steps.map(x=>x.use))!==JSON.stringify(spec.routes))throw Error('Kit sequence drift')
+  const engine=createEngine({sequence:{resolve:id=>docs.get(id)}})
+  engine.installKit(defineRuntimeKit({id:'across-canopy-kit',operations:spec.routes.map(id=>({
+   id:'kit.'+id,version:'1',revision:sha(text('.agent/app/runtime.mjs')),inputs:{job:'object'},outputs:{asset:'object'},
+   execute:({job})=>({asset:{...job,...steps[id](job)}})
+  }))}))
+  return engine.n.sequence
 }
-const root=docs.get('AcrossTheCanopyKit')
-if(JSON.stringify(root.steps.map(x=>x.use))!==JSON.stringify(spec.routes))throw Error('Kit sequence drift')
-const engine=createEngine({sequence:{resolve:id=>docs.get(id)}})
-engine.installKit(defineRuntimeKit({id:'across-canopy-kit',operations:spec.routes.map(id=>({
- id:'kit.'+id,version:'1',revision:sha(text('.agent/app/runtime.mjs')),inputs:{job:'object'},outputs:{asset:'object'},
- execute:({job})=>({asset:{...job,...steps[id](job)}})
-}))}))
-const seq=engine.n.sequence
+let generalSequence
 async function run(job){
+ const seq=generalSequence??=legacy()
  const inputs={job},lint=seq.lint(root,{inputs})
  if(!lint.ok)throw Error(JSON.stringify(lint.diagnostics))
  return (await seq.run(root,inputs,{record:true,lock:seq.prepare(root).lock})).outputs.asset
 }
+export function auditEnvironment(){
+ return {root,steps,createEngine,defineRuntimeKit,engine:spec.pin,build:buildId(),revision:sha(text('.agent/app/runtime.mjs'))}
+}
 export async function call(task,args={}){
  if(!args||typeof args!=='object'||Array.isArray(args)||!spec.tools.includes(task))throw Error('Unknown tool')
+ if(args.audit===true||['node','workflow','checkpoint','retry','stage','seed','day','address','scenario'].some(k=>k in args)){
+   const {audit}=await import('./audits.mjs')
+   return audit(auditEnvironment(),task,args)
+ }
+ if(args.mode!==undefined&&!['readback','probe'].includes(args.mode))throw Error('Display qualification requires a checkpoint')
  const {query=({profile:'performance',capture:'skywell',compare:'skywell',references:'skywell',factory:args.factory==='PlanetHistory'?'planetary':args.factory?.startsWith('Wood')?'wood':args.factory==='FungalOcean'?'ocean':args.factory==='Root'?'roots':args.factory==='Trunk'?'trunks':'forest',release:'performance'})[task]??task,factory,entry,log,run:perform=false,mode}=args
  if(typeof query!=='string'||query.length>1500||typeof perform!=='boolean'||(log!==undefined&&(typeof log!=='string'||log.length>4000)))throw Error('Invalid request')
  if(factory!==undefined&&(typeof factory!=='string'||!/^[A-Za-z0-9]+$/.test(factory)))throw Error('Invalid factory')

@@ -3,12 +3,15 @@ import {spawnSync} from 'node:child_process'
 import {readFileSync,readdirSync} from 'node:fs'
 import {fileURLToPath} from 'node:url'
 const base=fileURLToPath(new URL('../',import.meta.url))
-const read=k=>readFileSync(base+k,'utf8')
+const read=k=>readFileSync(base+k,'utf8').replaceAll('\r\n','\n')
 const spec=JSON.parse(read('contracts/kit.json'))
 const plugin=JSON.parse(read('.codex-plugin/plugin.json'))
 const mcp=JSON.parse(read(plugin.mcpServers)).mcpServers.canopy
 assert.equal(plugin.version,spec.version)
-assert.equal(readdirSync(base+'factories').length,15)
+const inventory=Object.keys(JSON.parse(read('contracts/audits.json')))
+const factories=[...spec.routes.slice(2),'QualityContract','WorldBuilder','WorldInspector','SimulationLab','VisualLab','PerformanceLab']
+assert.deepEqual(readdirSync(base+'factories').sort(),factories.map(f=>f+'.nexus').sort())
+assert.equal(inventory.length,13)
 assert.equal(readdirSync(base+plugin.skills).length,19)
 const requests=[{method:'initialize',params:{protocolVersion:'2025-06-18'}},{method:'tools/list'}]
 function add(task,args){
@@ -22,6 +25,11 @@ const routes=spec.skills.map(id=>{
  const tool=body.match(/Call .canopy\.([a-z]+)/)[1]
  return add(tool,{query:id})
 })
+const targeted=add('inspect',{audit:true,query:'inspect fire'})
+const wrongNode=add('validate',{node:'invalid',run:true})
+const wrongId=add('diagnose',{checkpoint:'../bad'})
+const previewDisplay=add('profile',{mode:'display',run:false,audit:true})
+const wrongDisplay=add('profile',{mode:'display',run:true})
 const invalid=add('reconcile',{entry:{goal:'incomplete'}})
 const bad=add('release',{run:true})
 const drift=add('dependencies',{factory:'MissingProducer'})
@@ -43,7 +51,11 @@ assert.ok(lines[invalid].error&&lines[bad].error)
 assert.ok(get(drift).dependencies.errors.includes('Unbound MissingProducer'))
 assert.equal(read('spine.jsonl'),before)
 const sky=get(probe[2])
-assert.deepEqual(sky.drift,[])
+assert.deepEqual(sky.drift,get(probe[0]).revision===JSON.parse(read('evidence/rimwatch.json')).build?[]:['Game changed since Rimwatch evidence'])
+assert.deepEqual(get(targeted).nodes.map(x=>x.node),['fire'])
+assert.equal(get(previewDisplay).nodes[0].node,'hardware')
+assert.ok([wrongNode,wrongId,wrongDisplay].every(i=>lines[i].error))
+assert.deepEqual(lines[1].result.tools.find(t=>t.name==='canopy.validate').inputSchema.properties.node.enum,['all',...inventory])
 assert.equal(sky.knowledge.length,3)
 assert.ok(sky.reference.views.overhead&&sky.knowledge.some(k=>k.gap.includes('trunk')))
 for(const id of ['Forest','Skywell','Vegetation','LOD'])assert.ok(sky.dependencies.producers.some(p=>p.id===id))

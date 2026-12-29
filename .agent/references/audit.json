@@ -1,0 +1,50 @@
+{
+  "version": 1,
+  "seed": 41731,
+  "tolerance": 180,
+  "poses": {
+    "overhead": [
+      -85,
+      1170,
+      -1630,
+      -0.1,
+      -1.285
+    ],
+    "oblique": [
+      -105,
+      375,
+      -1660,
+      -0.27,
+      -0.835
+    ],
+    "flight": [
+      1130,
+      -38,
+      -2016,
+      -1.47,
+      -0.22
+    ],
+    "stacking": [
+      244,
+      -19973,
+      -2324,
+      -0.72,
+      0.05
+    ],
+    "fungalOcean": [
+      -50,
+      -22725,
+      -2057,
+      -1.5708,
+      -0.12
+    ]
+  },
+  "criteria": {
+    "shading": "Compare bark, leaf and water under moving light. Reject plastic highlights or stretched UVs.",
+    "foliage": "Review overhead density and varied crown silhouettes. Keep the side passages legible.",
+    "stacking": "Check supported fallen timber, irregular breaks, contact and believable regrowth.",
+    "fungalOcean": "Check wet mycelium, water, rising steam and readable cave forms through fog.",
+    "streaming": "Watch the same path in motion. Reject texture pops, visible seams and stalls.",
+    "cohesion": "Check consistent scale, tree attachment and the transition from the rim to flooded caves."
+  }
+}

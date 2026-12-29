@@ -1,6 +1,63 @@
-# AcrossTheCanopy-Kit 0.1.0
+# AcrossTheCanopy-Kit 0.2.0
 
-Start in a trusted AcrossTheCanopy checkout with Node 24, Codex CLI and the game dependencies installed. The existing Monarch 0.0.8 source pin is authoritative even though the package labels itself 0.0.7.
+Start with one checkpoint. Ask for the failed node, then follow its immediate inputs. All 19 skills share the same 15 MCP tools. No gameplay process loads this Kit.
+
+## Quick start
+
+From the repository root use Node 24, or Node 22.23 with module hooks for the compatibility check. Keep the game lock at Monarch 0.0.8 (`7f5f0125d`).
+
+```sh
+(cd source && npm ci)
+node .agent/tests/check.mjs
+node .agent/tests/workflows.mjs
+node .agent/app/runtime.mjs factory '{"node":"checkpoint","run":true,"seed":41731}'
+```
+
+Copy the 64-character checkpoint digest into `ID` in the examples. The CLI command name is also the suffix of each `canopy.*` MCP tool.
+
+```sh
+node .agent/app/runtime.mjs inspect '{"audit":true,"query":"check tree supports"}'
+node .agent/app/runtime.mjs validate '{"checkpoint":"ID","node":"structure","run":true}'
+node .agent/app/runtime.mjs diagnose '{"checkpoint":"ID"}'
+node .agent/app/runtime.mjs diagnose '{"checkpoint":"ID","node":"structure"}'
+node .agent/app/runtime.mjs validate '{"checkpoint":"ID","node":"structure","run":true,"retry":true}'
+```
+
+The last command requires an unresolved node. Correct the input or provider first. Rebuild the checkpoint after game changes. Recreate a damaged slice by running WorldBuilder with its original recipe. Retry rechecks only the selected fault, affected nodes previously attempted and any missing prerequisites. A failed upstream check blocks its consumers. The Kit never edits a game file as part of recovery.
+
+## Node directory
+
+| Workflow | Select one node | Source of truth |
+| --- | --- | --- |
+| WorldBuilder | checkpoint, replay | Production recipe, stages, content digest and Sequence lock |
+| WorldInspector | structure, ecology, economy | Deck sockets, hosts, habitat, trade and supply |
+| SimulationLab | wind, fire, collapse | Live wind sampling, evacuation timeline and wood ledger |
+| VisualLab | shading, foliage, visual | PBR samples, connected LODs and reviewed views |
+| PerformanceLab | streaming, hardware | Flight forecast, upload limits and measured frame traces |
+
+Use `workflow` instead of `node` for a whole named workflow. Use `audit:true` with a specific query for free-text routing. When a summary gives a failing node, use its exact name. The route directory is `contracts/audits.json`. Only selected factory steps and their QualityContract checks enter the projected Monarch sequence. Non-audit calls retain the original tools below.
+
+WorldBuilder accepts `seed`, three integer cell coordinates in `address`, `day`, `scenario` and `stage`. Stops are FungalOcean, Root, Trunk, WoodStructure, WoodDecay, WoodCollapse, WoodRenewal, WoodValidation, PlanetHistory and WorldBuild (default). Use a populated grove for WorldBuild. The checkpoint stores compact per-node facts under ignored `evidence/workflows/ID/`. It contains no baked mesh buffers. A partial stop cannot certify later stages. The 64px production map samples test contracts only.
+
+## Evidence and acceptance
+
+Use the default warning checkpoint, seed 41731, day 1 and address [0,0,0] for the reference set. Build the game first. Set PLAYWRIGHT_MODULE to the installed Playwright ESM URL and CHROME_PATH if Chrome is outside its default location. Capture and profile reserve the local preview port 4281. They use isolated browser state.
+
+```sh
+node .agent/app/runtime.mjs capture '{"checkpoint":"ID","run":true}'
+node .agent/app/runtime.mjs compare '{"checkpoint":"ID"}'
+node .agent/app/runtime.mjs profile '{"checkpoint":"ID","run":true,"mode":"probe"}'
+node .agent/app/runtime.mjs validate '{"checkpoint":"ID","node":"all","run":true}'
+node .agent/app/runtime.mjs release '{"checkpoint":"ID"}'
+```
+
+Review the five original PNGs in `capture/` against `references/canopy.json` and `references/audit.json`. Also inspect streaming in motion. Record an actual human decision as `review.json` alongside `checkpoint.json` with strings `reviewer`, `notes`, ISO `reviewedAt`, the exact `checkpoint`, game `build`, `capture` digest from compare, boolean `approved`, and a `criteria` object with individual booleans for shading, foliage, stacking, fungalOcean, streaming and cohesion. This is a human attestation, not a digital signature. Any capture change requires review again. Validate the visual node after review.
+
+Use profile mode `display` only on a physical native 4K display for the full protocol (three repetitions of six routes plus 30 minutes in flight). The other modes cannot grant approval. PerformanceLab remeasures recorded traces with the game's frame criteria and checks the stricter shared policy. No upscaling. The release command re-evaluates every node without writing or publishing. Overall evidence is open until every gate passes. A passing test suite alone is insufficient.
+
+For compatibility, run `node .agent/tests/compat.mjs PATH_TO_CLEAN_ENGINE_CHECKOUT` at the exact commit in `contracts/kit.json`. The 0.0.9 branch still labels the package 0.0.8. Test-only module hooks load the candidate into the Kit and the game production graph within one process.
+
+## Plugin installation and existing tools
 
 ```sh
 (cd source && npm ci)
@@ -20,10 +77,10 @@ Start a fresh Codex session in the repository. If the MCP process starts elsewhe
 4. Use canopy.diagnose with log and query. Fix shared causes and repeat. Use canopy.references and canopy.compare for human review of matched shots. Reference descriptions preserve the two supplied views. No photo files are bundled.
 5. With a local preview on port 4173, Playwright and Chrome configured per docs/RIMWATCH.md, canopy.capture with run true captures the opening. canopy.profile with run true defaults to one software frame. Use mode probe for a hardware diagnostic. Generated reports land under .agent/evidence/capture or profile. Neither diagnostic grants release approval.
 6. After each pass use canopy.reconcile with an entry containing goal, decision, evidence, gaps and next as strings. Supply only approved factual updates. Read canopy.spine to confirm. New directions supersede prior decisions by reference. Preserve existing lines. Maintain knowledge records separately when design intent changes.
-7. Use canopy.release for a readiness report. It checks the game fingerprint and recorded visual and hardware gates. Publishing always requires separate authorization.
+7. Use canopy.release with a checkpoint for a readiness report. Without a checkpoint it reports the historical gaps. Publishing always requires separate authorization.
 
 ## Ownership
 
-app/AcrossTheCanopyKit.nexus sequences Bootstrap, Router and 15 production documents. app/runtime.mjs owns the registered providers and isolates writes from sequence evaluation. tools/server.mjs exposes the same contracts over newline-delimited JSON-RPC. The CLI accepts the tool suffix and optional JSON arguments. Tests launch the configured MCP command, enumerate skills and tools, replay Forest and run focused checks. The game evidence baseline is evidence/rimwatch.json. Refresh it only from measured outcomes. Treat a changed build as unverified until reconciled.
+app/AcrossTheCanopyKit.nexus sequences Bootstrap, Router and 15 original documents. Audit projections use the same entry point plus the selected workflow documents and QualityContract. app/runtime.mjs owns the registered providers and isolates writes from sequence evaluation. tools/server.mjs exposes the same contracts over newline-delimited JSON-RPC. The CLI accepts the tool suffix and optional JSON arguments. Tests launch the configured MCP command, enumerate skills and tools, replay Forest and run focused checks. The game evidence baseline is evidence/rimwatch.json. Refresh it only from measured outcomes. Treat a changed build as unverified until reconciled.
 
 The Skywell is an irregular opening through overlapping crowns. A solid-looking canopy viewed from above must still permit side flight among trees. The ring of exposed stems is a known visual gap. Preserve working movement while correcting forest growth, then verify visual density across detail levels.

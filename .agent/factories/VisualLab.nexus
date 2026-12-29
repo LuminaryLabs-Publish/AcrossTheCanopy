@@ -1,0 +1,84 @@
+{
+  "id": "VisualLab",
+  "version": "1",
+  "inputs": {
+    "job": "object"
+  },
+  "outputs": {
+    "asset": "object"
+  },
+  "steps": [
+    {
+      "id": "shading",
+      "use": "audit.shading",
+      "version": "1",
+      "bind": {
+        "job": "input.job"
+      },
+      "config": {
+        "surfaces": [
+          "bark",
+          "leaf",
+          "moss",
+          "fungi",
+          "timber",
+          "hemp",
+          "fabric",
+          "bronze",
+          "stone",
+          "verdigris"
+        ]
+      }
+    },
+    {
+      "id": "shadingGate",
+      "use": "QualityContract",
+      "version": "1",
+      "bind": {
+        "job": "shading.asset"
+      }
+    },
+    {
+      "id": "foliage",
+      "use": "audit.foliage",
+      "version": "1",
+      "bind": {
+        "job": "shadingGate.asset"
+      },
+      "config": {
+        "lods": [
+          0,
+          1,
+          2
+        ]
+      }
+    },
+    {
+      "id": "foliageGate",
+      "use": "QualityContract",
+      "version": "1",
+      "bind": {
+        "job": "foliage.asset"
+      }
+    },
+    {
+      "id": "visual",
+      "use": "audit.visual",
+      "version": "1",
+      "bind": {
+        "job": "foliageGate.asset"
+      }
+    },
+    {
+      "id": "visualGate",
+      "use": "QualityContract",
+      "version": "1",
+      "bind": {
+        "job": "visual.asset"
+      }
+    }
+  ],
+  "publish": {
+    "asset": "visualGate.asset"
+  }
+}

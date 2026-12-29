@@ -1,0 +1,69 @@
+{
+  "id": "WorldInspector",
+  "version": "1",
+  "inputs": {
+    "job": "object"
+  },
+  "outputs": {
+    "asset": "object"
+  },
+  "steps": [
+    {
+      "id": "structure",
+      "use": "audit.structure",
+      "version": "1",
+      "bind": {
+        "job": "input.job"
+      },
+      "config": {
+        "minDecks": 1
+      }
+    },
+    {
+      "id": "structureGate",
+      "use": "QualityContract",
+      "version": "1",
+      "bind": {
+        "job": "structure.asset"
+      }
+    },
+    {
+      "id": "ecology",
+      "use": "audit.ecology",
+      "version": "1",
+      "bind": {
+        "job": "structureGate.asset"
+      },
+      "config": {
+        "minTrees": 1
+      }
+    },
+    {
+      "id": "ecologyGate",
+      "use": "QualityContract",
+      "version": "1",
+      "bind": {
+        "job": "ecology.asset"
+      }
+    },
+    {
+      "id": "economy",
+      "use": "audit.economy",
+      "version": "1",
+      "bind": {
+        "job": "ecologyGate.asset"
+      }
+    },
+    {
+      "id": "economyGate",
+      "use": "QualityContract",
+      "version": "1",
+      "bind": {
+        "job": "economy.asset"
+      }
+    }
+  ],
+  "publish": {
+    "asset": "economyGate.asset"
+  }
+}

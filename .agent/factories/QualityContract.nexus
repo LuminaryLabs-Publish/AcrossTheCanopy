@@ -1,0 +1,63 @@
+{
+  "id": "QualityContract",
+  "version": "1",
+  "inputs": {
+    "job": "object"
+  },
+  "outputs": {
+    "asset": "object"
+  },
+  "steps": [
+    {
+      "id": "assess",
+      "use": "audit.assess",
+      "version": "1",
+      "bind": {
+        "job": "input.job"
+      },
+      "config": {
+        "version": "0.2.0",
+        "resolution": [
+          3840,
+          2160
+        ],
+        "fps": 60,
+        "low": 55,
+        "maxUpload": 4194304,
+        "maxTextures": 268435456,
+        "maxStalls": 0,
+        "maxHeapGrowth": 134217728,
+        "seconds": 120,
+        "repeat": 3,
+        "endurance": 1800,
+        "routes": [
+          "settlement",
+          "flight",
+          "cavern",
+          "lift",
+          "storyNormal",
+          "signal"
+        ],
+        "views": [
+          "overhead",
+          "oblique",
+          "flight",
+          "stacking",
+          "fungalOcean"
+        ],
+        "criteria": [
+          "shading",
+          "foliage",
+          "stacking",
+          "fungalOcean",
+          "streaming",
+          "cohesion"
+        ],
+        "requireHuman": true
+      }
+    }
+  ],
+  "publish": {
+    "asset": "assess.asset"
+  }
+}

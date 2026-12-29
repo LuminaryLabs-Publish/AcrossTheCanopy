@@ -1,0 +1,59 @@
+{
+  "id": "PerformanceLab",
+  "version": "1",
+  "inputs": {
+    "job": "object"
+  },
+  "outputs": {
+    "asset": "object"
+  },
+  "steps": [
+    {
+      "id": "streaming",
+      "use": "audit.streaming",
+      "version": "1",
+      "bind": {
+        "job": "input.job"
+      },
+      "config": {
+        "latencies": [
+          0,
+          150,
+          600
+        ],
+        "banks": [
+          -0.8,
+          0,
+          0.8
+        ]
+      }
+    },
+    {
+      "id": "streamingGate",
+      "use": "QualityContract",
+      "version": "1",
+      "bind": {
+        "job": "streaming.asset"
+      }
+    },
+    {
+      "id": "hardware",
+      "use": "audit.hardware",
+      "version": "1",
+      "bind": {
+        "job": "streamingGate.asset"
+      }
+    },
+    {
+      "id": "hardwareGate",
+      "use": "QualityContract",
+      "version": "1",
+      "bind": {
+        "job": "hardware.asset"
+      }
+    }
+  ],
+  "publish": {
+    "asset": "hardwareGate.asset"
+  }
+}

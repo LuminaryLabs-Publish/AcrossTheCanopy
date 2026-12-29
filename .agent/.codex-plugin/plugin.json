@@ -1,7 +1,7 @@
 {
   "name": "across-the-canopy-kit",
-  "version": "0.1.0",
-  "description": "Plan, inspect and verify Across the Canopy with Monarch 0.0.8.",
+  "version": "0.2.0",
+  "description": "Build and replay world checkpoints. Audit structure, simulation, visual quality and native 4K performance by node through Monarch.",
   "skills": "./skills/",
   "mcpServers": "./.mcp.json"
 }

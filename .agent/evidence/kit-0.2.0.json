@@ -1,0 +1,311 @@
+{
+  "version": "0.2.0",
+  "base": "0c5404b4ce40b7de279ab78be6232d79c3057c87",
+  "scope": ".agent/",
+  "recordedAt": "2026-12-29T17:34:17.247Z",
+  "game": {
+    "build": "e7d2dea1b4343a5c4274594721e9362f5ec9e4289ad84a839422ba6b0be510ea",
+    "unchangedPin": "7f5f0125d267c2b42e067b9f914b9d0c8bec60b3",
+    "checkpoint": "7f26a72c48b3d6a32d961591dc0011b1fa466a394204d80518df4a6bc80a17d4",
+    "seed": 41731,
+    "productionOutput": "sha256:677a52455e2ed42aa35a82ee59fa8b3e4b818acdb13abdea66ad8ea762c46430",
+    "stages": 56,
+    "resources": 36
+  },
+  "compatibility": {
+    "branch": "0.0.9",
+    "commit": "c4820cd95900292ed1a704b8fbbc41e8580e0e51",
+    "packageLabel": "0.0.8",
+    "scope": "Isolated import of both Kit and game factory sequences. No engine repin or browser migration.",
+    "sameWorldOutput": "sha256:677a52455e2ed42aa35a82ee59fa8b3e4b818acdb13abdea66ad8ea762c46430",
+    "script": "node .agent/tests/compat.mjs PATH_TO_CHECKOUT"
+  },
+  "tests": {
+    "workflows": 5,
+    "nodes": 13,
+    "skills": 19,
+    "tools": 15,
+    "game": 364,
+    "focusedGame": 19,
+    "vite": "Passed. Browser externalization and chunk size warnings.",
+    "legacy": [
+      "ocean",
+      "root",
+      "trunk",
+      "Forest",
+      "stale Rimwatch proof retained"
+    ],
+    "recovery": {
+      "cause": "Altered the structure slice in a disposable checkpoint. Denied the changed digest and blocked dependents. Reinstated original slice.",
+      "executed": [
+        "structure",
+        "economy",
+        "wind",
+        "fire"
+      ],
+      "reused": [
+        "checkpoint",
+        "ecology"
+      ],
+      "otherReceiptsUnchanged": 8,
+      "restart": {
+        "executed": [
+          "fire"
+        ],
+        "reused": [
+          "checkpoint",
+          "structure",
+          "wind"
+        ]
+      }
+    },
+    "commands": [
+      "node .agent/tests/check.mjs",
+      "node .agent/tests/workflows.mjs",
+      "node .agent/tests/ocean.mjs",
+      "node .agent/tests/trunk.mjs",
+      "cd source && node --test --test-reporter=dot --test-concurrency=4 \"test/*.test.js\" && node node_modules/vite/bin/vite.js build --outDir ../.agent/evidence/workflows/validation-dist --logLevel warn"
+    ]
+  },
+  "audits": [
+    {
+      "node": "checkpoint",
+      "status": "passed",
+      "metrics": {
+        "id": "7f26a72c48b3d6a32d961591dc0011b1fa466a394204d80518df4a6bc80a17d4",
+        "seed": 41731,
+        "stage": "WorldBuild",
+        "stages": 56,
+        "resources": 36,
+        "output": "sha256:677a52455e2ed42aa35a82ee59fa8b3e4b818acdb13abdea66ad8ea762c46430"
+      },
+      "reason": null
+    },
+    {
+      "node": "replay",
+      "status": "passed",
+      "metrics": {
+        "id": "7f26a72c48b3d6a32d961591dc0011b1fa466a394204d80518df4a6bc80a17d4",
+        "seed": 41731,
+        "stage": "WorldBuild",
+        "stages": 56,
+        "resources": 36,
+        "output": "sha256:677a52455e2ed42aa35a82ee59fa8b3e4b818acdb13abdea66ad8ea762c46430"
+      },
+      "reason": null
+    },
+    {
+      "node": "structure",
+      "status": "passed",
+      "metrics": {
+        "site": "0:0:0",
+        "sections": 188,
+        "decks": 24,
+        "broken": []
+      },
+      "reason": null
+    },
+    {
+      "node": "ecology",
+      "status": "passed",
+      "metrics": {
+        "roots": 18,
+        "trunks": 18,
+        "unsupported": []
+      },
+      "reason": null
+    },
+    {
+      "node": "economy",
+      "status": "passed",
+      "metrics": {
+        "town": "Braidwood",
+        "people": 8000,
+        "harvest": 0.08946806917466925,
+        "demand": 0.18151198011796063,
+        "goods": "gears",
+        "wants": "cord",
+        "actions": 12
+      },
+      "reason": null
+    },
+    {
+      "node": "wind",
+      "status": "passed",
+      "metrics": {
+        "samples": 12,
+        "minLift": 2.0994677017765953,
+        "maxLift": 3.62694328705461
+      },
+      "reason": null
+    },
+    {
+      "node": "fire",
+      "status": "passed",
+      "metrics": {
+        "ignitions": 24,
+        "lost": 24,
+        "evacuated": 24,
+        "seconds": 87.7789060403824
+      },
+      "reason": null
+    },
+    {
+      "node": "collapse",
+      "status": "passed",
+      "metrics": {
+        "events": 26,
+        "pieces": 44,
+        "impacts": 1,
+        "stems": 28,
+        "maxDrop": 72.43337021708794,
+        "residual": 1.2846612662542611e-11
+      },
+      "reason": null
+    },
+    {
+      "node": "shading",
+      "status": "passed",
+      "metrics": {
+        "samplePixels": 64,
+        "materials": 10,
+        "maps": 4,
+        "missing": []
+      },
+      "reason": null
+    },
+    {
+      "node": "foliage",
+      "status": "passed",
+      "metrics": {
+        "triangles": [
+          148404,
+          123108,
+          98820
+        ],
+        "orchard": 918,
+        "attachments": 0
+      },
+      "reason": null
+    },
+    {
+      "node": "visual",
+      "status": "unverified",
+      "metrics": {
+        "views": [
+          "overhead",
+          "oblique",
+          "flight",
+          "stacking",
+          "fungalOcean"
+        ],
+        "capture": "74bcceb3a3061809508240242981d6aec0bc22a347b0c65b2430f694d3203ada",
+        "reference": "256715da871b4b4db59e3fc82f50dc23243b30a1db8a9b22672c4a66ff29bf57",
+        "approved": false,
+        "accepted": []
+      },
+      "reason": "Awaiting human review of 74bcceb3a3061809508240242981d6aec0bc22a347b0c65b2430f694d3203ada"
+    },
+    {
+      "node": "streaming",
+      "status": "passed",
+      "metrics": {
+        "cases": 648,
+        "missed": 0,
+        "sections": 188,
+        "upload": 4194304,
+        "textureBytes": 268435456
+      },
+      "reason": null
+    },
+    {
+      "node": "hardware",
+      "status": "unverified",
+      "metrics": {
+        "diagnostic": true,
+        "runs": 1,
+        "route": "skywell",
+        "fps": 59.995892973178364,
+        "low": 44.733631583567295
+      },
+      "reason": "Diagnostic only. Physical display and endurance still required."
+    }
+  ],
+  "captures": {
+    "resolution": [
+      3840,
+      2160
+    ],
+    "scope": "Local hardware, disposable game saves. Full frames remain in ignored checkpoint storage.",
+    "views": [
+      {
+        "name": "overhead",
+        "position": [
+          -71.38161375745223,
+          1011.2281975444388,
+          -1773.8518860615552
+        ],
+        "sha256": "5907ddc2cd6dea10e2ee19ee8fcdac8fe609695135dea09bb81b61474ae90fae"
+      },
+      {
+        "name": "oblique",
+        "position": [
+          -63.18669203744134,
+          305.7700749132557,
+          -1813.329067666324
+        ],
+        "sha256": "cff6ccef51326479dea1f1c736e84f720386ce4b56f3679aa50e028b3f595357"
+      },
+      {
+        "name": "flight",
+        "position": [
+          1223.861469623859,
+          -33.844763134167344,
+          -2042.8700797380466
+        ],
+        "sha256": "5d1f23682d2ca3b954944272c5725f2168f6b26e719a9275d85d5dcbcd5e6c47"
+      },
+      {
+        "name": "stacking",
+        "position": [
+          305.51890811986146,
+          -19959.60862812782,
+          -2396.828215531454
+        ],
+        "sha256": "ddf68a773ad523e2824f259f38b9a968c7a8424ca5390a344470854d5216a5fb"
+      },
+      {
+        "name": "fungalOcean",
+        "position": [
+          36.20110843004508,
+          -22731.743414383363,
+          -2072.827243157324
+        ],
+        "sha256": "fbaec128395bb6e1e991eb9956af96e15c3f24291e58978ab2c58f9cd9218fc4"
+      }
+    ],
+    "observations": "The oblique view still exposes bare trunks. Repeated fallen timber and smooth cave surfaces need art review."
+  },
+  "probe": {
+    "mode": "offscreen GPU diagnostic",
+    "route": "skywell",
+    "seconds": 18,
+    "gpu": "ANGLE (NVIDIA, NVIDIA GeForce RTX 4070 SUPER (0x00002783) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+    "resolution": [
+      3840,
+      2160
+    ],
+    "fps": 59.995892973178364,
+    "onePercentLow": 44.733631583567295,
+    "gpuP99": 6.554624,
+    "streamStalls": 1
+  },
+  "release": {
+    "ready": false,
+    "open": [
+      "human visual review",
+      "physical native 4K frame timing and endurance"
+    ],
+    "publish": false
+  }
+}

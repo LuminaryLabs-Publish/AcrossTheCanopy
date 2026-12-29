@@ -1,0 +1,47 @@
+{
+  "id": "WorldBuilder",
+  "version": "1",
+  "inputs": {
+    "job": "object"
+  },
+  "outputs": {
+    "asset": "object"
+  },
+  "steps": [
+    {
+      "id": "checkpoint",
+      "use": "audit.checkpoint",
+      "version": "1",
+      "bind": {
+        "job": "input.job"
+      }
+    },
+    {
+      "id": "checkpointGate",
+      "use": "QualityContract",
+      "version": "1",
+      "bind": {
+        "job": "checkpoint.asset"
+      }
+    },
+    {
+      "id": "replay",
+      "use": "audit.replay",
+      "version": "1",
+      "bind": {
+        "job": "checkpointGate.asset"
+      }
+    },
+    {
+      "id": "replayGate",
+      "use": "QualityContract",
+      "version": "1",
+      "bind": {
+        "job": "replay.asset"
+      }
+    }
+  ],
+  "publish": {
+    "asset": "replayGate.asset"
+  }
+}
