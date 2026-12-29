@@ -422,7 +422,9 @@ function history(site, stand) {
     if (age < 0) continue;
     const colony = r8 ? (r8.fungi ?? site.moisture) : 0;
     const binding = fungalBinding(site.moisture,site.light,colony);
-    const decay = r8 ? 0.6 + 0.8 * (r8.decay ?? 0.5) : 1;
+    const bed=site.history;
+    const climate=bed?1+bed.weight*(.19*(bed.heat-.5)+.28*(bed.water-.5)-.1*bed.compact):1;
+    const decay = (r8 ? 0.6 + 0.8 * (r8.decay ?? 0.5) : 1)*climate;
     const life = Math.round(((i < old ? 86 : 32) + (binding ? 30 + 20 * colony : 0)) / decay);
     const change = (offset, type, cause) => {
       if (age >= offset) events.push({ id, day: date + offset, type, cause });
@@ -520,7 +522,9 @@ function collect(site, stand, tree) {
         : clamp(
             (fork ? 0.44 : 0.08) + site.density * 0.31 + random(seed, 'litter') * 0.35 - 0.18 * site.wind,
           );
-      const soil = stand.cohort ? rootingSoil(initialSoil,stand.cohort,dead||fork?1:.82) : initialSoil;
+      const legacy=dead&&site.history?site.history.weight*site.history.nutrient*tree.rot*.37:0;
+      const bed=initialSoil+(1-initialSoil)*legacy;
+      const soil = stand.cohort ? rootingSoil(bed,stand.cohort,dead||fork?1:.82) : bed;
       const water = clamp(site.moisture * (0.7 + random(seed, 'drip') * 0.43 + soil * 0.34));
       const opening = stand.events.some((e) => e.type === 'collapse') ? 0.13 : 0;
       const light = clamp(

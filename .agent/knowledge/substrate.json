@@ -28,7 +28,9 @@
     "source/src/living/ocean-floor.js",
     "source/src/regions/ocean-mesh.js",
     "source/src/living/bearings.js",
-    "scripts/survey-bearings.mjs"
+    "scripts/survey-bearings.mjs",
+    "source/src/living/legacy-wood.js",
+    "scripts/survey-falls.mjs"
   ],
   "test": "test/substrate.test.js"
 }

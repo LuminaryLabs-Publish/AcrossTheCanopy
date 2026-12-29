@@ -1,5 +1,6 @@
 // Signed world metres. A section is a view of the same seeded tree axes at
 // every LOD. It owns its lower branches, never its neighbour's caps.
+import {fallenBeds} from './legacy-wood.js';
 import {bearingsFor,propRoots} from './bearings.js';
 import {orchard} from './orchard.js';
 import {planet} from './planet.js';
@@ -155,7 +156,8 @@ export function growBand(w,j){
   const trees=j?[]:orchard(w,paths,boundary,add);
   const roots=j===w.sections-1&&w.bases?propRoots(w,w.bases,paths):[];
   for(const root of roots)add(root.path);
-  return {top,roots,paths,foliage,sprigs,trees,near:(x,z)=>grid.get(Math.floor(x/128)+':'+Math.floor(z/128))??[]};
+  const falls=fallenBeds(w,low,top,paths,add);
+  return {top,falls,roots,paths,foliage,sprigs,trees,near:(x,z)=>grid.get(Math.floor(x/128)+':'+Math.floor(z/128))??[]};
 }
 const resident=new WeakMap();
 export function bands(w){

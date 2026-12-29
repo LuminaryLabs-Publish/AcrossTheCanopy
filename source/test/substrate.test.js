@@ -44,6 +44,7 @@ test('the habitat census replenishes enough sites to avoid artificial starvation
  const h=await worldFactory().wood('PlanetHistory',{seed,address:[0,0,-18],history:{step:10,fromSeed:true,placement:'habitat'}})
  const {project}=await import('../../scripts/survey-foundations.mjs')
  assert.deepEqual(bearings(h.assets),records)
+ assert.deepEqual(falls(h.wood),archive)
  assert.equal(h.wood.placement,'habitat')
  assert.equal(h.wood.digest,historyKey(seed).hash)
  assert.ok(h.wood.stats.regrowing>500)
@@ -128,4 +129,32 @@ test('stem radii, deep collars and contacts stay continuous over mixed-detail jo
  }
  assert.equal(variation,w.stems)
  console.log('Joins, varying stems and radius range (m)',joins,variation,low.toFixed(2),high.toFixed(2))
+})
+
+import {falls} from '../../scripts/survey-falls.mjs'
+import archive from '../data/fallen.json' with {type:'json'}
+test('no duplicate timber or unfunded growth when replaying the lowest bands',()=>{
+ const w=rimwatch(seed),rows=bands(w).rows,seen=new Set()
+ let sprouts=0,trace=''
+ for(let j=w.sections-1;j>=w.sections-3;j--){
+   const row=rows[j]
+   for(const {id,path,seat:[n,next,q],child} of row.falls){
+     assert.ok(!seen.has(id))
+     seen.add(id)
+     for(const [i,p] of [[n,path[0]],[next,path.at(-1)]]){
+       const pin=row.paths[i*3][q]
+       assert.ok(Math.hypot(...p.slice(0,3).map((v,d)=>pin[d]-v))<.001)
+     }
+     if(child){
+       assert.ok(child.height*.55*Math.PI*child.base**2<=child.reserve+.001)
+       assert.ok(path.some(p=>p.slice(0,3).every((v,d)=>v===child.axis[0][d])))
+       assert.ok(row.near(child.axis[0][0],child.axis[0][2]).some(([p])=>p===child.axis[0]))
+       if(!trace)trace=[n,w.top-path[5][1]].join('/')
+       sprouts++
+     }
+   }
+ }
+ assert.ok(seen.size>30&&sprouts>0)
+ assert.equal(bands(rimwatch(99)).rows[w.sections-1].falls.length,0)
+ console.log('Supported falls, successors, first seat',seen.size,sprouts,trace)
 })
