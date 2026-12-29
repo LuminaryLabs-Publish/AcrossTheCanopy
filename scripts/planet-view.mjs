@@ -30,6 +30,22 @@ export function renderHistory(saved,assets){
  after.note='Retained material supports new bare growth'
  frames.push(down,after)
  let camera=[r.x-x+254,178,r.z-z+482,-.485,.212],start=1
+ if(step>=2){
+   const trees=selected.flatMap((t,i)=>{
+     const row=rows[i],whole=form(t,i,1)
+     const h=whole.height*(.36+.42*(1-row.disease))
+     const path=whole.path.slice(0,Math.max(4,Math.round(whole.path.length*h/whole.height))).map((p,j,a)=>{
+       const opening=Math.max(.04,1-Math.abs(j/a.length-.31)*2.6)
+       return [...p.slice(0,4),row.rot*(.8+.2*Math.sin(j*.7)),2+row.bark*(.35+.8*opening),row.stress]
+     })
+     const shell={...whole,path,height:h}
+     const core={...shell,path:path.map(p=>[...p.slice(0,3),p[3]*row.hollow,0,4+row.rot,0])}
+     return [shell,core]
+   })
+   frames.splice(2,0,make('Hollows',280,trees,'Hollow cores  /  infected bark and exposed fibres'))
+   camera=[r.x-x+49,125,r.z-z+115,-.36,.04]
+   start=2
+ }
  // Further stops extend this same field view.
  const patch=oceanPatch(ocean)
  const volume=bakeVolume(ocean,patch.half)

@@ -54,6 +54,57 @@
         "error": 0,
         "image": "6f2610afa24166f91630deb1f20131ef10ae77fec7ec73978231d8b7904d0a27"
       }
+    },
+    {
+      "step": 2,
+      "name": "Death and decay",
+      "build": "4eefe3930faedfc5d3d900f40e913aa13abea4c2363d0631dbe2c88d6f8a3238",
+      "id": "kit-47db7d8bbb6d34c2f8c6",
+      "hash": "c7039e53dbaf1d6fbed28863ef2e8d0dd55481bea26342c63ea3c33317425b9d",
+      "previous": "c9fd23e642468911e30aeaa73926f333a5fcb63d07ddf2a956af485f18ce3776",
+      "stats": {
+        "trees": 10,
+        "generations": 1,
+        "meanHeight": 468,
+        "massTonnes": 852102,
+        "regrowing": 10
+      },
+      "inherited": 1,
+      "run": {
+        "durationMs": 5566,
+        "size": 1706,
+        "output": "sha256:d5380fdc530d2e8abc405ea918ab275f9064dc310d5767ef933f59628338cee8",
+        "control": "ca0e64fef5c4a87ab9dc59f3dc717f957b63dc65514fe48dd0bbf192472b7e98",
+        "anchor": "247906499db25d1ba316c893b6d059bd53a046f5220d63ccb0d0542f9ea39fc7",
+        "stages": [
+          "Planet",
+          "FungalOcean",
+          "Root",
+          "Trunk",
+          "WoodStructure",
+          "WoodDecay",
+          "WoodCollapse",
+          "WoodRenewal",
+          "WoodValidation",
+          "PlanetHistory"
+        ]
+      },
+      "shot": {
+        "gpu": "ANGLE (NVIDIA, NVIDIA GeForce RTX 4070 SUPER (0x00002783) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+        "width": 3840,
+        "height": 2160,
+        "pose": [
+          -89.86000061035156,
+          125,
+          46.929931640625,
+          -0.36,
+          0.04
+        ],
+        "frame": "Hollows",
+        "source": "c7039e53dbaf1d6fbed28863ef2e8d0dd55481bea26342c63ea3c33317425b9d",
+        "error": 0,
+        "image": "013b110704bb96a0187bc02130cefa68aeda9d158ece8b95ef5296a10a79eb5a"
+      }
     }
   ]
 }

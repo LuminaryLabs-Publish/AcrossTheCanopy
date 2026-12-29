@@ -17,3 +17,10 @@ test('history is a bare stop and the control remains addressable',async()=>{
  assert.ok(a.height<b.height&&a.heart<b.heart&&b.sapwood>0&&b.wet>b.dry&&b.stress>0)
  assert.throws(()=>unpack({...wood,seed:0}),/checksum/)
 })
+
+import {injury} from '../src/living/planet-history.js'
+test('wounds weaken the same loaded tree without creating material',async()=>{
+ const [r]=unpack((await get()).wood)
+ const a=injury(r,.1),b=injury(r,1)
+ assert.ok(b.hollow>a.hollow&&b.stress>a.stress&&b.bark>a.bark&&b.loss<r.mass)
+})

@@ -34,6 +34,12 @@ void main(){
  float cap=life.w;
  float breakage=life.y*smoothstep(life.z-11.,life.z,height);
  float loss=max(0.,condition.x);
+ if(condition.x>3.9)loss=.05;
+ else if(condition.x>1.9){
+   loss=condition.x-2.;
+   float bark=pow(max(0.,cos(a*9.+.12*height+seed)),6.);
+   groove+=loss*bark*(.18+.12*sin(height*.21));
+ }
  pos=q.xyz+radial*q.w*(1.+groove+fungus-loss*(.056+.05*sin(12.*a+height*.28)))+tangent*q.w*(breakage*.48+min(1.,exp(-height*.9))*life.y*.27)*split;
  normal=abs(cap)>.5?tangent*cap:normalize(radial+.32*cos(6.*a)*(X*sin(theta)-Z*cos(theta)));
  if(strand>0.){
@@ -85,11 +91,17 @@ void main(){
     float circle=.5+.5*sin(10.*ring.w+2.*grit+4.*knot);
     wood=vec3(.38,.183,.065)*(.47+.35*circle+.43*grit)*(.52+.62*knot);
  }
+ bool openWood=condition.x>1.9&&condition.x<3.9;
+ if(openWood&&abs(status.z)<.5){
+   float cut=cos(3.*a+.019*h)+.38*cos(7.*a-.047*h)+.31*sin(.45*h)+.39*grit;
+   if(cut>2.45-1.66*(condition.x-2.))discard;
+ }
  float erosion=smoothstep(.08,.85,condition.x+.36*(m-.55));
  float splitBark=smoothstep(.52,.95,crack+.22*erosion);
  wood=mix(wood,vec3(.075,.033,.014)*(.54+.75*grit),erosion*(.55+.44*splitBark));
  float mask=veil*(1.-erosion*(.37+.49*splitBark));
  vec3 skin=mix(wood,felt,mask);
+ if(condition.x>3.9)skin=vec3(.052,.016,.005)*(.19+grit+folds);
  if(condition.y<0.){
    float strength=clamp(-condition.y*1.65,0.,1.);
    skin=mix(skin,vec3(.07,.83,.72)*(.74+.56*grit),strength);

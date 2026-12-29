@@ -95,11 +95,32 @@ export function PlanetHistory(input,cfg){
   const start=rows.length
   for(let i=start;i<count;i++)rows.push(habitat(i,env))
   for(let i=0;i<count;i++)life(rows[i],i,env)
+  if(step>=2)infect(rows,env)
   const extra={}
+  if(step>=2)extra.health={hollows:rows.filter(r=>r.hollow>.4).length,meanRot:total(rows,r=>r.rot)/count}
   checkRows(rows)
   const stats={trees:count,generations,meanHeight:Math.round(total(rows,r=>r.height)/count),
     massTonnes:Math.round(total(rows,r=>r.mass)),regrowing:rows.filter(r=>r.young>0).length}
   const plain={schema:'canopy.history/1',seed,step,count,generations,anchor,previous:previous?.digest??null,
     inherited:start,reference:trees[0].id,stats,cells:pack(rows),...extra}
   return {...plain,digest:sha(plain)}
+}
+
+import {condition} from './wood-2.js'
+// A live wound can kill sapwood before the tree is felled. The remaining
+// bending stiffness of a tubular section scales with R^4 - r^4.
+export function injury(r,susceptibility){
+  const disease=unit(susceptibility*(.22+.54*r.water+.44*r.heat+.18*r.stress))
+  const v=condition({dry:r.mass,sound:r.radius,ratio:r.stress},
+    {heat:r.heat,wet:r.water,air:.9,cover:disease,years:35+96*disease,contact:.28,wound:disease},
+    {rate:.021,binding:.65})
+  const penetration=unit(.13+.95*v.rot)
+  const hollow=Math.min(.86,penetration*(.52+.51*disease))
+  const bark=unit(disease*.55+v.rot*.53)
+  const stress=r.stress/Math.max(.04,(1-hollow**4)*(1-.72*v.rot))
+  const loss=v.loss
+  return {disease,hollow,bark,stress,loss,rot:v.rot,retained:loss*.64,food:loss*.35,young:loss*.011*r.support}
+}
+function infect(rows,env){
+  for(const [i,r] of rows.entries())Object.assign(r,injury(r,.28+.76*hash(env.seed,i,15,9)))
 }

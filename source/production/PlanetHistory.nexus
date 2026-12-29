@@ -34,7 +34,7 @@
         "WoodValidation": "input.WoodValidation"
       },
       "config": {
-        "stop": 1
+        "stop": 2
       }
     }
   ],
