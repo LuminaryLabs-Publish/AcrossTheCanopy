@@ -395,6 +395,65 @@
         "error": 0,
         "image": "62a04e6711eb6734e6ed553dba98feb5773e7db36d9ea65487281f101cc91553"
       }
+    },
+    {
+      "step": 8,
+      "name": "Vertical forest",
+      "build": "87eaf3b316b64bdcf43e8cdef78112c05c8e05a37342af3153b385762d71f0e9",
+      "id": "kit-eba75a5545c42f3cf38f",
+      "hash": "418b2e6cb02c78e055320de716ea2b69ef0a1553ac8a3c5beb02913b204fc715",
+      "previous": "66f6e85147e1217f0e0440fca80446a1ed79bb06b30cf5bb0e998c3684f58468",
+      "stats": {
+        "trees": 10000,
+        "generations": 30,
+        "meanHeight": 289,
+        "massTonnes": 314976624,
+        "regrowing": 4471,
+        "occupied": 7217,
+        "years": 4350,
+        "open": 9,
+        "channels": 1249,
+        "bedMetres": 155,
+        "juvenileTonnes": 2960721,
+        "migrations": 69153,
+        "scarce": 2024
+      },
+      "inherited": 10000,
+      "run": {
+        "durationMs": 6541,
+        "size": 1389956,
+        "output": "sha256:f2dd667a80460982ac5721d722d9e09175359a1b79a80c4d644c0d18cd6171f0",
+        "control": "ca0e64fef5c4a87ab9dc59f3dc717f957b63dc65514fe48dd0bbf192472b7e98",
+        "anchor": "247906499db25d1ba316c893b6d059bd53a046f5220d63ccb0d0542f9ea39fc7",
+        "stages": [
+          "Planet",
+          "FungalOcean",
+          "Root",
+          "Trunk",
+          "WoodStructure",
+          "WoodDecay",
+          "WoodCollapse",
+          "WoodRenewal",
+          "WoodValidation",
+          "PlanetHistory"
+        ]
+      },
+      "shot": {
+        "gpu": "ANGLE (NVIDIA, NVIDIA GeForce RTX 4070 SUPER (0x00002783) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+        "width": 3840,
+        "height": 2160,
+        "pose": [
+          211,
+          182,
+          -340,
+          0.66,
+          -0.245
+        ],
+        "frame": "Strata",
+        "source": "418b2e6cb02c78e055320de716ea2b69ef0a1553ac8a3c5beb02913b204fc715",
+        "error": 0,
+        "image": "fb06cd1750b0808a10f16dbc56fd28df857bae0b63358a5150c25dc2285eca36"
+      }
     }
   ]
 }

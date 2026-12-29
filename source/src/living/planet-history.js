@@ -104,6 +104,7 @@ export function PlanetHistory(input,cfg){
   if(step>=4&&step<=5)Object.assign(extra.metrics,deposit(rows,network(rows)))
   if(step===5)Object.assign(extra.metrics,recruit(rows,env,network(rows)))
   if(step>=6)Object.assign(extra,advance(rows,env,previous))
+  if(step>=8)extra.rimHosts=rimHosts(rows,seed)
   checkRows(rows)
   const stats={trees:count,generations,meanHeight:Math.round(total(rows,r=>r.height)/count),
     massTonnes:Math.round(total(rows,r=>r.mass)),regrowing:rows.filter(r=>r.young>0).length,...(extra.metrics??{})}
@@ -242,6 +243,7 @@ function advance(rows,env,previous){
   const active=new Uint8Array(rows.length)
   for(let g=previous.generations+1;g<=env.generations;g++){
     const tally={generation:g,living:0,offspring:0,returned:0}
+    const prior=g>=11?rows.map(r=>r.level):null
     const inflow=g>=4?compete(rows,links,g,env.seed):null
     if(inflow){tally.migrations=inflow.migrations;tally.scarce=inflow.scarce}
     // Update neighbours simultaneously before drawing on a site.
@@ -277,6 +279,7 @@ function advance(rows,env,previous){
     }
     deposit(rows,links)
     recruit(rows,env,links)
+    if(prior)stack(rows,env,prior,tally)
     for(let i=0;i<rows.length;i++){
       const r=rows[i]
       if(!active[i]){r.parent=-1;r.young=0}
@@ -284,10 +287,12 @@ function advance(rows,env,previous){
       if(r.young>0)tally.offspring++
       tally.returned+=r.food-r.young
     }
+    if(prior)tally.biomass= Math.round(total(rows,r=>r.retained))
     tally.returned=Math.round(tally.returned)
     epochs.push(tally)
   }
   return {epochs,metrics:{occupied:epochs.at(-1).living,years:env.generations*atlas.epochYears,
+    ...(env.step>=8?{open:epochs.at(-1).open,channels:epochs.at(-1).channels,bedMetres:epochs.at(-1).bedMetres}:{}),
     juvenileTonnes:Math.round(total(rows,r=>r.young)),...(env.step>=7?{migrations:total(epochs,e=>e.migrations??0),scarce:epochs.at(-1).scarce}:{})}}
 }
 
@@ -329,4 +334,48 @@ export function compete(rows,links,g,seed){
     migrations++
   })
   return {destinations,migrations,scarce}
+}
+
+import {rimwatch,boundary,axis} from './rimwatch.js'
+import {hydrology} from './fungal-ocean.js'
+// A buried stratum keeps a compacted fraction of its thickness. A breach
+// widens after a fall and contracts with recovery, outside the flight core.
+export function stack(rows,env,base,tally){
+  const w=rimwatch(env.seed)
+  let open=0,buried=0,channels=0
+  rows.forEach((r,i)=>{
+    const previous=base[i]
+    const d=Math.hypot(r.x-w.x,r.z-w.z)
+    const offset=previous*.991+r.level*(1-r.compact*.17)
+    r.buried+=Math.max(0,previous-offset+r.level)
+    r.level=Math.min(800,offset)
+    const y=env.ocean.datum+r.level
+    const tunnel=hydrology(env.ocean,-r.buried)
+    const gap=drainDistance(env.ocean,r.x,y-r.buried,r.z)
+    if(gap<tunnel.pitch*.19){channels++;r.water=unit(r.water+.026);r.void=unit(r.void+.16)}
+    const minimum=boundary(w,r.x,y,r.z)
+    const width=minimum+18+53*(1-r.support)+r.fire*33-16*r.vitality
+    r.aperture=d<w.maxReach?Math.max(minimum,width):0
+    if(d<=r.aperture+r.radius&&r.aperture>0){
+      r.young=0;r.parent=-1;open++
+      r.level=Math.min(r.level,30)
+    }
+    buried+=r.level
+  })
+  Object.assign(tally,{open,channels,bedMetres:Math.round(buried/rows.length)})
+}
+
+// Bind the authored Rimwatch axes to the nearest regional record. This
+// closes the scale transition between the timber study and the outer grid.
+export function rimHosts(rows,seed){
+  const w=rimwatch(seed)
+  return Array.from({length:w.stems},(_,n)=>{
+    const [x,,z]=axis(w,n,w.bottom)
+    let best=Infinity,host=-1
+    for(let i=0;i<rows.length;i++){
+      const r=rows[i],d=(x-r.x)**2+(z-r.z)**2
+      if(d<best){host=i;best=d}
+    }
+    return host
+  })
 }

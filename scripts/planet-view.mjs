@@ -1,3 +1,5 @@
+import {rimwatch,boundary,axis} from '../source/src/living/rimwatch.js'
+import {column} from '../source/src/living/fungal-ocean.js'
 import {oceanPage} from './ocean-view.mjs'
 import {oceanPatch,bakeVolume} from './ocean.mjs'
 import {trunkLine,trunkAt} from '../source/src/living/trunk-time.js'
@@ -106,6 +108,13 @@ export function renderHistory(saved,assets){
    start=frames.length-1
    camera=[320,102,-238,.75,.092]
  }
+ if(step>=8){
+   const layers=strata(assets,rows,saved.generations).concat(rimStrata(assets,rows,saved.rimHosts))
+   frames.push(make('Strata',saved.stats.years,frames.find(f=>f.label==='Biomass').trees.concat(layers),
+      saved.stats.bedMetres+' m mean bed depth  /  '+saved.stats.channels+' underground connections'))
+   start=frames.length-1
+   camera=[211,182,-340,.66,-.245]
+ }
  // Further stops extend this same field view.
  const patch=oceanPatch(ocean)
  const volume=bakeVolume(ocean,patch.half)
@@ -176,4 +185,74 @@ function descendants(assets,rows,g){
    })
    return [{id:log.id+'/generation/'+g,root:true,path,phase,direction:phase,height:h}]
  })
+}
+
+function strata(assets,rows,g){
+ const {FungalOcean:o}=assets
+ const w=rimwatch(o.seed),bodies=[]
+ rows.forEach((r,i)=>{
+   const d=Math.hypot(r.x-w.x,r.z-w.z)
+   if(d>995||d<=r.aperture+r.radius+8)return
+   const theta=Math.atan2(r.x-w.x,r.z-w.z)
+   const phase=i*2.399+g*.027
+   const y=o.datum+column(o,r.x,r.z).crown-8
+   const tall=Math.max(24,r.height*(r.young>0?1.12:.48))
+   const width=Math.min(22,Math.max(3,r.radius*1.22))
+   const layers=Math.max(1,Math.min(7,Math.ceil(r.level/28)))
+   const place=(tag,path,h,dead)=>bodies.push({id:'shelf/'+i+'/'+tag,path,height:h,root:!dead,phase,direction:theta})
+   for(let k=0;k<layers;k++){
+     const radius=Math.max(4,Math.min(17,r.level/layers*.58+2))
+     const len=77+72*(.5+.5*Math.cos(phase+k))
+     const angle=theta+Math.PI/2+.38*Math.sin(phase+k*1.7)
+     const path=Array.from({length:9},(_,j)=>{
+       const u=j/8-.5
+       return [r.x+u*len*Math.sin(angle),y+(k+.52)*r.level/layers+5*Math.sin(4*u+phase),
+         r.z+u*len*Math.cos(angle),radius*(1-.33*u),.63+.27*r.water,.48+.31*r.rot,0]
+     })
+     place('layer'+k,path,len,true)
+   }
+   const path=Array.from({length:25},(_,j)=>{
+     const u=j/24,h=y+r.level-7+u*tall
+     const delta=theta+u*.027*Math.sin(9*u+phase)
+     const clearance=boundary(w,r.x,h,r.z)+38+width
+     const reach=Math.max(clearance,d+15*u*Math.cos(6*u+phase))
+     return [w.x+Math.sin(delta)*reach,h,w.z+Math.cos(delta)*reach,
+       width*(1.42-.92*u+.22*Math.exp(-15*u)),.39*(1-u),r.young?0:.62,r.stress]
+   })
+   place('trunk',path,tall,!r.young)
+ })
+ return bodies
+}
+
+function rimStrata(assets,rows,hosts){
+ const w=rimwatch(assets.Trunk.seed),o=assets.FungalOcean
+ const bodies=[]
+ hosts.forEach((index,n)=>{
+   const r=rows[index],phase=n*2.399,rise=Math.min(250,58+r.level*.68)
+   const [x,,z]=axis(w,n,w.bottom)
+   const y=o.datum+column(o,x,z).crown-9
+   const at=h=>axis(w,n,y+h)
+   const add=(k,path,h,root)=>bodies.push({path,height:h,id:'rim/'+n+'/'+k,phase,direction:phase,root})
+   const layers=Math.ceil(rise/33)
+   for(let k=0;k<layers;k++){
+     const lift=rise*(k+.46)/layers
+     const [a,b,c]=at(lift)
+     const angle=n*2*Math.PI/w.stems+.29*Math.cos(k+phase)
+     const len=148+61*Math.cos(phase+3*k)
+     const path=Array.from({length:13},(_,j)=>{
+       const u=j/12-.5
+       return [a+u*len*Math.cos(angle),b+9*Math.sin(3*u+phase),c-u*len*Math.sin(angle),
+         15+2*Math.sin(3*u+phase),.78,.31+.56*r.rot,0]
+     })
+     add('bed'+k,path,len,false)
+   }
+   const height=244+220*r.support+73*Math.sin(phase)+r.height*.31
+   const path=Array.from({length:38},(_,j)=>{
+     const t=j/37
+     const [a,b,c,d]=at(rise-21+t*height)
+     return [a,b,c,d*(1.11-.86*t),.53*(1-t),r.young?0:.54,r.stress]
+   })
+   add('spire',path,height,false)
+ })
+ return bodies
 }

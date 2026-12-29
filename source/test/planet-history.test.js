@@ -94,3 +94,16 @@ test('migration pays its donor, moves one edge in an epoch and retains diversity
  assert.ok(new Set(next.map(r=>Math.floor(100*r.trait))).size>6)
  assert.ok(next.every(r=>r.water>=0&&r.water<=1&&r.parent<rows.length))
 })
+
+import {rimwatch,boundary} from '../src/living/rimwatch.js'
+test('buried generations feed water channels and maintain the Rimwatch opening',async()=>{
+ const s=await history(8),rows=unpack(s),w=rimwatch(s.seed)
+ const o=(await get()).assets.FungalOcean
+ assert.ok(s.stats.bedMetres>0&&s.stats.channels>0&&s.stats.open>0)
+ assert.ok(rows.every(r=>r.aperture===0||r.aperture+.01>=boundary(w,r.x,o.datum+r.level,r.z)))
+ assert.ok(rows.every(r=>r.aperture===0||Math.hypot(r.x-w.x,r.z-w.z)>r.aperture+r.radius-.001||!r.young))
+ assert.equal(s.rimHosts.length,w.stems)
+ assert.ok(s.rimHosts.every(i=>i>=0&&i<s.count))
+ assert.equal(s.epochs.length,29)
+ assert.ok(s.epochs[28].bedMetres>s.epochs[9].bedMetres)
+})
