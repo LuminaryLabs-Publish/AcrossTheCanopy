@@ -74,20 +74,27 @@ export function oceanPayload(config,{i,j,k,origin}){
  return {data}
 }
 
-export function basinTiles(config,p,origin,frustum){
- const out=[]
- if(!config.living)return out
- const o=sea(config.seed),y=p.y-o.datum
- if(y>920)return out
- const a=Math.floor(p.x/span),b=Math.round(Math.min(y,0)/128),c=Math.floor(p.z/span)
- for(let j=b-1;j<=Math.min(0,b+1);j++){
-   if(j*128< -o.network.tier*o.network.levels-64)continue
-   for(let i=a-1;i<=a+1;i++)for(let k=c-1;k<=c+1;k++){
-     const x=(i+.5)*span,z=(k+.5)*span
-     const d=Math.hypot(x-p.x,z-p.z,j*128-y)
-     if(d>240&&!frustum.visible(x-frustum.x,j*128+o.datum-frustum.y,z-frustum.z,186,80))continue
-     out.push({kind:'basin',i,j,k,id:'basin/'+[i,j,k].join('/'),origin,d})
+export function basinTiles(config,p,origin,frustum,track=[p]){
+ if(!config.living)return []
+ const o=sea(config.seed)
+ if(track.every(t=>t.y-o.datum>920))return []
+ const out=new Map()
+ for(const t of track){
+   const a=Math.floor(t.x/span),y=t.y-o.datum,b=Math.round(Math.min(y,0)/128),c=Math.floor(t.z/span)
+   for(let j=b-1;j<=Math.min(0,b+1);j++){
+     if(j*128< -o.network.tier*o.network.levels-64)continue
+     // Extend the top skin toward the horizon. Keep subsurface work local.
+     const radius=j===0&&t===p&&y>0?3:1
+     for(let i=a-radius;i<=a+radius;i++)for(let k=c-radius;k<=c+radius;k++){
+       const x=(i+.5)*span,z=(k+.5)*span
+       const d=Math.hypot(x-t.x,z-t.z,j*128-y)
+       if(d>246&&!frustum.visible(x-frustum.x,j*128+o.datum-frustum.y,z-frustum.z,186,80))continue
+       const id='basin/'+[i,j,k].join('/')
+       const priority=t===p?d:d+72
+       if(priority<(out.get(id)?.d??Infinity))out.set(id,{kind:'basin',i,j,k,id,origin,d:priority})
+     }
    }
  }
- return out.sort((a,b)=>a.d-b.d)
+ // Bound work even if the two predictions diverge across a section.
+ return Array.from(out.values()).sort((a,b)=>a.d-b.d).slice(0,40)
 }

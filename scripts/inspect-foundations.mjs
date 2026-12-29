@@ -9,12 +9,13 @@ import {buildId} from '../source/build-id.mjs'
 const {chromium}=await import(process.env.PLAYWRIGHT_MODULE??'playwright')
 const dir=resolve('evidence/Foundations')
 const pass=Number(process.argv[2])
-const file=dir+'/F0'+pass
+const gallery=process.argv[3]==='gallery'
+const file=dir+(gallery?'/Gallery':'/F0'+pass)
 const name=process.argv[3]??'flight-1095'
 const load=p=>JSON.parse(readFileSync(p))
 import {rimwatch,axis} from '../source/src/living/rimwatch.js'
 const fixture=name.startsWith('stem-')?name.split('-').slice(1).map(Number):null
-const save=name==='start'?null:load(dir+'/crossings/'+(fixture?'depth-20736':name)+'.json')
+const save=name==='start'?null:load(dir+'/crossings/'+(fixture||gallery?'depth-20736':name)+'.json')
 if(fixture){
  const state=JSON.parse(save.saved),s=state.passage,w=rimwatch(state.config.seed)
  const [stem,depth,dist=112,decline=0]=fixture,y=w.top-depth
@@ -22,6 +23,15 @@ if(fixture){
  const yaw=Math.atan2(w.x-x,w.z-z),dx=-Math.sin(yaw),dz=-Math.cos(yaw)
  s.yaw=yaw;s.pitch=-decline
  Object.assign(s.pilot,{x:x-dist*dx,y,z:z-dist*dz,vx:12*dx,vy:-1,vz:12*dz,facing:yaw,bank:0,tilt:0})
+ save.saved=JSON.stringify(state)
+}
+if(gallery){
+ const {sea}=await import('../source/src/living/ocean-floor.js')
+ const {hydrology}=await import('../source/src/living/fungal-ocean.js')
+ const state=JSON.parse(save.saved),s=state.passage,o=sea(state.config.seed)
+ const h=33-4*o.network.tier,{sx,sz}=hydrology(o,h)
+ s.yaw=-Math.PI/2;s.pitch=-.2
+ Object.assign(s.pilot,{x:sx,y:o.datum+h,z:sz,vx:12,vy:-1,vz:0,facing:s.yaw,bank:0,tilt:0})
  save.saved=JSON.stringify(state)
 }
 const previewServer=await preview({root:resolve('source'),preview:{port:4281,strictPort:true,host:'127.0.0.1'},logLevel:'error'})
@@ -59,6 +69,7 @@ try{
  assert.deepEqual([data.width,data.height,data.lost,data.error],[3840,2160,false,0])
  assert.doesNotMatch(data.gpu,/swiftshader|llvmpipe/i)
  if(save)assert.equal(data.gliding,true)
+ if(gallery)assert.ok(data.position[1]<-21600)
  const jpeg=await page.screenshot({path:file+'.jpg',type:'jpeg',quality:94})
  const thumb=await page.evaluate(async bytes=>{
    const img=new Image()

@@ -176,3 +176,59 @@ test('support reshapes the throat, preserves named wells and exposes lateral por
  assert.equal(boundary(w,w.x,w.top,w.z),boundary(base,w.x,w.top,w.z))
  console.log('Outlet bands, inward and outward shift',w.faults.outlets.map(o=>o.band),Math.min(...differences).toFixed(1),Math.max(...differences).toFixed(1))
 })
+
+import {tracks,windowFor} from '../src/regions/flight-window.js'
+import {basinTiles} from '../src/regions/ocean-mesh.js'
+test('lead handles banks, reversals and fast vertical crossings even at the bed',()=>{
+ const w=rimwatch(seed),o=sea(seed),origin=[0,0,0]
+ const f={visible:()=>true,x:0,y:o.datum,z:w.z}
+ let runs=0,maxRows=0,maxTiles=0
+ for(const vy of [-78,78])for(let j=0;j<=72;j++)for(const bank of [-.75,.75]){
+   const p={x:249,z:w.z,y:w.top-j*w.height,gliding:true,vx:42,vy,vz:8,bank}
+   const path=tracks(p,580,{x:9,y:-5,z:0})
+   assert.equal(path.length,3)
+   const {bands,first,end}=windowFor(w,path)
+   assert.ok(bands.every(v=>v>=first&&v<end))
+   maxRows=Math.max(maxRows,end-first)
+   const tiles=basinTiles(config,p,origin,f,path)
+   maxTiles=Math.max(maxTiles,tiles.length)
+   assert.equal(new Set(tiles.map(t=>t.id)).size,tiles.length)
+   if(j===72&&vy<0){
+     assert.ok(tiles.some(t=>t.i===1&&t.j===-1))
+     assert.equal(tiles[0].origin,origin)
+   }
+   runs++
+ }
+ assert.ok(maxRows<=11&&maxTiles>0&&maxTiles<=40)
+ console.log('Predictive paths, max bands, max bed tiles',runs,maxRows,maxTiles)
+})
+test('water and solid vertices agree across adjacent cave tiers and shifted origins',()=>{
+ const surface=(j,origin)=>{
+   const {data}=oceanPayload(config,{i:0,j,k:-8,origin})
+   const out=new Set()
+   for(let n=0;n<data.length;n+=10){
+     const y=data[n+1]+origin[1]
+     if(y===sea(seed).datum-64)out.add((data[n]+origin[0]).toFixed(2)+','+(data[n+2]+origin[2]).toFixed(2))
+   }
+   return out
+ }
+ const a=surface(0,[0,0,0]),b=surface(-1,[0,-20480,0])
+ assert.ok(a.size>12)
+ assert.deepEqual(a,b)
+ console.log('Gallery seam positions',a.size)
+})
+
+import {outline} from '../src/regions/long-view.js'
+import {rimSkeleton} from '../src/regions/ecology.js'
+test('worker fallback reaches each root or log tip and preserves both survey versions',()=>{
+ for(const count of [2,5,7,8,11,17]){
+   const path=Array.from({length:count},(_,i)=>[0,i,0,.5])
+   const a=outline({paths:[path]},[0,0,0])
+   let end=-1
+   for(let n=0;n<a.length;n+=10){end=Math.max(end,a[n+1]);assert.equal(a[n+8],25)}
+   assert.equal(end,count-1)
+ }
+ const a=shaft(seed,-2,2,true)
+ assert.equal(a,shaft(seed,-2,2,true))
+ assert.notEqual(rimSkeleton(a),rimSkeleton(shaft(seed,-2,2,false)))
+})

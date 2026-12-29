@@ -325,6 +325,181 @@
         ]
       },
       "id": "kit-c2299fb638079eb36459"
+    },
+    {
+      "source": "56ae4bf11597aff4fe15a2c0d98dcb27082863ff7152a6c34914417b62d2bc42",
+      "parent": "1b8eeacf112612cf5943db05bb5d80834839f368",
+      "pass": 8,
+      "title": "Flight continuity",
+      "metrics": "364/364 regressions, 31/31 Kit, 10/10 historical hashes, 292 forecast cases, 150 return flights, 41,474 metre samples, 47.88 m minimum main seam clearance. RTX 4070 SUPER native 3840x2160 offscreen retest 59.998/59.998 FPS, 45.36/39.63 FPS 1% lows, 0/2 stalls in Skywell/flight.",
+      "shot": {
+        "build": "e7d2dea1b4343a5c4274594721e9362f5ec9e4289ad84a839422ba6b0be510ea",
+        "site": "0:-288:-18",
+        "gliding": true,
+        "position": [
+          -1.18577149052587,
+          -20657.672592792707,
+          -2029.6155459144356
+        ],
+        "elapsed": 0.6666666666666671,
+        "gpu": "ANGLE (NVIDIA, NVIDIA GeForce RTX 4070 SUPER (0x00002783) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+        "width": 3840,
+        "height": 2160,
+        "lost": false,
+        "error": 0,
+        "name": "descent-bottom",
+        "pass": 8,
+        "sha256": "5ea9b33ede93cc36d83cb2e3b4cb85e25782328b297b0c31d4384f575bd60829"
+      },
+      "flight": {
+        "total": 146,
+        "steered": 1,
+        "metreSamples": 41474,
+        "minClearance": 47.87667484994978,
+        "descent": {
+          "steps": 27437,
+          "sections": 72,
+          "x": 27.239470525970948,
+          "y": -20640.323516244513,
+          "z": -2021.062802686905,
+          "gliding": true,
+          "well": 20735
+        },
+        "outlets": [
+          {
+            "band": 34,
+            "sector": 0,
+            "offset": 0,
+            "frames": 2534,
+            "peak": 311.017552002806
+          },
+          {
+            "band": 52,
+            "sector": 8,
+            "offset": 0,
+            "frames": 2042,
+            "peak": 314.3161009512071
+          },
+          {
+            "band": 26,
+            "sector": 14,
+            "offset": 0,
+            "frames": 2689,
+            "peak": 324.4382482573386
+          },
+          {
+            "band": 18,
+            "sector": 22,
+            "offset": 0,
+            "frames": 2723,
+            "peak": 308.50622873070733
+          }
+        ]
+      },
+      "gallery": {
+        "build": "e7d2dea1b4343a5c4274594721e9362f5ec9e4289ad84a839422ba6b0be510ea",
+        "site": "0:-303:-18",
+        "gliding": true,
+        "position": [
+          -15.204340117187318,
+          -21702.73695079207,
+          -2002.913616845766
+        ],
+        "elapsed": 0.6666666666666671,
+        "gpu": "ANGLE (NVIDIA, NVIDIA GeForce RTX 4070 SUPER (0x00002783) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+        "width": 3840,
+        "height": 2160,
+        "lost": false,
+        "error": 0,
+        "name": "gallery",
+        "pass": 8,
+        "sha256": "8fc3f4d382e002578ac2211fe892bec7246d003d35ab3704dfcdcc38a789ad27"
+      },
+      "tests": {
+        "passed": 364,
+        "failed": 0,
+        "kit": 31,
+        "archive": 10
+      },
+      "diagnostics": [
+        {
+          "run": "probe",
+          "name": "skywell",
+          "build": "cdba96bcffc78e36164aead76830978e7f7488819ff43075b069f86fa43cc78c",
+          "seconds": 18,
+          "frames": 1081,
+          "fps": 59.93939461195579,
+          "onePercentLow": 39.53989932926336,
+          "frameP99": 21,
+          "streamStalls": 1,
+          "missed": 4,
+          "gpuP99": 6.38464,
+          "longest": 40,
+          "timingPassed": false,
+          "failures": [
+            "Below 60 FPS",
+            "1% low below 55 FPS"
+          ]
+        },
+        {
+          "run": "probe",
+          "name": "flight",
+          "build": "cdba96bcffc78e36164aead76830978e7f7488819ff43075b069f86fa43cc78c",
+          "seconds": 30,
+          "frames": 1802,
+          "fps": 59.99733493237391,
+          "onePercentLow": 38.61003859881485,
+          "frameP99": 22.299999952316284,
+          "streamStalls": 2,
+          "missed": 10,
+          "gpuP99": 7.839744,
+          "longest": 41.10000002384186,
+          "timingPassed": false,
+          "failures": [
+            "Below 60 FPS",
+            "1% low below 55 FPS"
+          ]
+        },
+        {
+          "run": "retest",
+          "name": "skywell",
+          "build": "e7d2dea1b4343a5c4274594721e9362f5ec9e4289ad84a839422ba6b0be510ea",
+          "seconds": 18,
+          "frames": 1082,
+          "fps": 59.997890916111785,
+          "onePercentLow": 45.36082474226804,
+          "frameP99": 20,
+          "streamStalls": 0,
+          "missed": 1,
+          "gpuP99": 6.397952,
+          "longest": 30,
+          "timingPassed": false,
+          "failures": [
+            "Below 60 FPS",
+            "1% low below 55 FPS"
+          ]
+        },
+        {
+          "run": "retest",
+          "name": "flight",
+          "build": "e7d2dea1b4343a5c4274594721e9362f5ec9e4289ad84a839422ba6b0be510ea",
+          "seconds": 30,
+          "frames": 1802,
+          "fps": 59.997934551852374,
+          "onePercentLow": 39.63287446775834,
+          "frameP99": 22.699999928474426,
+          "streamStalls": 2,
+          "missed": 6,
+          "gpuP99": 7.463936,
+          "longest": 36.700000047683716,
+          "timingPassed": false,
+          "failures": [
+            "Below 60 FPS",
+            "1% low below 55 FPS"
+          ]
+        }
+      ],
+      "id": "kit-8d1b691d6e5259e0e30f"
     }
   ]
 }

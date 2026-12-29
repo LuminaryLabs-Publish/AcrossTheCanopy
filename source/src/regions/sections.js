@@ -94,9 +94,10 @@ export function sectionMesh(section, level) {
 
 // Preview both the direct sweep and a banked, wind-corrected arrival.
 // Keep the current neighborhood first when a fast turn changes the queue.
+export const sectionLead=latencyMs=>Math.min(detail.leadMax,detail.leadMin+Math.max(0,latencyMs)*.001);
 export function forecast(eye,latencyMs,wind){
   if(!eye.gliding)return [];
-  const eta=Math.min(detail.leadMax,detail.leadMin+Math.max(0,latencyMs)*.001);
+  const eta=sectionLead(latencyMs);
   const turn=Math.max(-.8,Math.min(.8,(eye.bank||0)*eta));
   const c=Math.cos(turn),s=Math.sin(turn);
   const {vx=0,vy=0,vz=0}=eye;

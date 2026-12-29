@@ -209,6 +209,7 @@ export function openView(canvas, s, safeMode=false) {
       windChange={x:wind.x-s.air.x,y:wind.y-s.air.y,z:wind.z-s.air.z};
     }
     const near = stream.update(p, camera,windChange).filter(r=>!r.site.empty);
+    const latencyMs=stream.stats().latencyMs;
     const chosen = new Set(near.map((r) => r.site.id));
     for (const id of visible.keys()) if (!chosen.has(id)) visible.delete(id);
     // A crossing can drop the whole old neighborhood. Only translate survivors.
@@ -385,14 +386,14 @@ export function openView(canvas, s, safeMode=false) {
         for(const id of woodIds)if(arches.get(id).garden)plantIds.push('plants/'+id);
       }
       if(timings)timings.beforeRim=performance.now()-built;
-      if(expansive)bytes+=expansive(p,origin,frustum,regions,woodIds,plantIds,groves);
+      if(expansive)bytes+=expansive(p,origin,frustum,regions,woodIds,plantIds,groves,latencyMs,windChange);
       camera.far = s.config.wilds?25400:s.config.cities?10500:reduced ? 1000 : 1480;
     }
     scenery?.flush();
     const queued = performance.now();
 
     const detail=s.config.living && frustum && regions!==visible ?
-      sections.update(near,terrain,book.day,origin,p,frustum.zoom,regions,drawIds,budget.uploads-bytes,stream.stats().latencyMs,windChange):null;
+      sections.update(near,terrain,book.day,origin,p,frustum.zoom,regions,drawIds,budget.uploads-bytes,latencyMs,windChange):null;
     if(detail)bytes+=detail.bytes;
     if(expansive && renderer.groveCards)for(const {site:a} of near){
       const entry=visible.get(a.id);

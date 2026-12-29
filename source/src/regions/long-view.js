@@ -1,3 +1,4 @@
+import {tracks,windowFor} from './flight-window.js';
 import {basinTiles,oceanPayload} from './ocean-mesh.js';
 import {crowns,horizon} from '../living/orchard.js';
 import {tuft} from './dense.js';
@@ -133,12 +134,14 @@ export function rimPayload(config,{i,k,j,lod,origin}){
 
 // A first sighting still shows the same trunk and bridge endpoints while
 // the detailed sweep is in flight. Never replace a resident LOD with this.
-function outline(row,origin){
+export function outline(row,origin){
   const m=new Joinery(512);
   for(const path of row.paths){
-    for(let n=Math.min(4,path.length-1);n<path.length;n+=4){
-      const a=path[Math.max(0,n-4)],b=path[n];
-      m.rod(a,b,a[3],[.105,.142,38,.093],3,b[3]);
+    // Keep the last, possibly partial, span. The distant-only horizon
+    // material discards fragments under 740 m and cannot cover a close join.
+    for(let n=0;n<path.length-1;n+=4){
+      const a=path[n],b=path[Math.min(n+4,path.length-1)];
+      m.rod(a,b,a[3],[.105,.142,25,.093],3,b[3]);
     }
   }
   return rebase(m.finish(),origin);
@@ -155,7 +158,8 @@ export function longView(config,cells,scenery){
   // recently hidden CPU data, without retaining GPU drawables or simulation.
   const dormant=new Map();
   let dormantBytes=0;
-  return function draw(p,origin,frustum,regions,wood,plants,cards){
+  return function draw(p,origin,frustum,regions,wood,plants,cards,latencyMs,windChange){
+    const track=tracks(p,latencyMs,windChange);
     const next=new Map();
     let bytes=0;
     tick++;
@@ -179,7 +183,7 @@ export function longView(config,cells,scenery){
       if(!record){record={data:make(),origin};bytes+=record.data.byteLength;}
       next.set(id,record);regions.set(id,record);queue.push(id);
     }
-    for(const task of basinTiles(config,p,origin,frustum)){
+    for(const task of basinTiles(config,p,origin,frustum,track)){
       const id=task.id;
       if(!cache.has(id)&&!dormant.has(id)){
         const make=()=>oceanPayload(config,task);
@@ -196,15 +200,11 @@ export function longView(config,cells,scenery){
       const range=well.profile?Math.max(0,Math.abs(distance-radius)-115):Math.max(0,distance-radius);
       if(range>2650 || p.y<well.bottom-540)continue;
       const rows=rimSkeleton(well).rows;
-      // Bound work at any depth. Keep the next two seconds of flight
-      // resident, including when banking across a section boundary.
-      const here=well.profile?Math.max(0,Math.floor((well.top-p.y)/well.height)):0;
-      const lead=well.profile?Math.max(0,Math.floor((well.top-p.y-2*(p.vy||0))/well.height)):0;
-      const first=well.profile?Math.max(0,Math.min(here,lead)-4):0;
-      const end=well.profile?Math.min(rows.length,Math.max(here,lead)+5):rows.length;
+      const {bands,first,end}=well.profile?windowFor(well,track):{bands:[],first:0,end:rows.length};
+      const approach=well.profile&&track.some(t=>Math.abs(Math.hypot(t.x-well.x,t.z-well.z)-boundary(well,t.x,t.y,t.z))<480);
       for(let j=first;j<end;j++){
-        const row=rows[j],h=row.top-100;
-        const imminent=well.profile&&range<365&&lead!==here&&j===lead;
+        const h=(well.profile?well.top-j*well.height:rows[j].top)-100;
+        const imminent=approach&&j!==bands[0]&&bands.includes(j);
         if(!imminent&&!frustum.visible(well.x-frustum.x,h-frustum.y,well.z-frustum.z,
           well.profile?well.maxReach:well.radius+365,465))continue;
         const score=Math.hypot(well.profile&&j===0&&radius<600?Math.max(0,distance-radius):range,Math.max(0,Math.abs(p.y-h)-170))/(frustum.zoom||1);
@@ -232,7 +232,7 @@ export function longView(config,cells,scenery){
             cache.set(key,reserve.get(key).record);
             reserve.delete(key);
           }
-          submit(key,()=>outline(row,origin),key===use?wood:plants);
+          submit(key,()=>outline(rows[j],origin),key===use?wood:plants);
         }
       }
     }

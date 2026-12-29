@@ -79,8 +79,11 @@ export function blendStand(site,profiles,seed){
 // The three reference shafts use the same rim builder as wilderness wells.
 // The measured dimension is the clear flyable diameter, in metres.
 export const spacing=planet.skywells.spacing;
+const surveyed=new Map();
 export function shaft(seed,i,k,living=false){
   if(living&&rimwatch(seed).id===i+','+k)return rimwatch(seed);
+  const key=living?seed+'/'+i+'/'+k:null;
+  if(key&&surveyed.has(key))return surveyed.get(key);
   const home=planet.skywells.anchors.find(a=>a.i===i&&a.k===k);
   const t=hash(seed,i,921,k);
   const width=home?home.diameter:50+Math.round(950*((t%65536)/65535)**2);
@@ -88,8 +91,13 @@ export function shaft(seed,i,k,living=false){
   const z=k*spacing+planet.skywells.offset+(home?0:((t>>>12)%1201)-600);
   const scar=living&&!home?erosion(seed,x,z,width):null;
   const depth=home?home.depth:scar?.depth??(1440+72*(t%17));
-  return {x,z,top:planet.crownMetres,radius:(scar?.width??width)/2,depth,bottom:planet.crownMetres-depth,
+  const well={x,z,top:planet.crownMetres,radius:(scar?.width??width)/2,depth,bottom:planet.crownMetres-depth,
     ...(home?{name:home.name}:{}),id:i+','+k,seed:t};
+  if(key){
+    if(surveyed.size>=64)surveyed.delete(surveyed.keys().next().value);
+    surveyed.set(key,Object.freeze(well));
+  }
+  return well;
 }
 export function localShaft(seed,x,z,y,living=false){
   if(living&&Number.isFinite(y)){
@@ -106,7 +114,7 @@ export function localShaft(seed,x,z,y,living=false){
 const rims=new Map();
 export function rimSkeleton(well){
   if(well.profile)return bands(well);
-  const id=well.seed+'/'+well.id;
+  const id=well.seed+'/'+well.id+'/'+well.radius+'/'+well.depth;
   if(rims.has(id))return rims.get(id);
   const {sin,cos,PI}=Math, radius=well.radius;
   const N=10+Math.ceil(radius/18),angle=2*PI/N;

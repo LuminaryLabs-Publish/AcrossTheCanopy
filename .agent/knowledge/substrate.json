@@ -2,9 +2,9 @@
   "version": 1,
   "id": "substrate",
   "intent": "Make the surveyed planetary history the substrate of playable Rimwatch. Preserve authored IDs and the two-way Skywell.",
-  "gap": "A local survey with an analytic climate fallback outside the historical footprint. No new branches or foliage.",
+  "gap": "The recorded stand surrounds Rimwatch. Outside its bounds use seeded climate. Continuous flight is checked with a finite route matrix. Check hardware timing separately from rendered images.",
   "action": "Replay the approved census, inspect joints, verify gameplay and capture the current build. Keep ecology, collision and rendering on one surface.",
-  "source": "docs/PLANETARY-FOREST.md",
+  "source": "docs/PLAYABLE-FOREST.md",
   "basis": "Planetary seed 41731 generation 160",
   "factories": [
     "Planet",
@@ -32,7 +32,11 @@
     "source/src/living/legacy-wood.js",
     "scripts/survey-falls.mjs",
     "source/src/living/faults.js",
-    "scripts/check-rimwatch.mjs"
+    "scripts/check-rimwatch.mjs",
+    "source/src/regions/flight-window.js",
+    "source/src/regions/long-view.js",
+    "docs/PLANETARY-FOREST.md",
+    "scripts/inspect-foundations.mjs"
   ],
   "test": "test/substrate.test.js"
 }
