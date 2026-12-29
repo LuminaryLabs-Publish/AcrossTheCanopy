@@ -14,7 +14,7 @@ test('the pinned Nexus composition owns the complete greybox authority graph', (
   assert.equal(runtime.capabilities.nexus.commit, NEXUS_COMMIT);
   assert.deepEqual(runtime.engine.n.ownersOf('n:runtime:sequence'), ['runtime-sequence-kit']);
   assert.equal(typeof runtime.engine.n.sequence.reproduce, 'function');
-  assert.equal(runtime.capabilities.nexus.branch, '0.0.8');
+  assert.equal(runtime.capabilities.nexus.branch, '0.0.9');
   const installed = JSON.parse(readFileSync(new URL('../node_modules/nexusengine/package.json', import.meta.url)));
   assert.equal(runtime.capabilities.nexus.version, installed.version);
   assert.ok(runtime.capabilities.nexus.installedKitIds.length >= 40);

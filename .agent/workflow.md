@@ -1,4 +1,4 @@
-> Living world · Start at [the production spine](./spine.jsonl). The editable game is in source/. Use npm ci with the pinned 0.0.8 dependency. Older update and deployment notes are historical. Keep publication separate from main checkpoints.
+> Living world · Start at [the production spine](./spine.jsonl). The editable game is in source/. Use npm ci with the pinned 0.0.9 dependency. Older update and deployment notes are historical. Keep publication separate from main checkpoints.
 
 # Workflow
 

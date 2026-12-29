@@ -14,7 +14,7 @@
     "snapshot": "npm run validate && node ../scripts/refresh-root-snapshot.mjs"
   },
   "dependencies": {
-    "nexusengine": "github:LuminaryLabs-Dev/NexusEngine#7f5f0125d267c2b42e067b9f914b9d0c8bec60b3"
+    "nexusengine": "github:LuminaryLabs-Dev/NexusEngine#c4820cd95900292ed1a704b8fbbc41e8580e0e51"
   },
   "devDependencies": {
     "vite": "^6.4.5"

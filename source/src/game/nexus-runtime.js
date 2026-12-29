@@ -817,7 +817,7 @@ export function createAcrossTheCanopyRuntime(options = {}) {
 
   const capabilities = Object.freeze({
     nexus: Object.freeze({
-      version: "0.0.7", branch: "0.0.8",
+      version: "0.0.8", branch: "0.0.9",
       commit: NEXUS_COMMIT,
       installedKitIds: Object.freeze(engine.kits.map((kit) => kit.id)),
       domainPaths: Object.freeze(engine.n.paths().map((entry) => entry.path))

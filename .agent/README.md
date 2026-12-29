@@ -4,7 +4,7 @@ Start with one checkpoint. Ask for the failed node, then follow its immediate in
 
 ## Quick start
 
-From the repository root use Node 24, or Node 22.23 with module hooks for the compatibility check. Keep the game lock at Monarch 0.0.8 (`7f5f0125d`).
+From the repository root use Node 24, or Node 22.23 with module hooks for the compatibility check. Keep the game lock at Monarch 0.0.9 (`c4820cd95`).
 
 ```sh
 (cd source && npm ci)
@@ -55,7 +55,7 @@ Review the five original PNGs in `capture/` against `references/canopy.json` and
 
 Use profile mode `display` only on a physical native 4K display for the full protocol (three repetitions of six routes plus 30 minutes in flight). The other modes cannot grant approval. PerformanceLab remeasures recorded traces with the game's frame criteria and checks the stricter shared policy. No upscaling. The release command re-evaluates every node without writing or publishing. Overall evidence is open until every gate passes. A passing test suite alone is insufficient.
 
-For compatibility, run `node .agent/tests/compat.mjs PATH_TO_CLEAN_ENGINE_CHECKOUT` at the exact commit in `contracts/kit.json`. The 0.0.9 branch still labels the package 0.0.8. Test-only module hooks load the candidate into the Kit and the game production graph within one process.
+For compatibility, run `node .agent/tests/compat.mjs PATH_TO_CLEAN_ENGINE_CHECKOUT` at the exact commit in `contracts/kit.json`. The 0.0.9 branch labels the package 0.0.8. The installed game and compatibility test must resolve the same commit. Test-only module hooks load the candidate into the Kit and the game production graph within one process.
 
 ## Plugin installation and existing tools
 
