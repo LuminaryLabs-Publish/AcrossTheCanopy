@@ -23,6 +23,7 @@ import {fungalOcean,oceanControls,checkNetwork} from '../src/living/fungal-ocean
 import {WoodStructure,checkWoodStructure} from '../src/living/wood-1.js';
 import {WoodDecay,checkWoodDecay} from '../src/living/wood-2.js';
 import {WoodCollapse,checkWoodCollapse} from '../src/living/wood-3.js';
+import {WoodRenewal,checkWoodRenewal} from '../src/living/wood-4.js';
 import {trunks,checkTrunk} from '../src/living/trunk.js';
 import {rootNetwork,validateRoot} from '../src/living/root-network.js';
 import {planet,succession,skyState} from '../src/living/planet.js';
@@ -53,7 +54,7 @@ export function normalize(input={}) {
 const operationVersion=id=>id==='FungalOcean'?'3':id==='Root'?'2':'1';
 const ports={
   Planet:[],FungalOcean:['Planet'],Campaign:['Planet'],Skywell:['Planet'],Wind:['Skywell'],Fire:['Skywell','Wind'],Geometry:['Planet'],Variation:['Geometry'],PBRMaterials:['Variation'],TextureGeneration:['PBRMaterials'],LOD:['Geometry'],
-  Bark:['TextureGeneration'],Branch:['Variation','Skywell'],Root:['FungalOcean'],Trunk:['Root','FungalOcean'],WoodCollapse:["WoodDecay","FungalOcean"],WoodDecay:["WoodStructure","FungalOcean","Trunk"],WoodStructure:["Trunk"],Leaf:['TextureGeneration','Variation'],
+  Bark:['TextureGeneration'],Branch:['Variation','Skywell'],Root:['FungalOcean'],Trunk:['Root','FungalOcean'],WoodRenewal:["WoodCollapse","FungalOcean","Root"],WoodCollapse:["WoodDecay","FungalOcean"],WoodDecay:["WoodStructure","FungalOcean","Trunk"],WoodStructure:["Trunk"],Leaf:['TextureGeneration','Variation'],
   Moss:['Variation','PBRMaterials'],Fungi:['Variation','LOD'],Timber:['TextureGeneration'],
   Rope:['PBRMaterials'],Fabric:['PBRMaterials'],Metalwork:['PBRMaterials'],Fasteners:['Metalwork','Timber'],
   GiantTree:['Bark','Branch','Root','LOD'],CanopyVolume:['Branch','Geometry','GiantTree'],
@@ -154,7 +155,7 @@ export function worldFactory(documents=loadDocuments()) {
       state.outskirts=state.config.living?horizon(Skywell.well):[];
       return {orchard:{count:state.orchard.length,hash:digest(JSON.stringify(state.orchard)),growth},seed:Variation.seed,limbs:state.terrain.stand.trees.flatMap(t=>t.branches.map(b=>({id:b.id,role:b.role,path:b.path})))};
     },
-    Root:rootNetwork,Trunk:trunks,WoodCollapse,WoodDecay,WoodStructure,
+    Root:rootNetwork,Trunk:trunks,WoodRenewal,WoodCollapse,WoodDecay,WoodStructure,
     Leaf:({TextureGeneration,Variation})=>({...TextureGeneration.tiles[1],host:Variation.profile}),
     Moss:({PBRMaterials,Variation})=>({...pigment('moss'),coverage:PBRMaterials.humidity,host:Variation.profile}),
     Fungi:({LOD,Variation})=>({seed:Variation.seed,meshes:family('fungi',LOD.levels),caps:state.terrain.caps.length}),
@@ -261,7 +262,7 @@ export function worldFactory(documents=loadDocuments()) {
       validation:Validation,stream:Streaming,assets:{...state.assets}})
   };
   const root=documents.get('AcrossTheCanopy');
-  const validators={FungalOcean:checkNetwork,Root:validateRoot,Trunk:checkTrunk,WoodCollapse:checkWoodCollapse,WoodDecay:checkWoodDecay,WoodStructure:checkWoodStructure};
+  const validators={FungalOcean:checkNetwork,Root:validateRoot,Trunk:checkTrunk,WoodRenewal:checkWoodRenewal,WoodCollapse:checkWoodCollapse,WoodDecay:checkWoodDecay,WoodStructure:checkWoodStructure};
   const registered=Object.entries(implementations).map(([id,produce])=>{
     const doc=documents.get(id);
     if(!doc||!root.steps.some(s=>s.use===id))throw Error('Missing factory '+id);

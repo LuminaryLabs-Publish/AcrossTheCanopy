@@ -104,6 +104,43 @@
         "image": "a90492b52ff7f20906c1dbd15311d5015a843cc37ac58139f5da373935387288",
         "alternate": "e0dd8c0c53e73c8c6cdc7a21db98cf6ac0b001fe9be3ac066a5e46b487f6a78f"
       }
+    },
+    "WoodRenewal": {
+      "id": "kit-d644a387efe2718c360a",
+      "build": "974398fa3ef5603ba45ca3d7985ad2277941fa9b90486f23db404514762407b4",
+      "output": "sha256:a01f4cf58deef84af1253f951f4549a5ffdbbc1266147f4029b8f36c7a19ba53",
+      "hash": "60d5fdad4aef750b414f781033007009b70208a908ebaa936c49e1fde18c9cb6",
+      "summary": {
+        "weight": 28269.68803137328,
+        "ground": 28269.688031373284,
+        "returned": 1138478097.6419332,
+        "seedlings": 28581334.37947268,
+        "hardened": 13421496.502419949,
+        "soil": 674260710.927923,
+        "lost": 401893565.8795328,
+        "litter": 20320989.95258387,
+        "stems": 44,
+        "beds": 98,
+        "sections": 2308,
+        "unstable": 0
+      },
+      "shot": {
+        "gpu": "ANGLE (NVIDIA, NVIDIA GeForce RTX 4070 SUPER (0x00002783) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+        "width": 3840,
+        "height": 2160,
+        "pose": [
+          235,
+          246,
+          -176,
+          0.82,
+          -0.43
+        ],
+        "frame": "Renewal",
+        "source": "ca0e64fef5c4a87ab9dc59f3dc717f957b63dc65514fe48dd0bbf192472b7e98",
+        "error": 0,
+        "image": "d721fb5aa1f6bc297e7ff6a8e6165cc1ccb27687c41f0867a21c344f0e4ce012",
+        "alternate": "ef27f1a0642f50bea82b954c36cded8c0392ecaaf6d5cc64f4c783ddc9e1cb7d"
+      }
     }
   }
 }

@@ -48,8 +48,8 @@ export function settlePile(logs,ocean,cfg,cache){
   for(const [k,l] of logs.entries()){
     const i=2*k,p=l.points,n=l.sections.length
     index.set(l.id,i)
-    const mass=sum(l.sections,v=>v.dry+v.water)
-    const centre=sum(l.sections.map((v,j)=>(v.dry+v.water)*(j+.5)))/mass
+    const mass=sum(l.sections,v=>v.dry+v.water+(v.guest??0))
+    const centre=sum(l.sections.map((v,j)=>(v.dry+v.water+(v.guest??0))*(j+.5)))/mass
     const rho=mass/p.slice(1).reduce((s,v,j)=>s+volume(p[j],v),0)
     weight[i]=mass*cfg.gravity/1e6
     weight[i+1]=weight[i]*centre/n

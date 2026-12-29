@@ -75,6 +75,17 @@
       }
     },
     {
+      "id": "WoodRenewal",
+      "use": "WoodRenewal",
+      "version": "1",
+      "bind": {
+        "job": "input.job",
+        "WoodCollapse": "WoodCollapse.asset",
+        "FungalOcean": "FungalOcean.asset",
+        "Root": "Root.asset"
+      }
+    },
+    {
       "id": "Campaign",
       "use": "Campaign",
       "version": "1",

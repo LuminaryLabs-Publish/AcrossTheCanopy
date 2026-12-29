@@ -1,0 +1,35 @@
+{
+  "id": "WoodRenewal",
+  "version": "1",
+  "inputs": {
+    "job": "object",
+    "WoodCollapse": "object",
+    "FungalOcean": "object",
+    "Root": "object"
+  },
+  "outputs": {
+    "asset": "object"
+  },
+  "steps": [
+    {
+      "id": "make",
+      "version": "1",
+      "use": "canopy.WoodRenewal",
+      "bind": {
+        "job": "input.job",
+        "WoodCollapse": "input.WoodCollapse",
+        "FungalOcean": "input.FungalOcean",
+        "Root": "input.Root"
+      },
+      "config": {
+        "years": 34,
+        "retention": 0.93,
+        "spacing": 65,
+        "height": 98
+      }
+    }
+  ],
+  "publish": {
+    "asset": "make.asset"
+  }
+}

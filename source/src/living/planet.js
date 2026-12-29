@@ -41,11 +41,7 @@ export function succession(site,day,retention=1) {
   const demand=.16+.57*unit(age/22)*(.5+.5*site.light);
   const decline=unit((demand-supply)*3);
   const fallen=unit((age-23)/5)*decline;
-  const binding=stability*fungi*(1-.32*moisture);
-  const hardened=binding>=planet.nursery.binding?fallen:0;
-  const captured=(fallen-hardened)*unit(retention)*stability;
-  const soil=captured*unit((age-24)/planet.nursery.retentionDays)*unit(moisture+heat*.5);
-  const lost=fallen-hardened-captured;
+  const {hardened,captured,soil,lost}=partitionFallen(fallen,stability,fungi,moisture,heat,retention,age-24);
   return {supply,demand,age,decline,fallen,hardened,soil,lost,litter:captured-soil,
     phase:hardened>0?'Bound deadwood':soil>.06?'Rooting bed':fallen>0?'Windfall':
       decline>.32?'Dieback':age<6?'Seedlings':'Growing',
@@ -53,6 +49,16 @@ export function succession(site,day,retention=1) {
     pollinators:Math.round(28*site.light*moisture*(1-decline*.72)),
     grazers:Math.floor(5*site.density*(1-decline)),
     decomposers:Math.round((fungi+captured)*12)};
+}
+
+// Partition observed fallen material or the site's seasonal estimate once.
+export function partitionFallen(fallen,stability,fungi,moisture,heat,retention,elapsed){
+  const binding=stability*fungi*(1-.32*moisture);
+  const hardened=binding>=planet.nursery.binding?fallen:0;
+  const captured=(fallen-hardened)*unit(retention)*stability;
+  const soil=captured*unit(elapsed/planet.nursery.retentionDays)*unit(moisture+heat*.5);
+  const lost=fallen-hardened-captured;
+  return {hardened,captured,soil,lost,litter:captured-soil};
 }
 
 export function rootingSoil(base,forest,trap) {

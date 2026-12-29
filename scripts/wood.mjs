@@ -16,7 +16,12 @@ export function frame(asset,label){
     const height=path.slice(1).reduce((s,b,i)=>s+Math.hypot(...b.slice(0,3).map((x,j)=>x-path[i][j])),0)
     return {id:l.id,path,height,phase:l.phase,direction:l.direction}
   })
-  return {trees,year:asset.year,label,note:asset.note??(trees.length+' fallen logs  /  '+asset.summary.sections+' sections')}
+  for(const t of asset.stems??[]){
+    for(const [i,path] of [t.path,...t.roots].entries()){
+      trees.push({id:t.id+'/'+i,root:true,start:t.path[0],phase:t.phase+i,direction:t.phase,height:i?t.height*.12:t.height,path:path.map(q=>[...q,0,-1,0])})
+    }
+  }
+  return {trees,grow:!!asset.stems,year:asset.year,label,note:asset.note??(trees.length+' fallen logs  /  '+asset.summary.sections+' sections')}
 }
 export async function runWood(source,id,runner=worldFactory()){
   const parent=JSON.parse(source)

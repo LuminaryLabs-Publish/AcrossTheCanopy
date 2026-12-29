@@ -5,7 +5,7 @@ import {loadDocuments} from '../production/runtime.mjs'
 import {reactions,WoodStructure,sum} from '../src/living/wood-1.js'
 const site={seed:41731,address:[0,0,-18]}
 let run
-const fixture=()=>run??=worldFactory().wood('WoodCollapse',site)
+const fixture=()=>run??=worldFactory().wood('WoodRenewal',site)
 
 test('a span carries point loads in proportion to distance and flags an overhang',()=>{
  const seats=()=>[0,10].map(at=>({at,force:0}))
@@ -88,4 +88,38 @@ test('a cascade transfers loads to surviving pieces without duplicating a sectio
    assert.deepEqual(pieces.flatMap(p=>p.sections.map((q,j)=>j+p.first)),log.sections.map((q,j)=>j))
  }
  assert.ok(a.events.every(e=>e.peak>1))
+})
+
+import {WoodRenewal} from '../src/living/wood-4.js'
+test('renewal respects host contacts, material availability and applied weight',async()=>{
+ const {assets}=await fixture(),a=assets.WoodRenewal,b=a.summary
+ assert.ok(a.stems.length>0&&a.stems.length<a.beds.length)
+ assert.equal(b.unstable,0)
+ assert.ok(Math.abs(b.returned-b.hardened-b.litter-b.soil-b.seedlings-b.lost)<1e-4)
+ assert.ok(Math.abs(b.ground-assets.WoodCollapse.summary.ground-b.seedlings*9.81/1e6)<1e-6)
+ for(const t of a.stems){
+   assert.ok(!t.branches&&!t.leaves&&t.roots.length===6)
+   const host=a.logs.find(l=>l.id===t.parent)
+   assert.ok(host&&host.sections[Math.floor(t.station)].guest===t.mass)
+   const bed=a.beds.find(v=>v.id===t.parent)
+   assert.ok(!bed.reason&&bed.spent===t.mass&&bed.spent<=bed.stock.soil)
+ }
+})
+test('washout prevents renewal without modifying the saved pile',async()=>{
+ const {assets}=await fixture(),prior=JSON.stringify(assets.WoodCollapse)
+ const cfg=loadDocuments().get('WoodRenewal').steps[0].config
+ const a=WoodRenewal(assets,{...cfg,retention:0})
+ assert.deepEqual(a.stems,[])
+ assert.equal(JSON.stringify(assets.WoodCollapse),prior)
+})
+
+test('no fallen stem is granted a nursery after support rejection',async()=>{
+ const {assets}=await fixture()
+ const {stems,beds}=assets.WoodRenewal
+ const rejected=beds.filter(b=>b.reason==='overload')
+ assert.ok(rejected.length>0)
+ for(const b of rejected){
+   assert.ok(b.spent===0&&!stems.some(s=>s.parent===b.id))
+ }
+ assert.equal(new Set(stems.map(t=>t.id)).size,stems.length)
 })

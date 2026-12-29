@@ -70,7 +70,7 @@ export function solve(logs,cfg){
   for(const l of logs.slice().reverse()){
     const {points:p,sections:s}=l
     const incoming=pending.get(l.id)
-    const loads=s.map((v,i)=>({at:i+.5,force:(v.dry+v.water)*cfg.gravity/1e6}))
+    const loads=s.map((v,i)=>({at:i+.5,force:(v.dry+v.water+(v.guest??0))*cfg.gravity/1e6}))
     l.weight=sum(loads,v=>v.force)
     weight+=l.weight
     loads.push(...incoming)

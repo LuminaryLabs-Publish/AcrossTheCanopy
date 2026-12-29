@@ -163,7 +163,7 @@ export function mountTrunks({gl,grid,attr,program,shaders,half,cx,cz,canvas,ocea
  let loads=!!book&&book.frames.length===1
  if(book){
    year=book.frames.length-1
-   slider.step=1
+   slider.step=.01
    const bar=document.querySelector('.marks')
    bar.replaceChildren()
    for(const [i,f] of book.frames.entries()){
@@ -206,7 +206,7 @@ export function mountTrunks({gl,grid,attr,program,shaders,half,cx,cz,canvas,ocea
  }
  function update(dt){
    if(playing&&book){
-     year=Math.min(stand.years.end,year+dt*(book.frames[Math.floor(year)+1]?.motion?.length ? .12:.51))
+     year=Math.min(stand.years.end,year+dt*(book.frames[Math.floor(year)+1]?.motion?.length ? .12:book.frames[Math.floor(year)+1]?.grow ? .2:.51))
      if(year>=stand.years.end)pause()
    }else if(playing){
      const near=stand.trees.some(t=>year>=t.fall-1.3&&year<=t.down)
@@ -214,6 +214,9 @@ export function mountTrunks({gl,grid,attr,program,shaders,half,cx,cz,canvas,ocea
      if(year>=stand.years.end)pause()
    }
    const frame=book?.frames[Math.floor(year)]
+   const future=book?.frames[Math.floor(year)+1]
+   const growth=future?.grow?(year%1):0
+   const alive=growth>0?future:null
    const motion=book?.frames[Math.floor(year)+1]?.motion
    const elapsed=(year-Math.floor(year))*(motion?.length??0)
    const moving=elapsed>0?motion[Math.floor(elapsed)]:null
@@ -221,7 +224,7 @@ export function mountTrunks({gl,grid,attr,program,shaders,half,cx,cz,canvas,ocea
    if(previous===year)return
    previous=year
    slider.value=year
-   readout.textContent='Year '+Math.floor(frame?.year??year)
+   readout.textContent='Year '+Math.floor(alive?frame.year+growth*(alive.year-frame.year):frame?.year??year)
    for(const m of marks)m.setAttribute('aria-pressed',String(Math.abs(year-stand.years[m.dataset.time])<.01))
    let tall=0,dead=0,down=0,covered=0
    cursor=0
@@ -229,14 +232,21 @@ export function mountTrunks({gl,grid,attr,program,shaders,half,cx,cz,canvas,ocea
    ctx.setTransform(s,0,0,s,shadow.width/2,shadow.height/2)
    ctx.fillStyle='white';ctx.fillRect(-half,-half,half*2,half*2)
    ctx.lineCap='round'
-   for(const t of (moving??frame?.trees??stand.trees)){
+   for(const t of (moving??alive?.trees??frame?.trees??stand.trees)){
      const state=frame?{growth:1,phase:'fallen',rot:t.root?0:1}:sample(t,year)
      if(!state.growth)continue
      if(state.phase==='reclaimed')covered++
      else if(state.phase==='fallen')down++
      else if(state.phase==='dead'||state.phase==='falling')dead++
      else tall++
-     const pts=(t.path??line(t,state)).map(([x,y,z,r,f,d,w,end])=>[x-cx,y+(moving?(end-y)*progress:0)-ocean.datum,z-cz,r,f,d??0,w??0])
+     let path=t.path
+     if(t.root&&alive){
+       const u=growth*growth*(3-2*growth)
+       const p=t.start
+       path=path.map(q=>[p[0]+(q[0]-p[0])*u,p[1]+(q[1]-p[1])*u,p[2]+(q[2]-p[2])*u,
+         q[3]*Math.sqrt(u),...q.slice(4)])
+     }
+     const pts=(path??line(t,state)).map(([x,y,z,r,f,d,w,end])=>[x-cx,y+(moving?(end-y)*progress:0)-ocean.datum,z-cz,r,f,d??0,w??0])
      let last,axis
      function ring(a,b,cap){
        for(const q of [a.p,b.p,a.r,b.r,a.n,b.n]){
