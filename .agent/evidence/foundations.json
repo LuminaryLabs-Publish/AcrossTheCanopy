@@ -43,6 +43,48 @@
         }
       },
       "id": "kit-1c18130cdc6eff7637ac"
+    },
+    {
+      "source": "56ae4bf11597aff4fe15a2c0d98dcb27082863ff7152a6c34914417b62d2bc42",
+      "parent": "915d70d8797dcf6748369adf506f7125b72b6e73",
+      "pass": 2,
+      "title": "Ecological placement",
+      "metrics": "2869 successor sites, up from 38 after first attempt, 648 survey cells, 146 crossings, 12 tests passed.",
+      "shot": {
+        "build": "b2375cdf83aee04ac3199798fa1aada6cbec2ff72ab2f3fec7737dea6bd65eaf",
+        "site": "10:-2:-18",
+        "gliding": true,
+        "position": [
+          1096.885593830781,
+          -40.10055088780797,
+          -2016.025815602697
+        ],
+        "elapsed": 0.6666666666666671,
+        "gpu": "ANGLE (NVIDIA, NVIDIA GeForce RTX 4070 SUPER (0x00002783) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+        "width": 3840,
+        "height": 2160,
+        "lost": false,
+        "error": 0,
+        "name": "flight-1095",
+        "pass": 2,
+        "sha256": "9e2deb8b2dceddca1dd3e58239a3d12ccb58f7af229e8fae7ef9121223c4ea41"
+      },
+      "flight": {
+        "total": 146,
+        "steered": 2,
+        "metreSamples": 41474,
+        "minClearance": 47.87667484994978,
+        "descent": {
+          "steps": 27437,
+          "sections": 72,
+          "x": 27.02092226885844,
+          "y": -20640.312269623788,
+          "z": -2021.5141323340945,
+          "gliding": true,
+          "well": 20735
+        }
+      },
+      "id": "kit-66e8451c07f41d66f475"
     }
   ]
 }

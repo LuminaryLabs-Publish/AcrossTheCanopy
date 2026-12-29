@@ -25,3 +25,26 @@ test('history is continuous in metres, with no leakage into custom seeds',()=>{
    assert.ok(Object.keys(a).every(k=>Math.abs(a[k]-b[k])<1e-5))
  }
 })
+
+import {position} from '../src/living/placement.js'
+test('habitat ranking improves the occupied sites without disturbing deck IDs',()=>{
+ let wins=0
+ for(let i=2;i<202;i++){
+   const site=siteAt(config,i%16,-2,Math.floor(i/16)-17)
+   const a=position(site,0,-21,-19)
+   assert.equal(a,position(site,0,-21,-19))
+   assert.ok(a.x<=-21&&a.z<=-19&&a.fit>=a.original)
+   if(a.fit>a.original)wins++
+ }
+ assert.ok(wins>60)
+ console.log('Improved placements',wins,'/ 200')
+})
+
+test('the habitat census replenishes enough sites to avoid artificial starvation',async()=>{
+ const h=await worldFactory().wood('PlanetHistory',{seed,address:[0,0,-18],history:{step:10,fromSeed:true,placement:'habitat'}})
+ const {project}=await import('../../scripts/survey-foundations.mjs')
+ assert.equal(h.wood.placement,'habitat')
+ assert.equal(h.wood.digest,historyKey(seed).hash)
+ assert.ok(h.wood.stats.regrowing>500)
+ assert.deepEqual(project(h.wood),JSON.parse((await import('node:fs')).readFileSync(new URL('../data/substrate.json',import.meta.url))))
+})

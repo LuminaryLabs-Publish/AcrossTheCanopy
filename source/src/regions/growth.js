@@ -1,3 +1,4 @@
+import {position} from '../living/placement.js';
 import {bearingShare,fungalBinding} from '../living/bearing.js';
 import recipe from '../../data/canopy.json' with {type:'json'};
 import {succession,rootingSoil,planet} from '../living/planet.js';
@@ -186,6 +187,7 @@ function trunk(site, index, stride = 1) {
   let z = index ? (index === 1 ? -1 : 1) * (23 + random(seed, 'z') * 12 + 13 * (site.aperture ?? 0)) : -19;
   // Grow away from the NE well without clipping the trunk or its children.
   if (site.well && index === 1) { x = -x; z = -z; }
+  if(!pair&&site.history)({x,z}=position(site,index,x,z));
   // Each root samples its surroundings independently of streaming and LOD.
   let species = speciesByProfile[index ? Math.floor(random(seed, 'species') * 8) : site.profile - 1];
   let habitat;

@@ -24,7 +24,7 @@ export async function producePass(step,write=false){
  }
  let run
  for(let i=previous?step:1;i<=step;i++){
-   run=await runner.wood('PlanetHistory',{...home,history:{step:i,...(previous?{previous}:{})}})
+   run=await runner.wood('PlanetHistory',{...home,history:{step:i,placement:'archive',...(previous?{previous}:{})}})
    previous=run.wood
  }
  for(const [id,proof] of Object.entries(original.steps)){

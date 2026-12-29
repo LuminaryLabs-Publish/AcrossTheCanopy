@@ -13,7 +13,7 @@ const engine=worldFactory()
 let previous
 for(let step=1;step<=10;step++){
  const f='evidence/Planet/P'+String(step).padStart(2,'0')
- const result=await engine.wood('PlanetHistory',{...home,history:{step,...(previous?{previous}:{})}})
+ const result=await engine.wood('PlanetHistory',{...home,history:{step,placement:'archive',...(previous?{previous}:{})}})
  const state=result.wood
  for(const [id,v] of Object.entries(wood.steps))assert.equal(sha(result.assets[id]),v.hash)
  const target=proof.passes[step-1]

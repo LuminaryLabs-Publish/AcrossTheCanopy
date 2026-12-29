@@ -30,11 +30,24 @@ export function project(s){
  return {version:1,seed:s.seed,hash:s.digest,generation:s.generations,count:s.count,years:s.stats.years,
    width,pitch,z0,keys,valid,nearby,data:data.toString('base64')}
 }
+export async function growSurvey(){
+ const {worldFactory}=await import('../source/production/world.mjs')
+ const home=JSON.parse(readFileSync('.agent/evidence/ocean-checkpoint.json')).input
+ const runner=worldFactory()
+ const result=await runner.wood('PlanetHistory',{...home,history:{step:10,placement:'habitat',fromSeed:true}})
+ console.log(result.wood.stats)
+ if(result.wood.stats.regrowing<500)throw Error('Survey cannot sustain renewal')
+ return result.wood
+}
 if(import.meta.url===pathToFileURL(resolve(process.argv[1]??'.')).href){
- const s=JSON.parse(readFileSync('evidence/Planet/P10.json'))
+ const archived=process.argv.includes('--archive')
+ const s=archived?JSON.parse(readFileSync('evidence/Planet/P10.json')):await growSurvey()
  const reference=JSON.parse(readFileSync('.agent/evidence/planet.json')).passes.at(-1)
- if(s.digest!==reference.hash)throw Error('History receipt changed')
+ if(archived&&s.digest!==reference.hash)throw Error('History receipt changed')
  const map=project(s)
- writeFileSync('source/data/substrate.json',JSON.stringify(map,null,2)+'\n')
+ if(!archived){
+   writeFileSync('evidence/Foundations/ecological.json',JSON.stringify(s)+'\n')
+   writeFileSync('source/data/substrate.json',JSON.stringify(map,null,2)+'\n')
+ }
  console.log(map.valid,map.hash)
 }

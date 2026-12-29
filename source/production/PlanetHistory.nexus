@@ -34,7 +34,8 @@
         "WoodValidation": "input.WoodValidation"
       },
       "config": {
-        "stop": 10
+        "stop": 10,
+        "placement": "habitat"
       }
     }
   ],

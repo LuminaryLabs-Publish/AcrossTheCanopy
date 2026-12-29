@@ -52,9 +52,9 @@ export function habitat(i,env){
     return {x,z,water:t.support.uptake,heat:c.heat,nutrient:t.support.energy,support:t.support.strength,
       height:t.height,radius:t.radius,wind:.42+.38*hash(seed,i,23,1),trait:t.capacity}
   }
-  // A stable spiral makes every smaller census a prefix of the larger one.
+  // Only the archived 41731 study uses the historical spiral.
   const a=i*2.39996323,d=atlas.standSpacing*Math.sqrt(i/Math.PI)+625
-  const x=ocean.centre[0]+Math.cos(a)*d,z=ocean.centre[1]+Math.sin(a)*d
+  const {x,z}=env.placement==='habitat'?pickHabitat(i,env):{x:ocean.centre[0]+Math.cos(a)*d,z:ocean.centre[1]+Math.sin(a)*d}
   const c=column(ocean,x,z),v=resources(ocean,x,z),g=geosphere(seed,x,z)
   const water=unit(.08+.57*g.water+.41*v.food)
   const support=unit(.16+.64*v.mat+.24*hash(seed,i,23,2))
@@ -83,6 +83,15 @@ export function PlanetHistory(input,cfg){
   if(!opts)return {schema:'canopy.history/1',status:'on demand',history:Planet.history}
   const step=opts.step
   if(!Number.isInteger(step)||step<1||step>cfg.stop||!WoodValidation.summary.passed||!Trunk.trees.length)throw Error('Invalid historical stop')
+  if(opts.fromSeed){
+    if(opts.previous)throw Error('Ambiguous history source')
+    let previous
+    for(let i=1;i<=step;i++){
+      const history={step:i,placement:opts.placement,previous}
+      previous=PlanetHistory({...input,job:{...job,history}},cfg)
+    }
+    return previous
+  }
   const seed=Trunk.seed,previous=opts.previous
   if((step>1)!==!!previous||previous&&(previous.seed!==seed||previous.step+1!==step))throw Error('Missing immediate predecessor')
   const [x,z]=ocean.centre
@@ -90,7 +99,9 @@ export function PlanetHistory(input,cfg){
   const anchor=sha([Planet.position,Root.trees,Trunk,WoodValidation,WoodRenewal.summary,atlas])
   if(previous&&anchor!==previous.anchor)throw Error('Control or atlas drift')
   const count=targets[step-1],generations=ages[step-1]
-  const env={...input,step,ocean,trees,seed,generations}
+  const placement=opts.placement??(previous?previous.placement??'archive':cfg.placement??'habitat')
+  if(!['archive','habitat'].includes(placement)||previous&&(previous.placement??'archive')!==placement)throw Error('Incompatible placement')
+  const env={...input,step,ocean,trees,seed,generations,placement}
   const rows=previous?unpack(previous):[]
   const start=rows.length
   for(let i=start;i<count;i++)rows.push(habitat(i,env))
@@ -98,10 +109,10 @@ export function PlanetHistory(input,cfg){
     for(let i=0;i<count;i++)life(rows[i],i,env)
     if(step>=2)infect(rows,env)
   }
-  const extra={}
+  const extra=placement==='habitat'?{placement}:{}
   if(step>=2)extra.health={hollows:rows.filter(r=>r.hollow>.4).length,meanRot:total(rows,r=>r.rot)/count}
   if(step>=3&&step<=5)extra.metrics=collapse(rows,env)
-  if(step>=4&&step<=5)Object.assign(extra.metrics,deposit(rows,network(rows)))
+  if(step>=4&&step<=5)Object.assign(extra.metrics,deposit(rows,network(rows),env))
   if(step===5)Object.assign(extra.metrics,recruit(rows,env,network(rows)))
   if(step===10){
     const census=new Map(previous.epochs.map(e=>[e.generation,e.living/count]))
@@ -197,7 +208,7 @@ export function network(rows,reach=166){
   }
   return links
 }
-function deposit(rows,links){
+function deposit(rows,links,env){
   let bonds=0,cavities=0
   rows.forEach((r,i)=>{
     const pressure=(r.mass-r.loss)/Math.max(1,r.radius*r.height)+r.buried
@@ -207,7 +218,16 @@ function deposit(rows,links){
     const stable=unit(.25+.55*r.support+.23*r.compact)
     const fungi=unit(.18+.51*r.disease+.23*r.heat+.035*r.links)
     const pool=partitionFallen(r.loss,stable,fungi,r.water,r.heat,.91,atlas.epochYears)
-    r.retained=pool.hardened+pool.captured
+    const retained=pool.hardened+pool.captured
+    // Even a well-bound host sheds a wet, decomposable outer layer.
+    // Debit its released nutrients from the load-bearing core exactly once.
+    if(env.placement==='habitat'&&pool.hardened){
+      const shed=pool.hardened*(.08+.21*r.water)*(.48+.52*r.heat)
+      pool.hardened-=shed
+      pool.captured+=shed
+      pool.soil+=shed
+    }
+    r.retained=retained
     r.food=pool.soil
     r.young=Math.min(r.young,r.food*.1)
     r.level=(r.mass-r.loss+pool.hardened+pool.litter)/(atlas.standSpacing**2*(.19+.31*r.compact)*(1-r.void*.62))
@@ -296,7 +316,7 @@ function advance(rows,env,previous){
       }
       r.generation=g
     }
-    deposit(rows,links)
+    deposit(rows,links,env)
     recruit(rows,env,links)
     if(prior)stack(rows,env,prior,tally)
     for(let i=0;i<rows.length;i++){
@@ -404,3 +424,32 @@ export function rimHosts(rows,seed){
 import {restoreWeather,regionalTick,saveWeather} from './forest-climate.js'
 
 import {rollPlanet} from './forest-globe.js'
+
+import {suitability} from './placement.js'
+const chart=new WeakMap()
+function censusPositions(env){
+ const {ocean,trees,seed}=env
+ if(chart.has(ocean))return chart.get(ocean)
+ const cells=[],pitch=atlas.standSpacing
+ for(let x=-61;x<61;x++)for(let z=-61;z<61;z++){
+   const u=ocean.centre[0]+pitch*(x+.5),v=ocean.centre[1]+pitch*(z+.5)
+   if(trees.some(t=>Math.hypot(u-t.socket[0],v-t.socket[2])<pitch*.88))continue
+   const rank=(x+.5)**2+(z+.5)**2+hash(seed,x,z,147)*9
+   cells.push({x,z,u,v,rank})
+ }
+ cells.sort((a,b)=>a.rank-b.rank||a.x-b.x||a.z-b.z)
+ chart.set(ocean,cells)
+ return cells
+}
+export function pickHabitat(i,env){
+ const {seed,ocean}=env,c=censusPositions(env)[i-env.trees.length]
+ let best
+ for(let n=0;n<6;n++){
+   const x=c.u+atlas.standSpacing*(hash(seed,c.x,c.z,78+n)-.5)*.69
+   const z=c.v+atlas.standSpacing*(hash(seed,c.x,c.z,99+n)-.5)*.69
+   const v=resources(ocean,x,z),col=column(ocean,x,z)
+   const value=suitability(geosphere(seed,x,z).water,.1+.9*v.food,.22+.78*v.mat,col.heat)
+   if(!best||value>best.value)best={x,z,value,baseline:best?.baseline??value}
+ }
+ return best
+}
