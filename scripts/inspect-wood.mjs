@@ -45,6 +45,27 @@ try{
  await page.keyboard.press('h')
  check.alternate=await snap('-alt')
  assert.notEqual(check.image,check.alternate)
+ if(stage==='WoodValidation'){
+   await page.keyboard.press('h')
+   await page.locator('#stress').click()
+   for(const [value,name] of [[0,'Structure'],[1,'Decay'],[1.3,'Decay'],[1.94,'Decay'],[2,'Collapse'],[2.55,'Collapse'],[3,'Renewal'],[4,'Validation']]){
+     await page.locator('#years').evaluate((el,v)=>{el.value=v;el.dispatchEvent(new Event('input'))},value)
+     await page.waitForFunction(([v,n])=>{
+       const c=document.querySelector('canvas')
+       return Number(c.dataset.year)===v&&c.dataset.frame===n
+     },[value,name])
+     assert.equal(await canvas.evaluate(c=>c.getContext('webgl2').getError()),0)
+   }
+   await page.locator('[data-time=wood1]').click()
+   await page.locator('#play').click()
+   await page.waitForFunction(()=>Number(document.querySelector('canvas').dataset.year)>1.02)
+   await page.locator('#play').click()
+   await page.reload()
+   await page.waitForFunction(()=>document.querySelector('canvas').dataset.frame==='Validation')
+   assert.equal(await canvas.getAttribute('data-source'),data.source)
+   check.reloaded=true
+   check.playback=true
+ }
  assert.deepEqual(errors,[])
  writeFileSync(get('-capture.json'),JSON.stringify(check,null,2)+'\n')
  console.log(check)

@@ -25,7 +25,7 @@ Keep this checkpoint as a control. In a separate future version compare (1) inta
 
 ## Realism checks in dependency order
 
-All checks below are proposed. Each row asks for an observable difference with one input changed. Reuse the same saved patch and also exercise an empty, dry or extreme case where relevant.
+The original checklist below defines the target. See [the five-stop evidence](../evidence/wood.json) and [scope and limits](../../docs/FUNGAL-OCEAN.md#reading-the-limits) for later results. The first timber pass covers projected vertical loading through one new bare generation. Continuous dynamics, regional integration and player effects remain open. Each row asks for an observable difference with one input changed. Reuse the same saved patch and also exercise an empty, dry or extreme case where relevant.
 
 | Stage | Cause and visible consequence | Evidence to collect |
 |---|---|---|

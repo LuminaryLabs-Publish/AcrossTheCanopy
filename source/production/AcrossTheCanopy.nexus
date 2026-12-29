@@ -86,6 +86,19 @@
       }
     },
     {
+      "id": "WoodValidation",
+      "use": "WoodValidation",
+      "version": "1",
+      "bind": {
+        "job": "input.job",
+        "Trunk": "Trunk.asset",
+        "WoodStructure": "WoodStructure.asset",
+        "WoodDecay": "WoodDecay.asset",
+        "WoodCollapse": "WoodCollapse.asset",
+        "WoodRenewal": "WoodRenewal.asset"
+      }
+    },
+    {
       "id": "Campaign",
       "use": "Campaign",
       "version": "1",

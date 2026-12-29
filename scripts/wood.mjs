@@ -52,7 +52,21 @@ if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
       if(old.source!==saved.source||hash(old.wood)!==saved.receipts[prior])throw Error('Earlier stop changed '+prior)
     }
   }
-  const frames=stops.map(k=>frame(assets[k],k.slice(4)))
+  const frames=stops.map(k=>{
+    if(k!=='WoodValidation')return frame(assets[k],k.slice(4))
+    const f=frame(assets.WoodRenewal,'Validation')
+    f.grow=false
+    f.note=assets[k].pins.length+' verified bearings  /  brighter bands carry more weight'
+    for(const tree of f.trees){
+      if(tree.root)continue
+      const bearings=assets[k].pins.filter(b=>b.id===tree.id)
+      for(const [j,p] of tree.path.entries()){
+        const force=Math.max(0,...bearings.map(b=>b.force*Math.exp(-Math.abs(j-b.at))))
+        p[6]=-Math.min(1,Math.log1p(force)/6)
+      }
+    }
+    return f
+  })
   if(assets.WoodCollapse){
     const d=frames.find(f=>f.label==='Decay')
     const c=frames.find(f=>f.label==='Collapse')

@@ -90,6 +90,10 @@ void main(){
  wood=mix(wood,vec3(.075,.033,.014)*(.54+.75*grit),erosion*(.55+.44*splitBark));
  float mask=veil*(1.-erosion*(.37+.49*splitBark));
  vec3 skin=mix(wood,felt,mask);
+ if(condition.y<0.){
+   float strength=clamp(-condition.y*1.65,0.,1.);
+   skin=mix(skin,vec3(.07,.83,.72)*(.74+.56*grit),strength);
+ }
  if(condition.y>0.){
    float high=smoothstep(.07,.7,condition.y);
    vec3 tone=mix(vec3(.03,.32,.34),vec3(1.,.4,.06),high);
@@ -161,6 +165,7 @@ export function mountTrunks({gl,grid,attr,program,shaders,half,cx,cz,canvas,ocea
  const play=document.querySelector('#play'),stats=document.querySelector('#state')
  let year=stand.years.mature,playing=false,previous=-1,cursor=0
  let loads=!!book&&book.frames.length===1
+ const isProof=()=>book?.frames[Math.floor(year)]?.label==='Validation'
  if(book){
    year=book.frames.length-1
    slider.step=.01
@@ -223,6 +228,7 @@ export function mountTrunks({gl,grid,attr,program,shaders,half,cx,cz,canvas,ocea
    const progress=(elapsed%1)**2
    if(previous===year)return
    previous=year
+   if(book)document.querySelector('#stress').textContent=isProof()?(loads?'Bearings':'Natural'):(loads?'Natural':'Stress')
    slider.value=year
    readout.textContent='Year '+Math.floor(alive?frame.year+growth*(alive.year-frame.year):frame?.year??year)
    for(const m of marks)m.setAttribute('aria-pressed',String(Math.abs(year-stand.years[m.dataset.time])<.01))
@@ -258,7 +264,7 @@ export function mountTrunks({gl,grid,attr,program,shaders,half,cx,cz,canvas,ocea
        const p=pts[i],a=pts[Math.max(0,i-1)],b=pts[Math.min(pts.length-1,i+1)]
        const tangent=normalize([b[0]-a[0],b[1]-a[1],b[2]-a[2]])
        axis=normalize(cross(tangent,cross(axis??[sin(t.direction),0,-cos(t.direction)],tangent)))
-       const cur={p:p.slice(0,4),r:[...axis,p[4]],n:[...tangent,t.path?i*t.height/(pts.length-1):t.axis[i][0]],tr:[p[5],loads?p[6]:0]}
+       const cur={p:p.slice(0,4),r:[...axis,p[4]],n:[...tangent,t.path?i*t.height/(pts.length-1):t.axis[i][0]],tr:[p[5],(isProof()?!loads:loads)?p[6]:0]}
        const centre={...cur,p:[p[0],p[1],p[2],0]}
        if(i===0)ring(centre,cur,-1)
        if(last){
@@ -270,7 +276,7 @@ export function mountTrunks({gl,grid,attr,program,shaders,half,cx,cz,canvas,ocea
      }
    }
    canvas.dataset.frame=frame?.label??''
-   stats.textContent=frame?frame.note+(loads?'  /  Teal to amber shows increasing stress':''):tall+' growing or standing   /   '+dead+' dead or falling   /   '+down+' fallen   /   '+covered+' reclaimed'
+   stats.textContent=frame?frame.note+(loads&&!isProof()?'  /  Teal to amber shows increasing stress':''):tall+' growing or standing   /   '+dead+' dead or falling   /   '+down+' fallen   /   '+covered+' reclaimed'
    canvas.dataset.year=String(year)
    canvas.dataset.stand=JSON.stringify([tall,dead,down,covered])
    gl.bindBuffer(gl.ARRAY_BUFFER,gpu)

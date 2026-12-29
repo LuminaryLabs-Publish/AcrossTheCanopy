@@ -5,7 +5,7 @@ import {loadDocuments} from '../production/runtime.mjs'
 import {reactions,WoodStructure,sum} from '../src/living/wood-1.js'
 const site={seed:41731,address:[0,0,-18]}
 let run
-const fixture=()=>run??=worldFactory().wood('WoodRenewal',site)
+const fixture=()=>run??=worldFactory().wood('WoodValidation',site)
 
 test('a span carries point loads in proportion to distance and flags an overhang',()=>{
  const seats=()=>[0,10].map(at=>({at,force:0}))
@@ -122,4 +122,37 @@ test('no fallen stem is granted a nursery after support rejection',async()=>{
    assert.ok(b.spent===0&&!stems.some(s=>s.parent===b.id))
  }
  assert.equal(new Set(stems.map(t=>t.id)).size,stems.length)
+})
+
+import {WoodValidation} from '../src/living/wood-5.js'
+import {WoodCollapse} from '../src/living/wood-3.js'
+import {WoodDecay} from '../src/living/wood-2.js'
+test('the independent check rejects missing sections, broken supports and duplicate food',async()=>{
+ const {assets}=await fixture()
+ const cfg=loadDocuments().get('WoodValidation').steps[0].config
+ assert.ok(assets.WoodValidation.summary.passed)
+ for(const change of [a=>a.logs[0].sections.pop(),a=>a.logs[0].seats[0].force+=10,
+   a=>a.beds[0].stock.litter+=10000,a=>a.stems.push(a.stems[0])]){
+   const bad=structuredClone(assets.WoodRenewal)
+   change(bad)
+   assert.throws(()=>WoodValidation({...assets,WoodRenewal:bad},cfg),/Timber validation/)
+ }
+})
+test('a second impact changes the failure set and fungal ties protect bearings',async()=>{
+ const {assets}=await fixture()
+ const docs=loadDocuments()
+ const cfg=docs.get('WoodDecay').steps[0].config
+ const free=WoodDecay(assets,{...cfg,binding:0})
+ assert.ok(free.logs.some((l,i)=>l.sections.some((v,j)=>v.ratio>assets.WoodDecay.logs[i].sections[j].ratio)))
+ const second=WoodCollapse(assets,{...docs.get('WoodCollapse').steps[0].config,shock:1.5})
+ const initial=assets.WoodCollapse.history[0].breaks
+ assert.ok(second.history[0].breaks>initial)
+ assert.equal(second.summary.unstable,0)
+})
+test('zero ocean supply and no roots leave an empty, finite wood stop',async()=>{
+ const r=await worldFactory().wood('WoodValidation',{...site,ocean:{supply:0}})
+ assert.equal(r.wood.summary.stems,0)
+ assert.equal(r.wood.summary.sections,0)
+ assert.equal(r.wood.summary.pieces,0)
+ assert.ok(r.wood.summary.passed)
 })

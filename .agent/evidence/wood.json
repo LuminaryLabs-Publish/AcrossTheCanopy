@@ -141,6 +141,53 @@
         "image": "d721fb5aa1f6bc297e7ff6a8e6165cc1ccb27687c41f0867a21c344f0e4ce012",
         "alternate": "ef27f1a0642f50bea82b954c36cded8c0392ecaaf6d5cc64f4c783ddc9e1cb7d"
       }
+    },
+    "WoodValidation": {
+      "id": "kit-5a9b6116c30fc9a61ec5",
+      "build": "4d02ca8027dc354ff07f6f5e03891abcefe87e5e776dce4d3d2506767799197b",
+      "output": "sha256:6b6720f2d1c7014b03c79e10cc54319c66239a73145bab05a7f2f7541dc5e9f3",
+      "hash": "ab9849701b9d03c359a4cf974ae71ac648c24a9caaa68b1243131da798ea8511",
+      "summary": {
+        "passed": true,
+        "logs": 29,
+        "sections": 2308,
+        "pieces": 98,
+        "breaks": 69,
+        "stems": 44,
+        "bearings": 196,
+        "maxResidual": 2.6830093702301383e-11
+      },
+      "shot": {
+        "gpu": "ANGLE (NVIDIA, NVIDIA GeForce RTX 4070 SUPER (0x00002783) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+        "width": 3840,
+        "height": 2160,
+        "pose": [
+          235,
+          246,
+          -176,
+          0.82,
+          -0.43
+        ],
+        "frame": "Validation",
+        "source": "ca0e64fef5c4a87ab9dc59f3dc717f957b63dc65514fe48dd0bbf192472b7e98",
+        "error": 0,
+        "image": "144e208dd945d32b03ab157010bd9e2d2dfae9a1e264196f318ca8233e25d5fe",
+        "alternate": "d721fb5aa1f6bc297e7ff6a8e6165cc1ccb27687c41f0867a21c344f0e4ce012",
+        "reloaded": true,
+        "playback": true
+      }
     }
+  },
+  "validation": {
+    "node": "22.23.1",
+    "serialTests": 340,
+    "failed": 0,
+    "skipped": 0,
+    "woodTests": 12,
+    "build": "passed with Vite chunk size warning",
+    "kitReplays": 5,
+    "rejectedCorruptions": 5,
+    "verifiedArchiveEntries": 21,
+    "scope": "Isolated timber review on one patch, no frame-rate approval"
   }
 }

@@ -2,9 +2,9 @@
   "version": 1,
   "id": "wood",
   "intent": "Follow the same fallen trunks through structural loading, weakening, local breakage and renewal without adding crowns.",
-  "gap": "Isolated model years and sampled bearings. Gameplay and release approval are separate.",
-  "action": "Resume the saved Trunk stop. Inspect the two-support crossing. Run WoodRenewal and compare it with the previous stop. Verify loads, condition and checkpoint identity.",
-  "source": ".agent/knowledge/trunk-realism.md",
+  "gap": "One isolated patch. Fixed horizontal stations with sampled vertical contact and simplified draft. No lateral rolling, player collision or whole-world performance evidence.",
+  "action": "Keep Trunk/1 as the control. Replay WoodStructure, WoodDecay, WoodCollapse, WoodRenewal and WoodValidation in order. Compare source and stop hashes, loads, material, crossing images, and dry and impact controls. Reconcile the spine.",
+  "source": "docs/FUNGAL-OCEAN.md",
   "basis": "Seed 41731, saved Trunk/1 control",
   "factories": [
     "Planet",
@@ -14,14 +14,22 @@
     "WoodStructure",
     "WoodDecay",
     "WoodCollapse",
-    "WoodRenewal"
+    "WoodRenewal",
+    "WoodValidation"
   ],
   "files": [
     "scripts/wood.mjs",
     "source/src/living/wood-1.js",
     "source/src/living/wood-2.js",
     "source/src/living/wood-3.js",
-    "source/src/living/wood-4.js"
+    "source/src/living/wood-4.js",
+    "source/src/living/wood-5.js",
+    ".agent/knowledge/trunk-realism.md",
+    "scripts/verify-wood.mjs",
+    "scripts/inspect-wood.mjs",
+    "source/src/living/pile.js",
+    "source/src/living/bearing.js",
+    ".agent/evidence/wood.json"
   ],
   "test": "test/wood.test.js"
 }

@@ -140,3 +140,68 @@ Loading it verifies the field, root network and trunk history by replay.
 - The model covers one inspection patch and one generation. The isolated run
   stops before Branch, Leaf, GiantTree or any world renderer. No gameplay
   collision, player save, engine pin or deployment is changed.
+
+## Stages 04 through 08 / From deadwood to the next generation
+
+Use the saved Trunk/1 JSON as the read-only control. The timber stops are
+successive prefixes of AcrossTheCanopy.nexus. Monarch 0.0.8 executes and
+reproduces each prefix. The runner compares the generated ocean, roots and
+trunks against the original data, then compares each earlier wood output
+already in the destination. Use a fresh directory for a different experiment.
+
+| Factory | Result at the stop |
+| --- | --- |
+| WoodStructure | Tapered sections with dry mass, bending and shear demand, transferred loads and tipping torque. Teal through amber maps low through high stress. |
+| WoodDecay | Material loss, added water, effective sound radius and separate fungal binding at contacts. The preview stays on the original pile before release. |
+| WoodCollapse | Section failures, impact events, fragment parentage, successive vertical poses and the final supported pile. |
+| WoodRenewal | A retained material budget per piece, checked seedbeds, bare stems and gripping roots. Guest loads are carried through the pile. |
+| WoodValidation | Independently recomputed load and material balances. Turquoise bands show the loaded stations on the same renewed wood. |
+
+Use Node 22 with the pinned dependencies. For the canonical seed, the stored
+Trunk/1 control is identified by SHA-256 in [the evidence](../.agent/evidence/wood.json).
+The following commands run from the repository root. Substitute your path to
+the original saved JSON. See the earlier stages for rebuilding that file.
+
+```sh
+for id in WoodStructure WoodDecay WoodCollapse WoodRenewal WoodValidation
+do
+  node scripts/wood.mjs "$id" evidence/TrunkShow/03-Trunk-Checkpoint.json evidence/Wood || exit 1
+  node scripts/inspect-wood.mjs "$id" evidence/Wood || exit 1
+done
+node scripts/verify-wood.mjs evidence/TrunkShow/03-Trunk-Checkpoint.json evidence/Wood
+node .agent/app/runtime.mjs factory '{"factory":"WoodValidation","run":true}'
+node .agent/app/runtime.mjs validate '{"query":"wood","run":true}'
+```
+
+Generation needs Node and the existing game dependencies. Inspection also
+needs Playwright, Chrome and hardware WebGL2. Set PLAYWRIGHT_MODULE and
+CHROME_PATH as for the earlier stages. The verifier reopens five files and
+asks the Kit to replay all five stops, including corruption checks. When
+using the downloaded evidence archive, extract its files into one directory
+and give the verifier the extracted control path and that directory.
+
+Open WoodValidation.html locally in a WebGL2 browser. It carries all five
+views and requires no server. Press Play or scrub the bar. The marks are
+production stops with different time intervals. Collapse is slowed down for
+inspection. Select Crossing or press 1 to reset to the camera used for the
+five captures. Toggle Natural to remove a diagnostic overlay. H hides the UI.
+The published evidence covers an isolated 29-host patch. The four original
+stops up to Trunk remain independently accessible.
+
+### Reading the limits
+
+- Sections use effective strength in MPa, force in MN and dry mass in kg.
+  The parameters are fictional world tuning. The new model begins with
+  already landed logs. It does not reconstruct a new initial fall.
+- Failure is evaluated at a given ecological age. The projected solver
+  adjusts vertical position and pitch against sampled supports. It uses a
+  simplified floating draft, transfers impact loads and treats short crushed
+  fragments as debris. It does not simulate sideways rolling, continuous
+  collisions, fluid transport, fine splinters or full 3D rigid dynamics.
+- The seasonal partition operates on the measured loss once. Seedling mass
+  is a conservative game allocation. A pocket may fail even with plenty of
+  soil. Settlement anchors, gameplay collision, world streaming and later
+  generations remain separate. No branches or foliage enter these stops.
+- The 4K captures establish drawing-buffer size and repeatable camera
+  position. They do not measure frame rate or update the Rimwatch release
+  evidence.

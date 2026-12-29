@@ -1,0 +1,36 @@
+{
+  "id": "WoodValidation",
+  "version": "1",
+  "inputs": {
+    "job": "object",
+    "Trunk": "object",
+    "WoodStructure": "object",
+    "WoodDecay": "object",
+    "WoodCollapse": "object",
+    "WoodRenewal": "object"
+  },
+  "outputs": {
+    "asset": "object"
+  },
+  "steps": [
+    {
+      "id": "make",
+      "version": "1",
+      "use": "canopy.WoodValidation",
+      "bind": {
+        "job": "input.job",
+        "Trunk": "input.Trunk",
+        "WoodStructure": "input.WoodStructure",
+        "WoodDecay": "input.WoodDecay",
+        "WoodCollapse": "input.WoodCollapse",
+        "WoodRenewal": "input.WoodRenewal"
+      },
+      "config": {
+        "tolerance": 0.000001
+      }
+    }
+  ],
+  "publish": {
+    "asset": "make.asset"
+  }
+}

@@ -2,8 +2,8 @@
   "version": 1,
   "id": "trunks",
   "intent": "Grow one bare trunk per viable root base, preserve its identity through death, settle the log against the local surface and older logs, then let mycelium cover it.",
-  "gap": "Isolated Trunk/1 keeps covered logs rigid. Regional growth already handles load paths, decay, binding and host loss. Local fractures, moving fragments, renewed supports and nutrient feedback are open.",
-  "action": "Replay the saved Root to Trunk stop. Read .agent/knowledge/trunk-realism.md and compare the two-support crossing on seed 41731. Separate fungal cover, wood strength and support. Check the existing regional rules before extending Trunk.",
+  "gap": "Trunk/1 remains the rigid control. The WoodStructure through WoodValidation stops handle isolated breakage, settling and new bare stems. Lateral dynamics and live gameplay integration remain open.",
+  "action": "Replay the original Trunk stop for the control. Use the wood topic for strength, rotting timber, fractures, renewal and the five matched views.",
   "source": "docs/FUNGAL-OCEAN.md",
   "basis": "Stage 03, Trunk/1",
   "factories": [
