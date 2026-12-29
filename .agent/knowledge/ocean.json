@@ -1,0 +1,18 @@
+{
+  "version": 1,
+  "id": "ocean",
+  "intent": "Inspect the fungal ocean before any roots grow.",
+  "gap": "The forest does not yet consume the ocean.",
+  "action": "Run the FungalOcean factory alone. Compare identical viewpoints after changing supply or maturity.",
+  "source": "docs/FUNGAL-OCEAN.md",
+  "basis": "Stage 01 only",
+  "factories": [
+    "Planet",
+    "FungalOcean"
+  ],
+  "files": [
+    "source/src/living/fungal-ocean.js",
+    "scripts/ocean.mjs"
+  ],
+  "test": "test/ocean.test.js"
+}

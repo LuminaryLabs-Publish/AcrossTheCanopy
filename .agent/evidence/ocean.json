@@ -1,0 +1,83 @@
+{
+  "base": "e1175744eb389431cd8cbce7256a315cf84ddd1b",
+  "build": "84c56baa187f0f226b1bc8cc2f527d701a9f22a7bb55cf896866f78cb64b5c2e",
+  "checkpoint": "ocean-checkpoint.json",
+  "preview": "64eaaf1b029d46f23c4a0888e7a930cad61816053c33cbce0075d956c99b136e",
+  "matchedCamera": true,
+  "seed": 41731,
+  "renderer": "Chrome WebGL2 / ANGLE D3D11 / RTX 4070 SUPER",
+  "pixels": [
+    3840,
+    2160
+  ],
+  "runs": [
+    {
+      "stages": [
+        "Planet",
+        "FungalOcean"
+      ],
+      "output": "sha256:5106d5863c6b4d35853122a5b349e3bf282252762619a5ae90eb3571f58f25c7",
+      "patchHash": "e171045bce394413e084d573e49726751136c8d59d69611385382f447449f1fd",
+      "maturity": 0,
+      "colonies": 0,
+      "frames": {
+        "Channel": "8ae6ce4dda39e87cf748244d0b7047c155b08c68f5cdc74480202bc88816a135",
+        "Above": "350aa102f1b6b75766912015f69e1248e5ec824c973ada772ff68b271864c2d3",
+        "Surface": "a02955f7d030f15fb9726dc9fbdc9c0ac1a04f32c23b4858f1a6d392c178007f",
+        "Currents": "c1ac042a5319b3fa2daf54fa3feb1c1945205bb58920b4eab8a029fcb545a32a"
+      }
+    },
+    {
+      "stages": [
+        "Planet",
+        "FungalOcean"
+      ],
+      "output": "sha256:76332d807f64e67a6a7a2e4af4469e40247a5e002219bd6d6e00371162e1738b",
+      "patchHash": "ba8a465d3109da7a42b2ec7d9b51a4d979f9686ceabba8fb4393b82662d5f799",
+      "maturity": 0.35,
+      "colonies": 196,
+      "frames": {
+        "Channel": "26ee4e0a416e6827d5d50447ff5f09d5b70b2a1e92724ef5727f00ff8e34da3a",
+        "Above": "e11c225852e95312594a46296b502f082a0b6abbc3ac7a0a4a4a5956395661eb",
+        "Surface": "56f43b531e76a5aae7134ca5ee9df78a4f7fb616f1be370203e988b78530bba3",
+        "Currents": "23c681467f5dc40d0b108d9db006e724e94f56ba0fc89a4364ad4f9d84bc20c1"
+      }
+    },
+    {
+      "stages": [
+        "Planet",
+        "FungalOcean"
+      ],
+      "output": "sha256:dbc094878c092f56bd945efea39958749dd57ff97b72f9fd959af606467991ed",
+      "patchHash": "03debf1e4e5260b2d59ca46f7a31026022d2db637a33f798ae76a7028aca0c7c",
+      "maturity": 1,
+      "colonies": 752,
+      "frames": {
+        "Channel": "c587d20252e8767abfcf20a23e2c775e3ff863c77c92baf479265b5819572a6e",
+        "Above": "6313b48a36e5581205557e668ef2d4a7f7fc8a77a782e2bacf2c1e83da7b4d83",
+        "Surface": "e718077d12ccae51e8f48bba423bde8db7c4dbb860d91334d5440f6a3077afcd",
+        "Currents": "d6bdfe4aca4e85f426808ced055f1010f05f8bdba9aa15bf5ce9ce0b8028e176"
+      }
+    }
+  ],
+  "checks": {
+    "tests": 315,
+    "failed": 0,
+    "build": true,
+    "kitOcean": true,
+    "identicalReplay": true,
+    "controls": [
+      "view selection",
+      "pause",
+      "move",
+      "drag",
+      "412x824 layout"
+    ]
+  },
+  "limits": [
+    "Authoring only. No roots or gameplay consume the ocean.",
+    "Maturity is a controlled input, not elapsed time.",
+    "Still captures only. No performance claim.",
+    "Whole-game Kit check reports Game changed since Rimwatch evidence, also reproduced on base."
+  ]
+}

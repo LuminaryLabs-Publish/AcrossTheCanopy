@@ -17,6 +17,15 @@
       }
     },
     {
+      "id": "FungalOcean",
+      "use": "FungalOcean",
+      "version": "1",
+      "bind": {
+        "job": "input.job",
+        "Planet": "Planet.asset"
+      }
+    },
+    {
       "id": "Campaign",
       "use": "Campaign",
       "version": "1",

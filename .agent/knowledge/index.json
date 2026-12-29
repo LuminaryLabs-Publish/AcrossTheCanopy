@@ -79,5 +79,10 @@
     "nexus",
     "plugin",
     "kit"
+  ],
+  "ocean": [
+    "ocean",
+    "fungalocean",
+    "mycelium"
   ]
 }

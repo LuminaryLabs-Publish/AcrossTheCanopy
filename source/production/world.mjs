@@ -19,6 +19,7 @@ import {resources} from '../src/living/field.js';
 import {skywell,wind,fire} from '../src/living/weatherfront.js';
 import {encounter,gameState} from '../src/living/expedition.js';
 import {chartWorld,bindCampaign,currentRecipe} from '../src/living/foundations.js';
+import {fungalOcean,oceanControls} from '../src/living/fungal-ocean.js';
 import {planet,succession,skyState} from '../src/living/planet.js';
 import {season} from '../src/living/seasons.js';
 import {signalMast,hangingNursery} from '../src/living/landmarks.js';
@@ -38,14 +39,14 @@ export function normalize(input={}) {
     throw RangeError('Expected three signed cell coordinates, an integer day and a supported map size.');
   const scenario=input.scenario??'warning';
   if(!['warning','flying','landed','torn','nursery'].includes(scenario))throw RangeError('Unknown scenario');
-  return {recipe:makeConfig(seed,recipe),seed,day,address,size,scenario};
+  return {recipe:makeConfig(seed,recipe),seed,day,address,size,scenario,ocean:oceanControls(input.ocean)};
 }
 
 // The JS operations declare their own ports. Changing a recipe cannot
 // silently change the registered signature, drop inputs, or swap assets
 // merely because two dependencies happen to be typed as objects.
 const ports={
-  Planet:[],Campaign:['Planet'],Skywell:['Planet'],Wind:['Skywell'],Fire:['Skywell','Wind'],Geometry:['Planet'],Variation:['Geometry'],PBRMaterials:['Variation'],TextureGeneration:['PBRMaterials'],LOD:['Geometry'],
+  Planet:[],FungalOcean:['Planet'],Campaign:['Planet'],Skywell:['Planet'],Wind:['Skywell'],Fire:['Skywell','Wind'],Geometry:['Planet'],Variation:['Geometry'],PBRMaterials:['Variation'],TextureGeneration:['PBRMaterials'],LOD:['Geometry'],
   Bark:['TextureGeneration'],Branch:['Variation','Skywell'],Root:['Branch'],Leaf:['TextureGeneration','Variation'],
   Moss:['Variation','PBRMaterials'],Fungi:['Variation','LOD'],Timber:['TextureGeneration'],
   Rope:['PBRMaterials'],Fabric:['PBRMaterials'],Metalwork:['PBRMaterials'],Fasteners:['Metalwork','Timber'],
@@ -118,7 +119,7 @@ export function worldFactory(documents=loadDocuments()) {
       state={assets:{},cache:[]};
       return chartWorld({job});
     },
-    Campaign:bindCampaign,Skywell:skywell,Wind:wind,Fire:fire,
+    FungalOcean:fungalOcean,Campaign:bindCampaign,Skywell:skywell,Wind:wind,Fire:fire,
     Geometry({job,Planet}) {
       const {address,recipe}=Planet,day=job.day;
       const config=makeConfig(recipe.seed,recipe),site=siteAt(config,...address);
@@ -264,9 +265,22 @@ export function worldFactory(documents=loadDocuments()) {
       return {asset};
     });
   });
-  const runner=installFactories(registered,documents);
+  // A stop is a projection of the authored graph, not a second scheduler.
+  const stop={...root,id:'OceanCheckpoint',steps:root.steps.slice(0,2),
+    outputs:{asset:'object'},publish:{asset:'FungalOcean.asset'}};
+  const runner=installFactories(registered,new Map([...documents,[stop.id,stop]]));
   return {
     preflight(input) {checkGraph(root,documents);return runner.preflight(root.id,normalize(input));},
+    async ocean(input={}) {
+      if(active)throw Error('Use a separate factory instance for concurrent builds');
+      checkGraph(root,documents);
+      if(stop.steps[1]?.id!=='FungalOcean')throw Error('Expected Planet then FungalOcean');
+      active=true;
+      try {
+        const result=await runner.produce(stop.id,normalize(input),()=>{state=null;blobs=null;});
+        return {ocean:result.outputs.asset,stages:Object.keys(state.assets),receipt:result.receipt,lock:result.lock};
+      } finally {active=false;state=null;blobs=null;}
+    },
     async build(input) {
       if(active)throw Error('Use a separate factory instance for concurrent builds');
       checkGraph(root,documents);

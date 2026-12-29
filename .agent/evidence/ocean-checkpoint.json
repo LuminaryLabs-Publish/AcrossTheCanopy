@@ -1,0 +1,36 @@
+{
+  "schema": "canopy.ocean/1",
+  "engine": "7f5f0125d267c2b42e067b9f914b9d0c8bec60b3",
+  "input": {
+    "seed": 41731,
+    "address": [
+      0,
+      0,
+      -18
+    ]
+  },
+  "stages": [
+    "Planet",
+    "FungalOcean"
+  ],
+  "ocean": {
+    "schema": "FungalOcean/1",
+    "seed": 41731,
+    "datum": -20712,
+    "supply": 1,
+    "maturity": 1,
+    "centre": [
+      0,
+      -2016
+    ],
+    "sample": {
+      "vx": 1.5395577785981966,
+      "vz": -0.13004337347251893,
+      "food": 0.4467874840006273,
+      "mat": 0,
+      "height": -20712
+    }
+  },
+  "output": "sha256:dbc094878c092f56bd945efea39958749dd57ff97b72f9fd959af606467991ed",
+  "patchHash": "03debf1e4e5260b2d59ca46f7a31026022d2db637a33f798ae76a7028aca0c7c"
+}
