@@ -524,38 +524,6 @@ export function createLivingForest(canvas, graphics, expedition = null) {
     const fades=captures?.render(next.groves,vp,c.position,
       next.sunlight.atmosphere[0]>380?[.05,.12,.16]:[.69,.8,.76]);
     if(fades){draws+=fades.size;triangles+=fades.size;}
-    if(wood){
-      use(wood);
-      solarData(wood,next);
-      gl.uniform1i(loc(wood,'barkMap'),0);
-      gl.uniform1i(loc(wood,'barkNormal'),1);
-      gl.uniform1i(loc(wood,'leafMap'),2);
-      gl.uniform1i(loc(wood,'fibres'),8);
-      // Static rows and horizon tiles stay in their original buffer space.
-      // Only the camera-relative translation changes on an origin crossing.
-      const shifted=(program,ids,fade)=>{
-        const shift=loc(program,'meshShift'),base=next.sunlight.origin;
-        let previous;
-        for(const id of ids){
-          if(fade?.get(id)===1)continue;
-          const source=next.regions.get(id).origin??base;
-          if(source!==previous){
-            gl.uniform3f(shift,source[0]-base[0],source[1]-base[1],source[2]-base[2]);
-            previous=source;
-          }
-          draw(meshes.get(id));
-        }
-      };
-      shifted(wood,next.boughs,fades);
-      use(leaves);
-      solarData(leaves,next);
-      gl.activeTexture(gl.TEXTURE10);
-      gl.bindTexture(gl.TEXTURE_2D,botanicalMap);
-      gl.uniform1i(loc(leaves,'vegetation'),10);
-      gl.uniform1i(loc(leaves,'leafNormal'),3);
-      gl.uniform3fv(loc(leaves,'breeze'),next.breeze);
-      shifted(leaves,next.plants);
-    }
     use(surface);
     solarData(surface,next);
     if (next.breeze) gl.uniform3fv(loc(surface, 'breeze'), next.breeze);
@@ -617,6 +585,40 @@ export function createLivingForest(canvas, graphics, expedition = null) {
       }
       const key = lod + '-' + variant;
       draw(meshes.get(key) ?? upload(key, template(variant, lod).mesh), data);
+    }
+    // Put the rider, settlements and local cells in depth first. The
+    // dense grove behind them can then skip occluded fragment work.
+    if(wood){
+      use(wood);
+      solarData(wood,next);
+      gl.uniform1i(loc(wood,'barkMap'),0);
+      gl.uniform1i(loc(wood,'barkNormal'),1);
+      gl.uniform1i(loc(wood,'leafMap'),2);
+      gl.uniform1i(loc(wood,'fibres'),8);
+      // Static rows and horizon tiles stay in their original buffer space.
+      // Only the camera-relative translation changes on an origin crossing.
+      const shifted=(program,ids,fade)=>{
+        const shift=loc(program,'meshShift'),base=next.sunlight.origin;
+        let previous;
+        for(const id of ids){
+          if(fade?.get(id)===1)continue;
+          const source=next.regions.get(id).origin??base;
+          if(source!==previous){
+            gl.uniform3f(shift,source[0]-base[0],source[1]-base[1],source[2]-base[2]);
+            previous=source;
+          }
+          draw(meshes.get(id));
+        }
+      };
+      shifted(wood,next.boughs,fades);
+      use(leaves);
+      solarData(leaves,next);
+      gl.activeTexture(gl.TEXTURE10);
+      gl.bindTexture(gl.TEXTURE_2D,botanicalMap);
+      gl.uniform1i(loc(leaves,'vegetation'),10);
+      gl.uniform1i(loc(leaves,'leafNormal'),3);
+      gl.uniform3fv(loc(leaves,'breeze'),next.breeze);
+      shifted(leaves,next.plants);
     }
     if (cards.length) {
       use(far);

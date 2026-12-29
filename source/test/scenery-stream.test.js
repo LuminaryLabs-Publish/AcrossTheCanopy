@@ -211,3 +211,29 @@ test('a coarse horizon remains drawn until every visible child is ready',()=>{
   frustum.zoom=1;
   assert.deepEqual(render().drawn,coarse.drawn);
 });
+
+test('a bank away from two large rows reuses both without growing the combined turn budget',()=>{
+  const well=shaft(config.seed,0,0,config.living);
+  const p={x:well.x,z:well.z,y:96};
+  // Two independently addressed 18 MB synthetic rows. No horizons in view.
+  const payload=new Float32Array(4500000),seen=new Set();
+  const stream=longView(config,null,{take(req){
+    if(req.kind!=='rim'||req.i||req.k||req.j>1)return null;
+    seen.add(req.id);
+    return {data:payload};
+  }});
+  function frame(visible){
+    const regions=new Map(),wood=[];
+    const bytes=stream(p,zero,{...p,visible:(x,y,z,r,h)=>visible&&h===465&&x===0&&z===0&&y+p.y>=well.top-well.height-100},regions,wood,[]);
+    return {bytes,regions,wood};
+  }
+  for(let n=0;n<36;n++)frame(true);
+  assert.equal(seen.size,2);
+  const parked=frame(false);
+  assert.equal(parked.wood.length,0);
+  const held=[...parked.regions.values()].reduce((n,item)=>n+item.data.byteLength,0);
+  assert.equal(held,2*payload.byteLength);
+  const again=frame(true);
+  for(const key of seen)assert.ok(again.regions.get(key)===parked.regions.get(key),'row identity changed on bank');
+  assert.equal(again.bytes,0);
+});

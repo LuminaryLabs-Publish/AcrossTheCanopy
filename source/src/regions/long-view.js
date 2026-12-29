@@ -392,21 +392,17 @@ export function longView(config,cells,scenery){
       dormant.delete(key);
     }
     if(scenery){
-      // Reuse existing VBOs on a quick turn. Hidden tiles are not in the
-      // draw or shadow lists. Cap the extra GPU residency at 32 MiB.
-      let available=32*1024*1024;
-      for(const [id,record] of [...dormant].reverse()){
-        if(record.data.byteLength>available)break;
-        available-=record.data.byteLength;
-        regions.set(id,record);
-      }
       for(const [id,record] of cache){
         if(!id.startsWith('rim/')||id.endsWith('/outline')||next.has(id)||record.origin!==origin)continue;
         reserve.set(id,{record,tick});
         const leaves='fronds/'+id;
         if(cache.has(leaves))reserve.set(leaves,{record:cache.get(leaves),tick});
       }
-      let spare=32*1024*1024;
+      // The market overlooks five rows of one well and the opposite rim.
+      // Two fixed 32 MiB partitions evicted the largest row on every bank.
+      // Lend the rim up to 12 MiB from the horizon, with the same total cap.
+      const rimLimit=44*1024*1024;
+      let spare=rimLimit;
       for(const [id,{record,tick:last}] of [...reserve].reverse()){
         if(id.startsWith('fronds/'))continue;
         const leaves='fronds/'+id,garden=reserve.get(leaves)?.record;
@@ -418,6 +414,14 @@ export function longView(config,cells,scenery){
           expose(regions,id,record);
           if(garden)expose(regions,leaves,garden);
         }
+      }
+      // Reuse existing VBOs on a quick turn. Hidden tiles are not in the
+      // draw or shadow lists. Give horizon tiles the remaining share.
+      let available=64*1024*1024-(rimLimit-spare);
+      for(const [id,record] of [...dormant].reverse()){
+        if(record.data.byteLength>available)break;
+        available-=record.data.byteLength;
+        regions.set(id,record);
       }
     }
     cache=next;
