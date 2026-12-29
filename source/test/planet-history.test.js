@@ -81,3 +81,16 @@ test('three generations inherit site identity, seed bank and traits from a seria
  const restarted=PlanetHistory({...assets,job:{history:{step:6,previous:JSON.parse(JSON.stringify(prev))}}},cfg)
  assert.equal(s.digest,restarted.digest)
 })
+
+import {compete,total} from '../src/living/planet-history.js'
+test('migration pays its donor, moves one edge in an epoch and retains diversity',async()=>{
+ const rows=unpack(await history(6)),links=network(rows)
+ const start=total(rows,r=>r.young)
+ const {destinations,migrations}=compete(rows,links,4,41731)
+ assert.ok(migrations>0&&Math.abs(total(rows,r=>r.young)-start)<1e-5)
+ assert.ok(destinations.every((j,i)=>j<0||links[i].includes(j)&&destinations[j]<0))
+ const file=await history(7),next=unpack(file)
+ assert.ok(file.stats.scarce>0&&file.stats.scarce<rows.length&&file.stats.regrowing>200&&file.stats.migrations>0)
+ assert.ok(new Set(next.map(r=>Math.floor(100*r.trait))).size>6)
+ assert.ok(next.every(r=>r.water>=0&&r.water<=1&&r.parent<rows.length))
+})

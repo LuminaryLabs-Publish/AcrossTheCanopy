@@ -242,6 +242,8 @@ function advance(rows,env,previous){
   const active=new Uint8Array(rows.length)
   for(let g=previous.generations+1;g<=env.generations;g++){
     const tally={generation:g,living:0,offspring:0,returned:0}
+    const inflow=g>=4?compete(rows,links,g,env.seed):null
+    if(inflow){tally.migrations=inflow.migrations;tally.scarce=inflow.scarce}
     // Update neighbours simultaneously before drawing on a site.
     for(let i=0;i<rows.length;i++){
       const r=rows[i]
@@ -278,6 +280,7 @@ function advance(rows,env,previous){
     for(let i=0;i<rows.length;i++){
       const r=rows[i]
       if(!active[i]){r.parent=-1;r.young=0}
+      if(inflow&&inflow.destinations[i]>=0)r.parent=inflow.destinations[i]
       if(r.young>0)tally.offspring++
       tally.returned+=r.food-r.young
     }
@@ -285,5 +288,45 @@ function advance(rows,env,previous){
     epochs.push(tally)
   }
   return {epochs,metrics:{occupied:epochs.at(-1).living,years:env.generations*atlas.epochYears,
-    juvenileTonnes:Math.round(total(rows,r=>r.young))}}
+    juvenileTonnes:Math.round(total(rows,r=>r.young)),...(env.step>=7?{migrations:total(epochs,e=>e.migrations??0),scarce:epochs.at(-1).scarce}:{})}}
+}
+
+// Withhold seed at source until the target accepts. Migration uses the
+// preceding epoch on both ends, so an arrival cannot relay in one tick.
+export function compete(rows,links,g,seed){
+  const destinations=new Int32Array(rows.length).fill(-1)
+  const rain=new Float64Array(rows.length)
+  const donors=new Uint8Array(rows.length)
+  let migrations=0,scarce=0
+  for(let i=0;i<rows.length;i++){
+    const r=rows[i]
+    const neighbours=links[i]
+    const demand=total(neighbours,j=>rows[j].young>0?rows[j].height/370:0)
+    const pressure=unit((.7+demand)*.116)
+    rain[i]=unit(.78*r.water+.22*(neighbours.length?total(neighbours,j=>rows[j].water)/neighbours.length:r.water)-.065*pressure+.038*r.heat+.022*(r.support-.5))
+    if(r.water+r.nutrient<.93)scarce++
+    if(r.young>0||r.support<.24||r.water<.32)continue
+    let high=.27
+    for(const j of neighbours){
+      const src=rows[j]
+      if(donors[j]||src.young<10)continue
+      const wind=unit(.5+.5*(r.x-src.x)/166)
+      const fit=(1-Math.abs(src.trait-r.water))*(.75+.25*wind)
+      const score=fit*hash(seed+i,j,g,53)*(1-.54*pressure)
+      if(score>high){high=score;destinations[i]=j}
+    }
+    if(destinations[i]>=0)donors[destinations[i]]=1
+  }
+  rows.forEach((r,i)=>{
+    const j=destinations[i]
+    r.water=rain[i]
+    r.nutrient=unit(r.nutrient*(1-.052*total(links[i],k=>donors[k]))+.007*r.links)
+    if(j<0)return
+    const src=rows[j],debit=src.young*.12
+    src.young-=debit
+    r.young+=debit
+    r.trait=.76*src.trait+.24*r.trait
+    migrations++
+  })
+  return {destinations,migrations,scarce}
 }

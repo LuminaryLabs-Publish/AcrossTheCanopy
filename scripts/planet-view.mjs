@@ -89,6 +89,23 @@ export function renderHistory(saved,assets){
    start=frames.length-1
    camera=[171,119,-132,.79,.018]
  }
+ if(step>=7){
+   const grove=frames.at(-1)
+   const held=grove.trees.filter(t=>t.id.includes('/generation/'))
+   const buttresses=held.flatMap(t=>Array.from({length:5},(_,k)=>{
+      const [a,b,c,w]=t.path[0],phase=t.phase+k*1.256637
+      const path=Array.from({length:10},(_,j)=>{
+        const u=j/9,d=w*(.28+u*1.25)
+        return [a+d*Math.cos(phase+u*.34),b+w*(2.36*(1-u)**2-.34*u),c+d*Math.sin(phase+u*.34),
+          w*(.42-.28*u),.21+u*.44,-1,0]
+      })
+      return {id:t.id+'/anchor/'+k,path,root:true,height:3*w,direction:phase,phase}
+   }))
+   frames.push(make('Competition',saved.stats.years,grove.trees.concat(buttresses),
+      saved.stats.migrations+' seed transfers  /  '+saved.stats.regrowing+' successor sites'))
+   start=frames.length-1
+   camera=[320,102,-238,.75,.092]
+ }
  // Further stops extend this same field view.
  const patch=oceanPatch(ocean)
  const volume=bakeVolume(ocean,patch.half)

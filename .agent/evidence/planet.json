@@ -339,6 +339,62 @@
         "error": 0,
         "image": "4f80fe8866725d3aa05dea8975cf527a293f7009673471476d0dd063c7c9dadd"
       }
+    },
+    {
+      "step": 7,
+      "name": "Competition",
+      "build": "2caa7fefd85f1014c6cbaa4c5794d92020607db35a39d246338a2fdddc0508c8",
+      "id": "kit-9f2b1ca5a543445150c5",
+      "hash": "66f6e85147e1217f0e0440fca80446a1ed79bb06b30cf5bb0e998c3684f58468",
+      "previous": "61eb99cd6b76c3002c48ad5a9ede09d4ebf8683ce4504711e47f2eb09fd5cc81",
+      "stats": {
+        "trees": 10000,
+        "generations": 10,
+        "meanHeight": 315,
+        "massTonnes": 346169313,
+        "regrowing": 5390,
+        "occupied": 7821,
+        "years": 1450,
+        "juvenileTonnes": 4638394,
+        "migrations": 17319,
+        "scarce": 122
+      },
+      "inherited": 10000,
+      "run": {
+        "durationMs": 6351,
+        "size": 1377947,
+        "output": "sha256:93d03195acea5cb6535b6cc27113c93d27bbcff88a45e4700eac7281c212dd5e",
+        "control": "ca0e64fef5c4a87ab9dc59f3dc717f957b63dc65514fe48dd0bbf192472b7e98",
+        "anchor": "247906499db25d1ba316c893b6d059bd53a046f5220d63ccb0d0542f9ea39fc7",
+        "stages": [
+          "Planet",
+          "FungalOcean",
+          "Root",
+          "Trunk",
+          "WoodStructure",
+          "WoodDecay",
+          "WoodCollapse",
+          "WoodRenewal",
+          "WoodValidation",
+          "PlanetHistory"
+        ]
+      },
+      "shot": {
+        "gpu": "ANGLE (NVIDIA, NVIDIA GeForce RTX 4070 SUPER (0x00002783) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+        "width": 3840,
+        "height": 2160,
+        "pose": [
+          320,
+          102,
+          -238,
+          0.75,
+          0.092
+        ],
+        "frame": "Competition",
+        "source": "66f6e85147e1217f0e0440fca80446a1ed79bb06b30cf5bb0e998c3684f58468",
+        "error": 0,
+        "image": "62a04e6711eb6734e6ed553dba98feb5773e7db36d9ea65487281f101cc91553"
+      }
     }
   ]
 }
