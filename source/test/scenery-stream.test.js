@@ -90,7 +90,12 @@ test('a turn and an origin shift keep the same wood and fronds without re-upload
   const first=frame(zero);
   assert.ok(first.wood.some(id=>id.endsWith('/outline')));
   answer=rimPayload(config,task);
-  const ready=frame(zero);
+  let ready=frame(zero);
+  for(let frameNo=0;!ready.plants.length&&frameNo<60;frameNo++){
+    assert.ok(ready.wood.some(id=>id.endsWith('/outline')));
+    assert.ok(ready.bytes<=2097152);
+    ready=frame(zero);
+  }
   assert.ok(ready.plants.includes('fronds/'+task.id));
   const original=ready.regions.get(task.id);
   visible=false;

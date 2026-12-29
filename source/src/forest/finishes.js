@@ -13,4 +13,4 @@ export const finishes = {
   verdigris:{roughness:.77, metallic:.09, repeat:.66}
 };
 export const levels=[0,1,2];
-export const budget={uploads:4194304, textureBytes:268435456, maxResident:42};
+export const budget={uploads:4194304, rimBytes:2097152, textureBytes:268435456, maxResident:42};

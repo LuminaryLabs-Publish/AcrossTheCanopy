@@ -1,3 +1,4 @@
+import {budget} from '../forest/finishes.js';
 import {tracks,windowFor} from './flight-window.js';
 import {basinTiles,oceanPayload} from './ocean-mesh.js';
 import {crowns,horizon} from '../living/orchard.js';
@@ -147,7 +148,42 @@ export function outline(row,origin){
   return rebase(m.finish(),origin);
 }
 
+// Stage large rows in complete triangles. The provider caches each page by
+// identity while the old LOD draws. Wood and its garden switch together.
+export function rimTransfer(id,mesh,origin){
+  const entries=[], pages=[];
+  const stride=30; // three vertices of ten floats
+  const limit=Math.floor(budget.rimBytes/(4*stride))*stride;
+  function split(key,data){
+    if(data.length%stride)throw Error('Incomplete rim triangle');
+    const parts=[];
+    for(let i=0;i<data.length;i+=limit){
+      const part={key:i?key+'#'+parts.length:key,data:data.subarray(i,i+limit),origin};
+      parts.push(part);pages.push(part);
+    }
+    entries.push([key,{data,origin,parts}]);
+  }
+  split(id,mesh.data);
+  if(mesh.plants?.length)split('fronds/'+id,mesh.plants);
+  let uploaded=0;
+  return {id,advance(regions,cache,allowance){
+    let bytes=0;
+    while(uploaded<pages.length&&bytes+pages[uploaded].data.byteLength<=allowance){
+      bytes+=pages[uploaded++].data.byteLength;
+    }
+    for(let i=0;i<uploaded;i++)regions.set(pages[i].key,pages[i]);
+    const ready=uploaded===pages.length;
+    if(ready)for(const [key,entry] of entries)cache.set(key,entry);
+    return {bytes,ready};
+  }};
+}
+function expose(regions,key,record,draw){
+  if(!record.parts){regions.set(key,record);draw?.push(key);return;}
+  for(const part of record.parts){regions.set(part.key,part);draw?.push(part.key);}
+}
+
 export function longView(config,cells,scenery){
+  let staged;
   let cache=new Map(),anchor;
   // A pilot can bank back across the same rim repeatedly. Retain hidden
   // rows briefly on the GPU, bounded separately from the CPU horizon cache.
@@ -161,7 +197,7 @@ export function longView(config,cells,scenery){
   return function draw(p,origin,frustum,regions,wood,plants,cards,latencyMs,windChange){
     const track=tracks(p,latencyMs,windChange);
     const next=new Map();
-    let bytes=0;
+    let bytes=0, rimBytes=0, stagingVisible=false;
     tick++;
     if(anchor && anchor!==origin){
       reserve.clear();
@@ -181,7 +217,7 @@ export function longView(config,cells,scenery){
         record={data,origin};bytes+=data.byteLength;
       }
       if(!record){record={data:make(),origin};bytes+=record.data.byteLength;}
-      next.set(id,record);regions.set(id,record);queue.push(id);
+      next.set(id,record);expose(regions,id,record,queue);
     }
     for(const task of basinTiles(config,p,origin,frustum,track)){
       const id=task.id;
@@ -209,7 +245,10 @@ export function longView(config,cells,scenery){
           well.profile?well.maxReach:well.radius+365,465))continue;
         const score=Math.hypot(well.profile&&j===0&&radius<600?Math.max(0,distance-radius):range,Math.max(0,Math.abs(p.y-h)-170))/(frustum.zoom||1);
         const prefix='rim/'+well.id+'/'+j+'/';
-        const lod=score<(cache.has(prefix+0)?289:265)?0:
+        // Request the detailed band along the forecast before crossing its seam.
+        const predicted=imminent?Math.min(score,...track.map(t=>
+          Math.hypot(range,Math.max(0,Math.abs(t.y-h)-170))/(frustum.zoom||1))):score;
+        const lod=predicted<(cache.has(prefix+0)?289:265)?0:
           score<(cache.has(prefix+1)?924:880)?1:2;
         const id=prefix+lod;
         const task={kind:'rim',id,i,k,j,lod,origin};
@@ -217,17 +256,20 @@ export function longView(config,cells,scenery){
         let use=id;
         if(!find(id)){
           const build=()=>rimPayload(config,task);
-          const mesh=scenery?scenery.take(task,imminent?Math.min(score,36)+1:score+1,build):build();
-          if(mesh){
-            cache.set(id,{data:mesh.data,origin});
-            bytes+=mesh.data.byteLength;
-            if(mesh.plants){
-              cache.set('fronds/'+id,{data:mesh.plants,origin});
-              bytes+=mesh.plants.byteLength;
-            }
-          }else use=[0,1,2,'outline'].map(n=>prefix+n).find(find)??prefix+'outline';
+          if(!staged){
+            const mesh=scenery?scenery.take(task,imminent?Math.min(predicted,36)+1:score+1,build):build();
+            if(mesh)staged=rimTransfer(id,mesh,origin);
+          }
+          if(staged?.id===id){
+            stagingVisible=true;
+            const step=staged.advance(regions,cache,scenery?budget.rimBytes-rimBytes:Infinity);
+            rimBytes+=step.bytes;
+            bytes+=step.bytes;
+            if(step.ready)staged=null;
+          }
+          if(!find(id))use=[0,1,2,'outline'].map(n=>prefix+n).find(find)??prefix+'outline';
         }
-        for(const key of use===prefix+0?[use,'fronds/'+use]:[use]){
+        for(const key of use===prefix+0&&find('fronds/'+use)?[use,'fronds/'+use]:[use]){
           if(reserve.has(key)){
             cache.set(key,reserve.get(key).record);
             reserve.delete(key);
@@ -236,6 +278,7 @@ export function longView(config,cells,scenery){
         }
       }
     }
+    if(!stagingVisible)staged=null;
     if(p.y>-520){
       const pending=[];
       // World-aligned quadtrees, with nested replacement instead of three
@@ -335,8 +378,8 @@ export function longView(config,cells,scenery){
           reserve.delete(id);reserve.delete(leaves);
         }else{
           spare-=cost;
-          regions.set(id,record);
-          if(garden)regions.set(leaves,garden);
+          expose(regions,id,record);
+          if(garden)expose(regions,leaves,garden);
         }
       }
     }
