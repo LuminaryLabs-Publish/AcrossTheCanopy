@@ -51,12 +51,26 @@ export function axis(w,n,y){
   const h=w.top-y,theta=n*2*PI/w.stems;
   const angle=theta+.018*sin(h/158+n*11+w.phase);
   const r=aperture(w,y,angle)+72+17*cos(h/123+n*7)+18*hash(w.seed,n,0,41);
-  const size=(16+14*hash(w.seed,n,5,17))*(1-.54*Math.min(1,Math.max(0,-h/220)));
-  const x=w.x+sin(angle)*r,z=w.z+cos(angle)*r;
+  let size=(16+14*hash(w.seed,n,5,17))*(1-.54*Math.min(1,Math.max(0,-h/220)));
+  let x=w.x+sin(angle)*r,z=w.z+cos(angle)*r;
+  if(w.bases){
+    const f=w.bases[n]
+    const depth=Math.max(0,Math.min(1,h/w.depth)),fade=Math.max(0,Math.min(1,(h-190)/355))
+    // Both the crown deck and the buttress anchor are fixed in metres.
+    // Between those joints the shared water budget limits the cambium.
+    const sag=fade*Math.min(1,Math.max(0,(y-w.bottom)/570))
+    const drift=(.36+f.h.wind)*sin(h/469+f.weak)*sag*18
+    x+=drift*cos(f.weak)
+    z+=drift*sin(f.weak)
+    const swell=.105*sin(h/83+n*3+f.weak)+.047*cos(h/31+f.h.trait*9)
+    const collar=.29*Math.exp(-Math.max(y-w.bottom,0)/136)
+    const taper=.80+.34*depth+.54*(f.strength-.45)+swell+collar
+    size+=fade*(Math.max(11,Math.min(39,size*taper))-size)
+  }
   // Two broken seams in the weave. Keep the elbow and its full capsule
   // clear of the crosswind channels even at the narrowest waist.
   const side=n<w.stems/4||n>=3*w.stems/4?1:-1;
-  return [x,y,w.z+side*Math.max(80,abs(z-w.z)),size];
+  return [x,y,w.z+side*Math.max(80,44+1.17*size,abs(z-w.z)),size];
 }
 export function anchors(w){
   const y=spec.opening.launchHeight;

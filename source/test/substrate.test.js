@@ -107,3 +107,25 @@ test('buttresses take real loads and spend each host water budget once',()=>{
  assert.ok(budget.size>4&&budget.size<w.stems)
  console.log('Root contacts, stems, hosts',r.roots.length,stems.size,budget.size)
 })
+
+test('stem radii, deep collars and contacts stay continuous over mixed-detail joints',()=>{
+ const w=rimwatch(seed),{rows}=bands(w)
+ let joins=0,low=100,high=0,variation=0
+ for(let n=0;n<w.stems;n++){
+   const radii=[]
+   for(let j=0;j<=w.sections;j++){
+     const y=w.top-j*w.height
+     const [x,h,z,r]=axis(w,n,y)
+     assert.ok([x,h,z,r].every(Number.isFinite)&&r>0&&r<=39)
+     radii.push(r)
+     high=Math.max(high,r);low=Math.min(low,r)
+   }
+   if(Math.max(...radii)-Math.min(...radii)>6)variation++
+ }
+ for(let i=1;i<w.sections;i++)for(let n=0;n<w.stems;n++){
+   assert.deepEqual(rows[i].paths[n*3].at(-1),rows[i-1].paths[n*3][0])
+   joins++
+ }
+ assert.equal(variation,w.stems)
+ console.log('Joins, varying stems and radius range (m)',joins,variation,low.toFixed(2),high.toFixed(2))
+})

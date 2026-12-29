@@ -201,7 +201,10 @@ function trunk(site, index, stride = 1) {
   }
   const form = site.pattern;
   const bend = random(seed, 'turn') * tau;
-  const girth = (0.85 + site.age * 0.36) * (index ? 0.71 : 1);
+  // Water retention matters more at the buttress than at the crown.
+  const h=site.history;
+  const support=h?1+h.weight*(.18*(h.support-.5)+.14*(h.water-.5)-.06*h.void):1;
+  const girth = (0.85 + site.age * 0.36) * (index ? 0.71 : 1) * support;
   const height = index ? 40 + random(pair ? site.seed : seed, 'height') * 25 : 59 + site.light * 7;
   const steps = pair ? 32 : 18;
   const rate = pair ? (0.044 + (0.044 + 0.091 * (form?.coil ?? 0)) * (site.r8.torsion ?? 0.5)) : 0;

@@ -354,7 +354,13 @@ void main(){
      vec3 bark=vec3(.335,.218,.148)*(.48+.94*grain2.r+.18*grain.b+.15*ridge+.09*furrow);
      vec3 velvet=mix(vec3(.055,.178,.086),vec3(.47,.591,.136),smoothstep(.24,.81,wet+.13*grain.a));
      float fuzz=.44+.4*pile.g+.51*flecks.r+.17*grain.g;
-     base=mix(bark,velvet*fuzz,mossWeight);
+     // In the root belt, exposed sapwood, mineral streaks and stain replace sunlit moss.
+     float deep=smoothstep(950.,13500.,-p.y);
+     float fissures=smoothstep(.65,.94,furrow)*smoothstep(.3,.77,grain.b);
+     bark*=1.-.38*fissures;
+     bark+=deep*.084*vec3(.96,.73,.5)*smoothstep(.32,.71,wet);
+     velvet=mix(velvet,vec3(.21,.18,.125)*(.48+.85*mat.g),deep);
+     base=mix(bark,velvet*fuzz,mossWeight*(1.-.55*deep));
      facing=clamp(facing+mossWeight*(pile.g-.5)*.34,0.,1.);
    }
    if(vMaterial==30.){

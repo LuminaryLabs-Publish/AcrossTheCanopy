@@ -169,6 +169,48 @@
         }
       },
       "id": "kit-543b5d025142f90db432"
+    },
+    {
+      "source": "56ae4bf11597aff4fe15a2c0d98dcb27082863ff7152a6c34914417b62d2bc42",
+      "parent": "4a8f2bcc97c1594a7d5fd3fe800a452206b8f72a",
+      "pass": 5,
+      "title": "Trunk anatomy",
+      "metrics": "24 variable axes, 12.14 to 39.00 m radii, 1704 matched joints. 11 Kit tests and 146 crossings, min 42.62 m.",
+      "shot": {
+        "build": "4d415cb927e4604c2f34b4d3c06a4cca8484e440e3945347d8a5936693b8808c",
+        "site": "2:-288:-15",
+        "gliding": true,
+        "position": [
+          279.4548783194938,
+          -20640.254888973035,
+          -1732.8488755819621
+        ],
+        "elapsed": 0.6666666666666671,
+        "gpu": "ANGLE (NVIDIA, NVIDIA GeForce RTX 4070 SUPER (0x00002783) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+        "width": 3840,
+        "height": 2160,
+        "lost": false,
+        "error": 0,
+        "name": "stem-3-20736-151-0.22",
+        "pass": 5,
+        "sha256": "e1d1a552e7818feaad55ebe8f9028199b0e13b5297193b3eba6f320c7607f49c"
+      },
+      "flight": {
+        "total": 146,
+        "steered": 3,
+        "metreSamples": 41474,
+        "minClearance": 42.615346534768314,
+        "descent": {
+          "steps": 27437,
+          "sections": 72,
+          "x": 27.02092226885844,
+          "y": -20640.312269623788,
+          "z": -2021.5141323340945,
+          "gliding": true,
+          "well": 20735
+        }
+      },
+      "id": "kit-75e894a039424e1c33f8"
     }
   ]
 }

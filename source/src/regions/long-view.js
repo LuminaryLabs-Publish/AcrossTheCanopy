@@ -23,7 +23,7 @@ export function rimMesh(seed,well,level,lod,volume=true){
     if(lod===0 && path.length===17){
       for(const sign of [-1,1]){
         const flute=path.map(([x,y,z,r],k)=>{
-          const a=Math.atan2(z-well.z,x-well.x)+sign*(1+.61*sin(k*.44+n));
+          const a=Math.atan2(z-well.z,x-well.x)+sign*(1+.61*sin(y/162+n));
           const reach=.87*r*sin(Math.PI*k/16);
           return [x+reach*cos(a),y,z+reach*sin(a),r*(.14+.09*cos(k*.74+n))];
         });
