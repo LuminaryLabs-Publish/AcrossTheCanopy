@@ -1,6 +1,6 @@
 # Across the Canopy at native 4K
 
-See [Bell Market turns and the Skywell jump](MARKET-AND-JUMP.md) for the latest changes, memory tradeoffs and remaining timing failures.
+See [Bell Market turns and the Skywell jump](MARKET-AND-JUMP.md) for earlier memory tradeoffs and timing failures. The latest [Monarch 0.0.9 comparison](../.agent/evidence/monarch-009.md) covers seven timed routes and five matched camera positions.
 
 See the [frame pacing comparison](FRAME-PACING.md) for the paired flight and Bell Market timings, tracked memory costs and remaining qualification work.
 
@@ -33,13 +33,13 @@ The fixed preset also activates by default on supported hardware when the initia
 
 Native mode uses two sun shadow volumes, a mipmapped environment probe, microfacet lighting with surface-specific roughness, normal detail, foliage transmission, atmospheric extinction, exposure, tone mapping and camera-reprojected temporal AA. Its scene color and two history textures are RGBA16F with a full-size depth attachment. History is invalidated on camera cuts or an origin change. The existing art uses an extended sRGB interface. Lighting in the material paths is linearized and highlights roll off at presentation. Transparent foliage, motion, shadow stability, fine details and close-up art still need visual review. The analytic environment and camera reprojection do not supply dynamic reflections or per-object velocity buffers.
 
-The bark worker prepares a 4096² albedo and normal/AO pair while the base maps remain usable. Albedo uses sRGB BC1 when available. The uncompressed path uses sRGB8 with alpha. Texture transfers are bounded at 4 MiB per step. The cell worker queues up to two cell replacements plus one depth-card bake. A 64 MiB CPU cache keeps recently hidden horizon tiles through camera turns. Changing the origin clears those hidden tiles. One oversize mesh cell can be admitted on its own. Record its actual cost before reducing the budget or adding more detail.
+The worker prepares bark up to 4096 and leaf maps up to 2048 with full mip chains. Projected section distance selects 1K, 2K or 4K bark at 116 m and 32 m with hysteresis. The sampler eases one level over 12 frames. BC1 applies to bark albedo when available. A complete 1K pair survives eviction. Flight keeps the fine pair available. After 150 distant grounded frames it can be released. Texture transfers are bounded at 4 MiB per step. The cell worker queues up to two cell replacements plus one depth-card bake. A 64 MiB CPU cache keeps recently hidden horizon tiles through camera turns. Changing the origin clears those hidden tiles. One oversize mesh cell can be admitted on its own. Record its actual cost before reducing the budget or adding more detail.
 
 ## Produce and replay a region
 
 The game pins [Monarch 0.0.9](https://github.com/LuminaryLabs-Dev/NexusEngine/tree/c4820cd95900292ed1a704b8fbbc41e8580e0e51). This commit reports package version 0.0.8. The lockfile and runtime commit identify the installed revision.
 
-`source/production/AcrossTheCanopy.nexus` composes 45 versioned child documents. The game registers its operations with `defineRuntimeKit` and executes through `engine.n.sequence`. Shared foundations feed natural and manufactured components, then complete assets, the region and production checks. Some components produce dimensions, material bindings or placement data consumed by the larger assemblies. The graph builds a selected cell. The browser uses the same cell mesh producers during streaming. No other factory checkout is required.
+`source/production/AcrossTheCanopy.nexus` composes 56 versioned child documents. The game registers its operations with `defineRuntimeKit` and executes through `engine.n.sequence`. Shared foundations feed natural and manufactured components, then complete assets, the region and production checks. Some components produce dimensions, material bindings or placement data consumed by the larger assemblies. The graph builds a selected cell. The browser uses the same cell mesh producers during streaming. No other factory checkout is required.
 
 From the repository root, use an empty scratch directory for each export.
 
