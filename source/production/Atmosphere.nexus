@@ -5,7 +5,8 @@
     "job": "object",
     "Biome": "object",
     "PBRMaterials": "object",
-    "Airflow": "object"
+    "Airflow": "object",
+    "FungalOcean": "object"
   },
   "outputs": {
     "asset": "object"
@@ -19,7 +20,8 @@
         "job": "input.job",
         "Biome": "input.Biome",
         "PBRMaterials": "input.PBRMaterials",
-        "Airflow": "input.Airflow"
+        "Airflow": "input.Airflow",
+        "FungalOcean": "input.FungalOcean"
       }
     }
   ],

@@ -1,3 +1,4 @@
+import {poolVapour} from './pool-vapour.js';
 import {canopyMesh,planCanopy} from './dense.js';
 import {sectionStream} from './sections.js';
 import {budget} from '../forest/finishes.js';
@@ -177,6 +178,7 @@ export function openView(canvas, s, safeMode=false) {
     last = 0;
   const boom = {};
   const drift=[0,0,0];
+  const pools=s.config.living&&s.config.wilds?poolVapour(s.config.seed):null;
   const expansive=s.config.wilds?longView(s.config,cells,scenery):null;
   const arches=new Map();
   const groups=(s.config.caverns||s.config.wilds)?boughs(s.config).groups:[];
@@ -329,7 +331,7 @@ export function openView(canvas, s, safeMode=false) {
       }).flat();
       const chamber=(s.config.caverns||s.config.wilds)?Math.min(1,Math.max(0,(forestField(s.config.seed).sample(...positions).open+360)/360)):0;
       light = {
-        conditions,drift,cloudHeight:planet.climate.cloudHeight,
+        conditions,drift,pools:pools?.(p,origin),cloudHeight:planet.climate.cloudHeight,
         daylight:Math.max(0,1-Math.max(0,TOP-elevation)/planet.climate.sunLimit),
         chamber, origin, pit:s.config.wilds && site.well ?
           [site.well.x-origin[0],site.well.z-origin[2],site.well.radius,site.well.bottom-origin[1]]:null, foliage:habitat.foliage,
@@ -437,7 +439,7 @@ export function openView(canvas, s, safeMode=false) {
         regions,groves,retained,
         // Section distances include zoom, bank, speed and wind forecasts.
         // A cell or a wood surface can be present before its details arrive.
-        airborne:!!p.gliding,
+        prewarmAtlas:!!p.gliding||byFire(s),
         materialDistance:Math.min(detail?.distance??Infinity,
           near.reduce((best,r)=>Math.min(best,Math.max(0,r.distance-24)),Infinity)/(frustum?.zoom||1),
           site.well?Math.abs(Math.hypot(p.x-site.well.x,p.z-site.well.z)-site.well.radius):Infinity),

@@ -65,7 +65,7 @@ vec3 depthColor(float d){
  return mix(vec3(.009,.04,.088),vec3(.064,.045,.135),weather.y)+vec3(.008,.070,.096)*weather.z*(1.-smoothstep(1100.,3400.,d));
 }
 vec3 mistColor(float d){
- return mix(mix(vec3(.7,.835,.83),vec3(.87,.755,.53),.55*atmosphere.z),
+ return mix(mix(vec3(.47,.654,.675),vec3(.735,.695,.496),.55*atmosphere.z),
    mix(vec3(.126,.313,.36),depthColor(d),smoothstep(230.,670.,d)),smoothstep(0.,370.,d));
 }
 float shafts(vec3 ray,float distanceM){
@@ -307,18 +307,27 @@ void main(){
  }
  if(vMaterial==39.){
    vec3 p=vWorld+forestOrigin;
-   vec2 q=p.xz+vec2(.63,.32)*p.y;
-   vec4 mass=texture(fibres,q*.0037);
-   vec4 leaves=texture(fibres,q*.044+mass.rg*.14);
+   // Blend independent world projections. No fixed diagonal stretches
+   // across the side of an entire crown when looking along the sun.
+   vec3 weights=vNormal*vNormal;
+   weights/=max(.001,weights.x+weights.y+weights.z);
+   vec4 mass=texture(fibres,p.xz*.0051+p.y*.0015);
+   vec4 leaves=texture(fibres,p.xz*.054+mass.rg*.14)*weights.y+
+               texture(fibres,p.zy*.044+mass.gb*.11)*weights.x+
+               texture(fibres,p.xy*.047+mass.br*.13)*weights.z;
    float grain=dot(leaves.rgb,vec3(.5,.3,.2));
-   vec3 n=normalize(vNormal+.66*(mass.rgb-.5)+.39*(leaves.bgr-.5));
+   // Three scales of chlorophyll and shadow break the low-poly lobe.
+   vec3 fleck=texture(fibres,(p.xz-p.y*vec2(.39,.87))*.129+leaves.gb*.076).rgb;
+   float tufts=smoothstep(.21,.79,.38*leaves.r+.39*fleck.g+.23*mass.b);
+   vec3 n=normalize(vNormal+.87*(mass.rgb-.5)+.75*(leaves.bgr-.5)+.43*(fleck-.5));
    float sun=max(0.,dot(n,normalize(vec3(-.68,1.,.38))));
    float top=smoothstep(-.62,.84,vShade+.58*(mass.r-.5));
-   vec3 base=mix(vec3(.072,.206,.097),vec3(.43,.54,.125),vUv.x*.72+vUv.y*.28);
-   vec3 color=base*(.36+.84*sun)*(.45+.69*top)*(.52+.73*grain+.38*mass.g);
+   vec3 base=mix(vec3(.026,.118,.054),vec3(.414,.515,.138),vUv.x*.72+vUv.y*.28);
+   vec3 color=base*(.23+1.09*sun)*(.26+.91*top)*(.51+.53*grain+.43*mass.g)*(.65+.61*tufts);
    float shade=smoothstep(.0,.22,abs(dot(ray,n)));
-   if(shade<.45&&grain<.38)discard;
-   float fog=1.-exp(-.000074*dist);
+   if(shade<.62&&grain+.21*tufts<.50)discard;
+   color+=vec3(.09,.085,.018)*max(0.,n.y)*pow(max(.0,tufts),4.);
+   float fog=1.-exp(-.000049*dist);
    outColor=vec4(mix(color,mist,fog),1.);
    return;
  }
@@ -407,9 +416,14 @@ void main(){
      float scatter=pow(max(0.,dot(ray,sun)),3.)*(.22+.78*edge);
      c+=base*vec3(1.13,.92,.36)*scatter*(.58+.42*dapples);
    }
+   if(vMaterial==30.){
+     float coverage=dot(grain.rgb,vec3(.36,.46,.18));
+     if(dist>22.&&edge>.48&&coverage<.35)discard;
+     c*=.62+.78*coverage+.12*ridge;
+   }
    if(vMaterial==28.)c=base*1.36;
    if(vMaterial==29.)c+=base*.42;
-   float fog=1.-exp(-dist*(vMaterial==28.?.00053:.00086));
+   float fog=1.-exp(-dist*(vMaterial==28.?.00048:.00060));
    if(chamber==0. && atmosphere.x<520.){
      float drop=max(0.,-ray.y);
      mist=mix(mist,depthColor(atmosphere.x+drop*660.),smoothstep(0.,.84,drop));
@@ -419,8 +433,9 @@ void main(){
    fog=mix(fog,1.,.32*aerial);
    mist=mix(mist,vec3(.31,.46,.49),.34*aerial*(1.-smoothstep(50.,530.,atmosphere.x)));
    float dark=abyssWeight(ray,dist);
+   c+=vec3(.043,.074,.065)*smoothstep(1200.,9200.,-p.y)*(.4+grain.g);
    vec3 light=mix(c,mist,fog)+vec3(.34,.31,.19)*shafts(ray,dist);
-   if(dark>0.)light=mix(light,shaftHaze(ray,dist),dark*.88);
+   if(dark>0.)light=mix(light,shaftHaze(ray,dist),dark*.96);
    outColor=vec4(light,1.);
    return;
  }

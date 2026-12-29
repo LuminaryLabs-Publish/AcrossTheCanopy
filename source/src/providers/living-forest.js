@@ -447,7 +447,7 @@ export function createLivingForest(canvas, graphics, expedition = null) {
         if(timing)gl.beginQuery(timer.TIME_ELAPSED_EXT,timing);
       }
     }
-    const textureUpload=bark?.tick(next.materialDistance??0,next.airborne)??0;
+    const textureUpload=bark?.tick(next.materialDistance??0,next.prewarmAtlas)??0;
     draws = triangles = submitted = 0;
     const { forward, right, up } = cameraBasis(c),
       s = Math.tan((c.fov * Math.PI) / 360);

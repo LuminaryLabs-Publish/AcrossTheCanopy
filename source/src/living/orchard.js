@@ -1,7 +1,7 @@
 // A jittered forest in world space. Remove the collapse footprint before
 // assigning host limbs. Every younger tree roots at a retained fork.
 import {hash} from '../regions/spatial-noise.js'
-export const growth={pitch:116,reach:1510,tiers:2,lobes:[7,5,3]}
+export const growth={pitch:116,reach:1510,tiers:2,lobes:[7,6,4]}
 const {sin,cos,hypot,abs,PI}=Math
 export function orchard(w,paths,boundary,add){
   const forks=Array.from({length:w.stems},(_,n)=>paths[3*n][14])
@@ -45,17 +45,17 @@ export function orchard(w,paths,boundary,add){
 export function crowns(m,trees,lod){
  for(const {tip:[x,y,z],r,a,distant,overhang=0} of trees){
   for(let j=0;j<(distant?1:growth.lobes[lod]);j++){
-   const b=a+j*2.4,span=j?.73*r:0
-   const X=x+cos(b)*span,Z=z+sin(b)*span+overhang*(j?.88:1),Y=y+span*.31*cos(b*3)
-   const R=j?r*(.51+.11*sin(b*4)):r,H=Math.min(94,R*(.54+.19*sin(b)))
+   const b=a+j*2.4,span=j?r*(.72+.15*sin(5*b)):0
+   const X=x+cos(b)*span,Z=z+sin(b)*span+overhang*(j?.88:1),Y=y+span*.47*cos(b*3)
+   const R=j?r*(.55+.16*sin(b*4)):r,H=Math.min(94,R*(.67+.18*sin(b)))
    const paint=[.5+.48*sin(6*a+j*.36),.5+.49*cos(a*8),39,1]
-   const sides=j||distant?6:9
+   const sides=distant?5:j?6:9
    const start=m.used
    let last
    for(let k=0;k<=sides;k++){
-    const t=b+k%sides*2*PI/sides,q=R*(1+.14*cos(3*t+a))
+    const t=b+k%sides*2*PI/sides,q=R*(1+.15*cos(3*t+a)+.078*sin(5*t-b))
     const ring=[X+cos(t)*q,Y+H*.14*sin(t*3),Z+sin(t)*q]
-    const upper=[X+cos(t)*q*.7,Y+H*.73,Z+sin(t)*q*.7]
+    const upper=[X+cos(t)*q*.7,Y+H*(.63+.12*cos(4*t+a)),Z+sin(t)*q*.7]
     if(last){
      if(distant||j>2)m.tri([X,Y+H,Z],ring,last.ring,paint)
      else{

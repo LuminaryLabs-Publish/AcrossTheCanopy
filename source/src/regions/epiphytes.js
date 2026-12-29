@@ -154,11 +154,13 @@ export function canopyGarden(data, seed, row, lod, volume=false, well=null, grow
   // Bend the leafy ends of new rim trees with the same frond shader as
   // understorey growth. Keep the attachment points independent of LOD.
   for(const [x,y,z,r,a,tile] of growth??[]){
-    for(let k=0;k<9;k++){
+    for(let k=0;k<16;k++){
       const dir=a+k*2.4;
-      const length=r*(.5+.14*sin(dir));
+      const length=r*(.64+.22*sin(dir));
       sprig(m,31+tile,x+.8*r*cos(dir),y+.1*r*sin(3*dir),z+.8*r*sin(dir),
-        length,.65*length,dir,.32+.41*cos(2*dir),.83+.12*cos(dir));
+        length,.82*length,dir,.32+.41*cos(2*dir),.83+.12*cos(dir));
+        if(k%3===0)sprig(m,vine,x+.36*r*cos(dir),y-.27*r,z+.45*r*sin(dir),
+          -length*1.88,.54*length,dir,.16,.74);
     }
   }
   for (let i = 0; i < data.length; i += 30) {

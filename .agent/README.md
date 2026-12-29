@@ -53,6 +53,10 @@ node .agent/app/runtime.mjs release '{"checkpoint":"ID"}'
 
 Review the five original PNGs in `capture/` against `references/canopy.json` and `references/audit.json`. Also inspect streaming in motion. Record an actual human decision as `review.json` alongside `checkpoint.json` with strings `reviewer`, `notes`, ISO `reviewedAt`, the exact `checkpoint`, game `build`, `capture` digest from compare, boolean `approved`, and a `criteria` object with individual booleans for shading, foliage, stacking, fungalOcean, streaming and cohesion. This is a human attestation, not a digital signature. Any capture change requires review again. Validate the visual node after review.
 
+Still captures hold the simulation clock at the reference pose while actual GPU uploads and worker queues settle. They require the original pose within one centimetre. Timing probes and live play always use the real clock.
+
+Run the focused Skywell GPU probe using `canopy.profile` with a current checkpoint, `run:true` and `mode:"probe"`. Set `CANOPY_PROBE_ALL=1` for a seven-route offscreen diagnostic on that checkpoint. The original default remains the single Skywell route. The per-route JSON and raw traces are in the checkpoint profile directory. Use a separate checkpoint directory to preserve prior local measurements before a rerun.
+
 Use profile mode `display` only on a physical native 4K display for the full protocol (three repetitions of six routes plus 30 minutes in flight). The other modes cannot grant approval. PerformanceLab remeasures recorded traces with the game's frame criteria and checks the stricter shared policy. No upscaling. The release command re-evaluates every node without writing or publishing. Overall evidence is open until every gate passes. A passing test suite alone is insufficient.
 
 For compatibility, run `node .agent/tests/compat.mjs PATH_TO_CLEAN_ENGINE_CHECKOUT` at the exact commit in `contracts/kit.json`. The 0.0.9 branch labels the package 0.0.8. The installed game and compatibility test must resolve the same commit. Test-only module hooks load the candidate into the Kit and the game production graph within one process.

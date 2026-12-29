@@ -67,7 +67,7 @@ const ports={
   Glider:['Characters','Rope','Fabric','Fasteners'],Forest:['GiantTree','Vegetation','Fungi','Creatures','Skywell'],
   Settlement:['Buildings','Bridges','Platforms','Characters','Glider','Skywell','Forest'],Biome:['Variation','Forest'],
   Cohort:['Forest','Biome'],Airflow:['Planet','Biome','Wind'],Community:['Settlement','Campaign','Cohort'],
-  Atmosphere:['Biome','PBRMaterials','Airflow'],Region:['Atmosphere','Settlement','Forest','Biome','Cohort','Community','Campaign'],
+  Atmosphere:['Biome','PBRMaterials','Airflow','FungalOcean'],Region:['Atmosphere','Settlement','Forest','Biome','Cohort','Community','Campaign'],
   Optimization:['Region','LOD'],TreeBlueprint:['Branch','Geometry'],TreeSection:['TreeBlueprint','LOD','FoliageCluster'],
   Entity:['TreeBlueprint','Community'],Encounter:['Campaign','Skywell','Wind','Fire'],GameState:['Campaign','Encounter'],
   Streaming:['Optimization','TreeSection','Entity','GameState','Forest','TextureGeneration'],Validation:['Streaming','Region'],
@@ -223,9 +223,12 @@ export function worldFactory(documents=loadDocuments()) {
         harvest:Cohort.supply,nursery:{...Campaign.definition.garden,geometry:mesh('nursery',hangingNursery(4,{x:0,z:1},0))},
         project:{...project,geometry:mesh('signal-mast',signalMast({x:0,z:1},0))}};
     },
-    Atmosphere({Biome,PBRMaterials,Airflow}) {
+    Atmosphere({Biome,PBRMaterials,Airflow,FungalOcean}) {
       const tile=lightTile(state.config,state.site);
-      return {profile:Biome.name,wind:Airflow,moisture:PBRMaterials.humidity,mask:bytes('sun',tile.mask),width:tile.width,size:tile.size};
+      return {profile:Biome.name,wind:Airflow,
+        pools:{datum:FungalOcean.datum,tier:FungalOcean.network.tier,levels:FungalOcean.network.levels,
+          fogDensity:FungalOcean.style.fogDensity,wet:PBRMaterials.library.mycelium.wet},
+        moisture:PBRMaterials.humidity,mask:bytes('sun',tile.mask),width:tile.width,size:tile.size};
     },
     Region:({Forest,Settlement,Atmosphere,Biome,Cohort,Community,Campaign})=>({id:state.site.id,profile:Biome.name,sky:Atmosphere,
       life:Cohort,community:Community,campaign:Campaign,

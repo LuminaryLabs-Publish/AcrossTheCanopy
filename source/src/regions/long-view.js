@@ -2,14 +2,13 @@ import {budget} from '../forest/finishes.js';
 import {tracks,windowFor} from './flight-window.js';
 import {basinTiles,oceanPayload} from './ocean-mesh.js';
 import {crowns,horizon} from '../living/orchard.js';
-import {tuft} from './dense.js';
 import {boundary} from '../living/rimwatch.js';
 import {planet} from '../living/planet.js';
 import {growCrown} from './crown-growth.js';
 import {structure,detailAt} from './structure.js';
 import { profiles,siteAt,makeConfig,STEP } from './atlas.js';
 import { ecology, rimSkeleton, shaft, spacing } from './ecology.js';
-import { sweep } from './cavern-mesh.js';
+import { sweep, crown } from './cavern-mesh.js';
 import { Joinery, sin, cos, tau } from './village-mesh.js';
 
 import { canopyGarden } from './epiphytes.js';
@@ -44,7 +43,45 @@ export function rimMesh(seed,well,level,lod,volume=true){
       const p=[x+d*sin(angle),y+d*.37*cos(3*angle),z+d*cos(angle)];
       // The long-view wood pass expects triplanar colour, never card UVs.
       const light=.84+.2*sin(angle);
-      tuft(m,p,r*(k?.68:1),angle,tile,light,0,[.19*light,.37*light,30,.146*light]);
+      const reach=r*(k?.59+.12*cos(angle):.94);
+      const paint=[.16*light,.36*light,30,.095*light];
+      crown(m,...p,reach,paint,angle);
+      // An attached, asymmetric lower storey, retained in the coarse profile.
+      if(k<2){
+        const tip=[p[0]+.72*reach*cos(angle),p[1]-reach*.46,p[2]+reach*.41*sin(angle)];
+        crown(m,...tip,reach*.61,paint,angle+1.9);
+      }
+    }
+  }
+  // The decay ledger supplies both the lesion pattern and funded heirs.
+  // Preserve the structural centreline, contact seats and collision IDs.
+  for(const log of row.falls??[]){
+    const {path,record,rot,child}=log;
+    if(child){
+      const [x,y,z]=child.axis.at(-1),r=child.height*.34;
+      for(let k=0;k<3;k++){
+        const az=record+2.4*k;
+        crown(m,x+r*.53*cos(az),y-r*.42*k,z+r*.53*sin(az),r*(1.-k*.19),
+          [.09,.265+.048*cos(az),30,.103],az);
+      }
+    }
+    if(lod===2)continue;
+    const grain=record*2.39996;
+    for(let j=1;j<path.length-1;j++){
+      const [x,y,z,r]=path[j],a=grain+1.45*j;
+      const [dx,,dz]=path[j+1].map((n,d)=>n-path[j-1][d]);
+      const scale=1/Math.max(.01,Math.hypot(dx,dz));
+      const offset=.94*r*sin(a);
+      const base=[x+dz*scale*offset,y+r*.80*cos(a),z-dx*scale*offset];
+      const lean=cos(3*a)*r,drop=r*(.6+2.6*rot);
+      const tip=[base[0]+lean,base[1]-drop,base[2]+sin(a)*r];
+      if(cos(a)<.34){
+        const bend=[base[0]+.3*lean,base[1]-drop*.36,base[2]+.85*sin(a)*r];
+        m.rod(base,bend,r*.19,[.31,.18,25,.09],4,r*.11);
+        m.rod(bend,tip,r*.11,[.17,.147,27,.069],3,.04*r);
+      }else{
+        crown(m,...base,r*(.56+rot*.76),[.14,.26+log.soil,30,.102],a);
+      }
     }
   }
   if(row.trees?.length){crowns(m,row.trees,lod);crowns(m,horizon(well),2)}

@@ -485,7 +485,8 @@
         "job": "input.job",
         "Biome": "Biome.asset",
         "PBRMaterials": "PBRMaterials.asset",
-        "Airflow": "Airflow.asset"
+        "Airflow": "Airflow.asset",
+        "FungalOcean": "FungalOcean.asset"
       }
     },
     {

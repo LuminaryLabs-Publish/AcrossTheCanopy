@@ -33,7 +33,10 @@ async function profile(db,id,mode){
   await withPreview(url=>new Promise((resolve,reject)=>{
     const args=['scripts/qualify-4k.mjs',url,join(dir,'..')]
     if(mode!=='display')args.push(mode==='probe'?'--probe':'--readback','--forest')
-    const env={...process.env,SMOKE_ROUTE:'skywell'}
+    // Keep targeted retries small. An explicit batch covers the six routes
+    // plus Skywell. Only the separate display protocol can qualify hardware.
+    const all=mode==='probe'&&process.env.CANOPY_PROBE_ALL==='1'
+    const env={...process.env,SMOKE_ROUTE:all?'':'skywell'}
     const p=spawn(process.execPath,args,{cwd:join(base,'..'),env,stdio:['ignore','ignore','pipe']})
     let detail=''
     p.stderr.on('data',x=>{detail=(detail+x).slice(-500)})

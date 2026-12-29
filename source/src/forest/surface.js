@@ -443,7 +443,7 @@ void illuminate(){
     vec3 px=cross(dy,geometric),py=cross(geometric,dx);
     vec3 T=px*du.x+py*dv.x,B=px*du.y+py*dv.y;
     float scale=inversesqrt(max(1e-16,max(dot(T,T),dot(B,B))));
-    detailN=normalize(geometric+scale*closeWeight*(leafy?.36:.69)*(T*mapN.x+B*mapN.y));
+    detailN=normalize(geometric+scale*closeWeight*(leafy?.36:.54)*(T*mapN.x+B*mapN.y));
     textureAO=mix(1.,normalTex.a,closeWeight);
   }
   float moss=step(1.5,id)*step(id,2.5);
@@ -451,9 +451,12 @@ void illuminate(){
   // SRGB8_ALPHA8 sampling already decodes albedo to linear space.
   vec3 base=texel.rgb;
   if(!leafy){
-    vec4 scales=texture(fibres,vWorld.xz*.09+vWorld.y*vec2(.016,-.03));
+    vec3 rooted=vWorld+forestOrigin;
+    vec4 scales=texture(fibres,rooted.xz*.09+rooted.y*vec2(.016,-.03));
+    vec3 strata=texture(fibres,(rooted.xz+rooted.y*vec2(.07,.31))*.55).rgb;
+    base*=.68+.60*strata.r+.16*strata.g;
     base*=.42+.75*scales.b+.29*scales.r;
-    base=mix(base,vec3(.082,.145,.045),smoothstep(.54,.78,scales.a)*.81);
+    base=mix(base,vec3(.082,.145,.045),smoothstep(.52,.77,scales.a+.24*strata.b-.12)*.80);
   }
   base=mix(base,base*vec3(.38,1.16,.64),moss*.72);
   base=mix(base,base*vec3(.55,1.02,.50),vine*.76);
@@ -593,15 +596,15 @@ export function makeTextureData(kind, size = 1024) {
       if (!kind) {
         // Distort the periodic grain across a hierarchy of split scales.
         const tau=2*Math.PI;
-        const warp=.031*Math.sin(tau*(3*v+u))+.009*Math.sin(tau*(11*v-5*u))+.002*n1;
+        const warp=.018*Math.sin(tau*(3*v+u))+.003*Math.sin(tau*(11*v-5*u))+.001*n1;
         const groove = Math.sin((u+warp)*38*tau);
         const fine = Math.sin(((u+warp) * 149 + Math.sin(v * 10 * Math.PI) * 0.07) * Math.PI * 2);
         const fissure = Math.max(0,Math.sin(tau*(11*(u+warp)+v)))**14*(.7+.5*n0);
         const lamella=Math.max(0,Math.cos(tau*(43*(u+warp)-3*v)+n1*4))**4;
-        h = 0.46 + .074*lamella + groove * 0.13 + fine * 0.035 - fissure * 0.23 + n0 * 0.12 + n1 * 0.08;
+        h = 0.46 + .074*lamella + groove * 0.075 + fine * 0.029 - fissure * 0.23 + n0 * 0.12 + n1 * 0.08;
         const warm = 0.5 + 0.5 * Math.sin(u * 6.2831853 * 5 + Math.sin(v * 6.2831853 * 3));
-        r = 94 + groove * 25 + fine * 9 - fissure * 56 + 22*lamella + n0 * 35 + n1 * 20 + warm * 14;
-        g = 58 + groove * 16 + fine * 7 - fissure * 39 + 16*lamella + n0 * 27 + n1 * 18 + warm * 10;
+        r = 88 + groove * 18 + fine * 9 - fissure * 56 + 22*lamella + n0 * 35 + n1 * 20 + warm * 14;
+        g = 55 + groove * 12 + fine * 7 - fissure * 39 + 16*lamella + n0 * 27 + n1 * 18 + warm * 10;
         b = 36 + groove * 10 + fine * 5 - fissure * 24 + 10*lamella + n0 * 20 + n1 * 16 + warm * 8;
         // Fine amber fibers, pale weathered ridges and dark bark fissures.
         const ridge = Math.pow(Math.max(0, groove), 12);

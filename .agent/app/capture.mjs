@@ -41,16 +41,23 @@ export async function capture(db,id,d){
         const s=state.passage
         s.yaw=yaw;s.pitch=pitch
         Object.assign(s.pilot,{x,y,z,vx:-12*Math.sin(yaw),vy:-1,vz:-12*Math.cos(yaw),facing:yaw,bank:0,tilt:0})
-        await page.addInitScript(({key,saved})=>localStorage.setItem(key,saved),{key,saved:JSON.stringify(state)})
+        // Still photographs only. Freeze the simulation timestamp while
+        // workers and GPU uploads settle. Never install this in a timed run.
+        await page.addInitScript(({key,saved})=>{
+          localStorage.setItem(key,saved)
+          const raf=window.requestAnimationFrame.bind(window)
+          window.requestAnimationFrame=callback=>raf(()=>callback(0))
+        },{key,saved:JSON.stringify(state)})
         await page.goto(url+'?quality=4k&benchmark=1',{waitUntil:'domcontentloaded'})
-        await page.waitForFunction(()=>window.__CANOPY_FRAME__?.resident&&window.__REGIONS__,null,{timeout:90000})
+        await page.waitForFunction(()=>window.__CANOPY_FRAME__?.resident&&window.__CANOPY_FRAME__.revision>=240&&window.__REGIONS__,null,{timeout:90000})
         const row=await page.evaluate(()=>{
           const {p,site}=window.__REGIONS__.snapshot(),frame=window.__CANOPY_FRAME__
           const gl=document.querySelector('.forest-layer').getContext('webgl2')
-          return {site:site.id,position:[p.x,p.y,p.z],gliding:p.gliding,build:window.__CANOPY_BUILD__,
+          return {still:true,site:site.id,position:[p.x,p.y,p.z],gliding:p.gliding,build:window.__CANOPY_BUILD__,
             native:frame.native&&!frame.software&&gl.drawingBufferWidth===3840&&gl.drawingBufferHeight===2160,
             lost:gl.isContextLost()||gl.getError()!==0}
         })
+        if(!row.position.every((v,i)=>Math.abs(v-[x,y,z][i])<.01))throw Error('Still camera drift '+name)
         if(row.build!==d.build||!row.native||row.lost||!row.gliding)throw Error('Invalid game frame '+name+' '+JSON.stringify(row))
         const png=await page.screenshot({type:'png',scale:'device',timeout:90000})
         writeFileSync(db.file(target+name+'.png',true),png)

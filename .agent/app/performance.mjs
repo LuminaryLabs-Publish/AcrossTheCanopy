@@ -27,7 +27,9 @@ export function hardware({id,read,bytes,descriptor:d,policy:p}){
   const runs=r.runs??[]
   if(r.build!==d.build||r.engine!==d.engine||r.checkpoint!==id)return {error:'Hardware report belongs to another build or checkpoint'}
   if(r.smoke||r.readback||r.offscreenGPU)return {
-    metrics:{diagnostic:true,runs:runs.length,route:runs[0]?.name??'unknown',fps:runs[0]?.fps??null,low:runs[0]?.onePercentLow??null},
+    metrics:{diagnostic:true,runs:runs.length,route:runs[0]?.name??'unknown',fps:runs[0]?.fps??null,low:runs[0]?.onePercentLow??null,
+      samples:runs.slice(0,7).map(x=>({route:x.name,fps:x.fps??null,low:x.onePercentLow??null,
+        stalls:x.streamStalls??null,gpuP99:x.gpuP99??null,peakBytes:x.maxCellBytes??null}))},
     missing:'Diagnostic only. Physical display and endurance still required.'}
   const routes=Array.from({length:p.repeat},()=>p.routes).flat().concat('flight')
   if(!r.complete||runs.length!==routes.length)return {missing:'Incomplete hardware matrix'}

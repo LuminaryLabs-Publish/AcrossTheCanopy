@@ -90,6 +90,7 @@ test('a turn and an origin shift keep the same wood and fronds without re-upload
   const first=frame(zero);
   assert.ok(first.wood.some(id=>id.endsWith('/outline')));
   answer=rimPayload(config,task);
+  assert.ok(answer.data.byteLength+(answer.plants?.byteLength??0)<=32*1024*1024,'Top row exceeds the turn reserve');
   let ready=frame(zero);
   for(let frameNo=0;!ready.plants.length&&frameNo<60;frameNo++){
     assert.ok(ready.wood.some(id=>id.endsWith('/outline')));
@@ -101,13 +102,13 @@ test('a turn and an origin shift keep the same wood and fronds without re-upload
   visible=false;
   const hidden=frame(zero);
   assert.equal(hidden.wood.length,0);
-  assert.equal(hidden.regions.get(task.id),original);
+  assert.ok(hidden.regions.get(task.id)===original,'The last row must stay parked');
   visible=true;
   answer=null;
   assert.equal(frame(zero).bytes,0);
   const shifted=frame([1024,0,0]);
-  assert.equal(shifted.regions.get(task.id),original);
-  assert.equal(shifted.regions.get('fronds/'+task.id),ready.regions.get('fronds/'+task.id));
+  assert.ok(shifted.regions.get(task.id)===original,'Rebase must preserve the same wood buffer');
+  assert.ok(shifted.regions.get('fronds/'+task.id)===ready.regions.get('fronds/'+task.id),'Rebase must preserve the same foliage buffer');
   assert.equal(shifted.bytes,0);
 });
 
