@@ -62,6 +62,13 @@ export function renderHistory(saved,assets){
    start=frames.indexOf(c)
    camera=[235,246,-176,.82,-.43]
  }
+ if(step>=4){
+   const mat=weave(assets,rows)
+   frames.splice(frames.length-1,0,make('Biomass',assets.WoodRenewal.year,mat,
+      'Compressed deadwood  /  fungal bridges and hollows'))
+   start=frames.length-2
+   camera=[280,127,-234,.87,-.26]
+ }
  // Further stops extend this same field view.
  const patch=oceanPatch(ocean)
  const volume=bakeVolume(ocean,patch.half)
@@ -69,4 +76,42 @@ export function renderHistory(saved,assets){
  const html=oceanPage({trunks:{...stand,book},parent:{roots:local,parent:{ocean}}},{...patch,volume})
  return html.replace('The fallen grove',names[step-1]).replace('03 &nbsp; / &nbsp; ACROSS THE CANOPY',String(step).padStart(2,'0')+' &nbsp; / &nbsp; ACROSS THE CANOPY')
     .replace('Trunks | Across the Canopy','Planetary forest | Across the Canopy').replace('>Crossing<','>Field<')
+}
+
+// Suspend fungal bundles between the nearest viable deadwood beds. Each
+// endpoint is sampled from a real surface in the settled pile.
+function weave(assets,rows){
+ const hosts=assets.Trunk.trees.slice().sort((a,b)=>{
+   const [x,z]=assets.FungalOcean.centre
+   const d=p=>Math.hypot(p.socket[0]-x,p.socket[2]-z)
+   return d(a)-d(b)
+ })
+ const logs=frame(assets.WoodRenewal,'Mat').trees.filter(t=>!t.root)
+ const beds=new Map(assets.WoodRenewal.beds.map(b=>[b.id,b]))
+ const bodies=new Map(assets.WoodRenewal.logs.map(l=>[l.id,l]))
+ const fibres=[]
+ logs.forEach((t,i)=>{
+   const b=beds.get(t.id)
+   const r=rows[Math.max(0,hosts.findIndex(h=>h.id===bodies.get(t.id).origin))]
+   for(const p of t.path){p[4]=Math.min(1,p[4]+.47+.35*r.compact)}
+   const a=b.p
+   let best=54,tip
+   for(const u of logs){
+     if(u===t)continue
+     const q=beds.get(u.id).p
+     const d=Math.hypot(a[0]-q[0],a[1]-q[1],a[2]-q[2])
+     if(d>8&&d<best){best=d;tip=q}
+   }
+   if(!tip||r.links===0) return
+   for(let k=0;k<3;k++){
+     const path=Array.from({length:10},(_,j)=>{
+       const u=j/9,w=Math.sin(Math.PI*u)
+       const [x,y,z]=[0,1,2].map(m=>a[m]+u*(tip[m]-a[m]))
+       return [x+w*3*Math.cos(i+k),y-w*best*(.14+.06*k)-.5,z+w*3*Math.sin(i+k),
+         (.64+r.compact)*(1.7-.92*w)*(1-.18*k),1,.44,.01]
+     })
+     fibres.push({path,phase:i+k,id:t.id+'/cord/'+k,root:true,height:best,direction:i})
+   }
+ })
+ return logs.concat(fibres)
 }

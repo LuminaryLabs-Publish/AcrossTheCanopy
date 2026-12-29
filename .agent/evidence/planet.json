@@ -162,6 +162,66 @@
         "error": 0,
         "image": "a90492b52ff7f20906c1dbd15311d5015a843cc37ac58139f5da373935387288"
       }
+    },
+    {
+      "step": 4,
+      "name": "Biomass",
+      "build": "e29fce7b00a3162308f3bb282d6b0eacf00f0cd86a7d2f7d25f60831778ccada",
+      "id": "kit-537460e93caf282e3977",
+      "hash": "a421858fba76dfbe8dfa1b9fda75d039416314b83fc4ee981a56b75b53fe68bb",
+      "previous": "8432e002e191e9cbc7acf6533d9b652feaeee77c8e9074c3544d0e31ee65609c",
+      "stats": {
+        "trees": 1000,
+        "generations": 1,
+        "meanHeight": 378,
+        "massTonnes": 62267723,
+        "regrowing": 822,
+        "contacts": 351,
+        "sinking": 643,
+        "impactKJ": 38873616746,
+        "localBreaks": 69,
+        "localPieces": 98,
+        "meanRoll": 51,
+        "links": 2336,
+        "cavities": 859,
+        "retainedTonnes": 20000467
+      },
+      "inherited": 100,
+      "run": {
+        "durationMs": 5459,
+        "size": 136143,
+        "output": "sha256:88378abedf9fa965d655743c64f16e4504e130341740f8163d28f63b65a32e75",
+        "control": "ca0e64fef5c4a87ab9dc59f3dc717f957b63dc65514fe48dd0bbf192472b7e98",
+        "anchor": "247906499db25d1ba316c893b6d059bd53a046f5220d63ccb0d0542f9ea39fc7",
+        "stages": [
+          "Planet",
+          "FungalOcean",
+          "Root",
+          "Trunk",
+          "WoodStructure",
+          "WoodDecay",
+          "WoodCollapse",
+          "WoodRenewal",
+          "WoodValidation",
+          "PlanetHistory"
+        ]
+      },
+      "shot": {
+        "gpu": "ANGLE (NVIDIA, NVIDIA GeForce RTX 4070 SUPER (0x00002783) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+        "width": 3840,
+        "height": 2160,
+        "pose": [
+          280,
+          127,
+          -234,
+          0.87,
+          -0.26
+        ],
+        "frame": "Biomass",
+        "source": "a421858fba76dfbe8dfa1b9fda75d039416314b83fc4ee981a56b75b53fe68bb",
+        "error": 0,
+        "image": "0d2da8160490b5c00a73ab7d490f95cce373cfae3c949e37a977a5dfb271bbd0"
+      }
     }
   ]
 }

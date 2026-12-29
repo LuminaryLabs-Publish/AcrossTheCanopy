@@ -47,3 +47,13 @@ test('rolling dissipates energy, dense logs sink and the balanced grove stays in
  assert.equal((await get()).assets.WoodCollapse.summary.unstable,0)
  assert.equal(state.previous,(await history(2)).digest)
 })
+
+import {network} from '../src/living/planet-history.js'
+test('wet beds connect across bin edges and partition deadwood once',async()=>{
+ const state=await history(4),rows=unpack(state)
+ const links=network(rows)
+ assert.ok(state.stats.cavities>0&&state.stats.links>0)
+ assert.ok(rows.every((r,i)=>r.compact>=0&&r.compact<=1&&r.retained<=r.loss&&r.food<=r.retained&&
+   r.level>0&&r.void>=0&&r.void<=1&&links[i].every(j=>i!==j&&links[j].includes(i))))
+ assert.equal(rows.reduce((n,r)=>n+r.links,0),2*state.stats.links)
+})

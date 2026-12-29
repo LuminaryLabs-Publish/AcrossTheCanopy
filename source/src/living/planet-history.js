@@ -99,6 +99,7 @@ export function PlanetHistory(input,cfg){
   const extra={}
   if(step>=2)extra.health={hollows:rows.filter(r=>r.hollow>.4).length,meanRot:total(rows,r=>r.rot)/count}
   if(step>=3)extra.metrics=collapse(rows,env)
+  if(step>=4)Object.assign(extra.metrics,deposit(rows,network(rows)))
   checkRows(rows)
   const stats={trees:count,generations,meanHeight:Math.round(total(rows,r=>r.height)/count),
     massTonnes:Math.round(total(rows,r=>r.mass)),regrowing:rows.filter(r=>r.young>0).length,...(extra.metrics??{})}
@@ -161,4 +162,43 @@ function collapse(rows,env){
   const local=env.WoodCollapse.summary
   return {contacts,sinking,impactKJ:Math.round(kilojoules),localBreaks:local.breaks,
     localPieces:local.logs,meanRoll:Math.round(total(rows,r=>r.drift)/rows.length*10)/10}
+}
+
+import {partitionFallen,rootingSoil} from './planet.js'
+// Symmetric neighbourhoods with stable membership even at the chart edge.
+export function network(rows,reach=166){
+  const bins=new Map(),links=rows.map(()=>[])
+  for(const [i,r] of rows.entries()){
+    const a=Math.floor(r.x/reach),b=Math.floor(r.z/reach)
+    for(let u=a-1;u<=a+1;u++)for(let v=b-1;v<=b+1;v++){
+      for(const j of bins.get(u+','+v)??[]){
+        if((r.x-rows[j].x)**2+(r.z-rows[j].z)**2<=reach**2){
+          links[i].push(j);links[j].push(i)
+        }
+      }
+    }
+    const key=a+','+b
+    if(!bins.has(key))bins.set(key,[])
+    bins.get(key).push(i)
+  }
+  return links
+}
+function deposit(rows,links){
+  let bonds=0,cavities=0
+  rows.forEach((r,i)=>{
+    const pressure=(r.mass-r.loss)/Math.max(1,r.radius*r.height)+r.buried
+    r.compact=unit(pressure/(pressure+7.8))
+    r.void=unit(r.hollow*(1-.73*r.compact)+r.drift/(r.height*2))
+    r.links=links[i].filter(j=>rows[j].water+r.water>.85).length
+    const stable=unit(.25+.55*r.support+.23*r.compact)
+    const fungi=unit(.18+.51*r.disease+.23*r.heat+.035*r.links)
+    const pool=partitionFallen(r.loss,stable,fungi,r.water,r.heat,.91,atlas.epochYears)
+    r.retained=pool.hardened+pool.captured
+    r.food=pool.soil
+    r.young=Math.min(r.young,r.food*.1)
+    r.level=(r.mass-r.loss+pool.hardened+pool.litter)/(atlas.standSpacing**2*(.19+.31*r.compact)*(1-r.void*.62))
+    if(r.void>.3)cavities++
+    bonds+=r.links
+  })
+  return {links:bonds/2,cavities,retainedTonnes:Math.round(total(rows,r=>r.retained))}
 }
