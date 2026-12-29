@@ -1,3 +1,4 @@
+import {budget} from '../forest/finishes.js';
 import {structure} from './structure.js';
 import { siteAt, STEP, HEIGHT, TOP } from './atlas.js';
 import { skyline } from './growth.js';
@@ -148,7 +149,25 @@ export function distantBlock(cfg,{i,j,k,origin}) {
   return finishBlock(block);
 }
 
-export function distantForest(cfg,stream) {
+// A hidden grove can come back with dozens of complete CPU blocks at once.
+// Keep existing drawables and admit at most one new indexed block per draw.
+// Include both buffers in the same transfer allowance as the playable cells.
+export function admitBackdrop(available,resident,remaining,hold=false){
+  const ready=new Map();
+  let bytes=0;
+  for(const [key,mesh] of available){
+    if(resident.get(key)!==mesh){
+      const cost=mesh.data.byteLength+mesh.indices.byteLength;
+      // One indivisible oversize block must be allowed through alone.
+      if(hold||bytes||(cost>remaining&&remaining<budget.uploads))continue;
+      bytes=cost;
+    }
+    ready.set(key,mesh);
+  }
+  return {ready,bytes};
+}
+
+export function distantForest(cfg,stream,instanceOffsets=false) {
   let stamp = '',
     blocks = new Map(),
     todo = [],
@@ -172,7 +191,7 @@ export function distantForest(cfg,stream) {
           }
       for (const key of blocks.keys()) if (!wanted.has(key)) blocks.delete(key);
       if (base !== origin) {
-        if(base)for(const [key,mesh] of blocks){
+        if(base&&!instanceOffsets)for(const [key,mesh] of blocks){
           const data=mesh.data.slice();
           for(let n=0;n<data.length;n+=10)
             for(let a=0;a<3;a++)data[n+a]+=base[a]-origin[a];
@@ -190,7 +209,10 @@ export function distantForest(cfg,stream) {
         const {key,i,j,k,d}=todo.at(-1);
         const mesh=stream.take({kind:'backdrop',id:key,i,j,k,origin},d,()=>null);
         if(!mesh)break;
-        if(mesh.data.length)blocks.set(key,mesh);
+        if(mesh.data.length){
+          if(instanceOffsets)mesh.backdropOrigin=origin;
+          blocks.set(key,mesh);
+        }
         todo.pop();
       }
       stream.flush();
@@ -210,7 +232,11 @@ export function distantForest(cfg,stream) {
       }while(n<end && work>0 && (!cfg.wilds||performance.now()<until));
       task.cursor=n;
       if(n===end){
-        if(task.out.length)blocks.set(key,finishBlock(task));
+        if(task.out.length){
+          const mesh=finishBlock(task);
+          if(instanceOffsets)mesh.backdropOrigin=origin;
+          blocks.set(key,mesh);
+        }
         todo.pop();
       }
       if(performance.now()>=until)break;

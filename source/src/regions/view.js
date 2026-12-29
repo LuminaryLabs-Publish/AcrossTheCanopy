@@ -21,7 +21,7 @@ import { inhabited, wardAt } from './civilization.js';
 import {marketStream} from './market-stream.js';
 import { streetscape, skylineTowns } from './quarters.js';
 import { fungi } from './fungi.js';
-import { distantForest, solar, sunlight, visibility } from './skyline.js';
+import { admitBackdrop, distantForest, solar, sunlight, visibility } from './skyline.js';
 import { createLivingForest } from '../providers/living-forest.js';
 import { regionalPilot } from './flight-pose.js';
 import { biomeAt, siteAt, STEP, HEIGHT, TOP } from './atlas.js';
@@ -155,7 +155,8 @@ export function openView(canvas, s, safeMode=false) {
   const cells=cellStream(s.config,s.terrain,renderer);
   const scenery=s.config.wilds?sceneryStream(s.config,new URLSearchParams(location.search).get('wilds')==='1'):null;
   const backdrop=s.config.wilds?sceneryStream(s.config):null;
-  const horizon=distantForest(s.config,backdrop);
+  const horizon=distantForest(s.config,backdrop,!!backdrop);
+  let residentBackdrop=new Map();
   const forecast=flightPrefetch(s.config);
   forecast?.reserve(s.home);
   let reservedCave=false;
@@ -351,7 +352,15 @@ export function openView(canvas, s, safeMode=false) {
         weather: [...ambient.slice(3), s.elapsed],
       };
       if(timings)timings.actorMs=performance.now()-built;
-      const far = (s.config.caverns||s.config.wilds)&&site.spatial.open>80?new Map():horizon(p, origin, reduced || renderer.software,hold);
+      const available=(s.config.caverns||s.config.wilds)&&site.spatial.open>80
+        ?new Map():horizon(p,origin,reduced||renderer.software,hold);
+      let far=available;
+      if(backdrop){
+        const next=admitBackdrop(available,residentBackdrop,budget.uploads-bytes,hold);
+        far=residentBackdrop=next.ready;
+        bytes+=next.bytes;
+        if(timings)timings.backdropBytes=next.bytes;
+      }
       for (const id of far.keys()) {
         const [, i, j, k] = id.split('/').map(Number);
         const x = (4 * i + 1.5) * STEP - frustum.x;

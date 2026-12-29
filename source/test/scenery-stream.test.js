@@ -6,7 +6,7 @@ import {shaft} from '../src/regions/ecology.js';
 import {cellStream} from '../src/regions/cell-stream.js';
 import {sceneryStream} from '../src/regions/scenery-stream.js';
 import {longView,rimPayload} from '../src/regions/long-view.js';
-import {sunlight,lightTile,distantForest,distantBlock} from '../src/regions/skyline.js';
+import {sunlight,lightTile,distantForest,distantBlock,admitBackdrop} from '../src/regions/skyline.js';
 import {marketPose} from '../src/regions/market-motion.js';
 import {marketStream} from '../src/regions/market-stream.js';
 import {villageLife} from '../src/regions/village.js';
@@ -72,6 +72,45 @@ test('background forest drops stale blocks, matches local proxies and falls back
   for(let n=0;n<128&&frame.size<2;n++)frame=render(p,origin,false);
   assert.ok(frame.size>=2);
   assert.equal(frame.get(task.id),result);
+});
+
+test('returning backdrop budgets count indices, keep old drawables and drain without a burst',()=>{
+  const a={data:new Float32Array(100),indices:new Uint32Array(48)};
+  const b={data:new Float32Array(80),indices:new Uint32Array(36)};
+  const from=new Map([['a',a],['b',b]]);
+  const empty=new Map();
+  const held=admitBackdrop(from,empty,2048,true);
+  assert.equal(held.ready.size,0);
+  const head=admitBackdrop(from,held.ready,2048);
+  assert.equal(head.bytes,592);
+  assert.equal(head.ready.size,1);
+  assert.equal(head.ready.get('a'),a);
+  const pause=admitBackdrop(from,head.ready,400);
+  assert.equal(pause.bytes,0);
+  assert.equal(pause.ready.size,1);
+  const full=admitBackdrop(from,pause.ready,2048);
+  assert.equal(full.bytes,464);
+  assert.deepEqual(full.ready,from);
+  assert.equal(admitBackdrop(from,full.ready,0,true).bytes,0);
+});
+
+test('indexed backdrop rebases retain the original GPU binding and absolute coordinates',()=>{
+  const worker=fake(),stream=sceneryStream(config,false,()=>worker);
+  const render=distantForest(config,stream,true);
+  const p={x:-440,y:-500,z:910};
+  render(p,zero,false);
+  const {key,task}=worker.calls.at(-1);
+  const result=distantBlock(config,task);
+  worker.reply({key,result});
+  const mesh=render(p,zero,false).get(task.id);
+  assert.ok(mesh.data.length);
+  const first=mesh.data.slice(0,3);
+  const shifted=[-1024,0,1024];
+  assert.equal(render(p,shifted,false).get(task.id),mesh);
+  for(let j=0;j<3;j++){
+    assert.equal(mesh.data[j]+mesh.backdropOrigin[j]-shifted[j],first[j]-shifted[j]);
+  }
+  assert.equal(render(p,zero,false).get(task.id),mesh);
 });
 
 test('a descent reserves the deck once, never draws early or reuses an obsolete day',()=>{

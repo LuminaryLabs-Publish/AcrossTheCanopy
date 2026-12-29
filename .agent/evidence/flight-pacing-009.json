@@ -3,8 +3,8 @@
   "monarch": "0.0.9 c4820cd95900292ed1a704b8fbbc41e8580e0e51",
   "baselineRevision": "08d329d36e03e365d0b8eff010cce3e3257dbffd",
   "baselineCheckpoint": "06933a9da828660d8c01b2e162106e7099f792362a6cffc592f209d642cf830c",
-  "checkpoint": "978ba14bbba51a3ac56475cf98d11ea912893fc499800591c84c434f3018814a",
-  "build": "6b645de70c7572fed51d5d429b7c431e84c29f4371721528aa398501e7e87eba",
+  "checkpoint": "846101f4e43f44740fb0fb8840ee894e57f9f7e8940015a0cc2a87a20b608e46",
+  "build": "2153abd01044636bda0c22af6b3750466f843f5f397045c03a1de58f3692c778",
   "device": "NVIDIA RTX 4070 SUPER / D3D11 / Chrome WebGL2",
   "nativeBuffer": [
     3840,
@@ -31,8 +31,8 @@
     "streamStalls": 0
   },
   "tests": {
-    "game": 377,
-    "focused": 32,
+    "game": 379,
+    "focused": 34,
     "bitIdenticalPilotPoses": 240,
     "toolRoutes": 15,
     "skillRoutes": 19,
@@ -71,6 +71,7 @@
       "missed": 7,
       "streamStalls": 3,
       "actualTransferSpikes": 3,
+      "backdropTransferFrames": 0,
       "largestTransfer": 4458960,
       "peakCellBytes": 3832320,
       "peakBuildMs": 3.7,
@@ -146,6 +147,7 @@
       "missed": 5,
       "streamStalls": 1,
       "actualTransferSpikes": 1,
+      "backdropTransferFrames": 0,
       "largestTransfer": 2305976,
       "peakCellBytes": 2097120,
       "peakBuildMs": 0.9,
@@ -249,71 +251,286 @@
   ],
   "after": {
     "flight": {
-      "build": "6b645de70c7572fed51d5d429b7c431e84c29f4371721528aa398501e7e87eba",
+      "build": "2153abd01044636bda0c22af6b3750466f843f5f397045c03a1de58f3692c778",
       "seconds": 30,
-      "frames": 1801,
+      "frames": 1802,
       "sites": 3,
       "glidingPortion": 1,
-      "fps": 59.966,
-      "onePercentLow": 43.562,
-      "gpuP99ms": 8.918,
-      "frameP99ms": 19.7,
-      "longestMs": 46.8,
-      "missed": 1,
+      "fps": 60.002,
+      "onePercentLow": 42.841,
+      "gpuP99ms": 8.778,
+      "frameP99ms": 20.5,
+      "longestMs": 27.7,
+      "missed": 6,
       "streamStalls": 0,
       "actualTransferSpikes": 0,
-      "largestTransfer": 3919664,
-      "peakCellBytes": 3721440,
-      "peakBuildMs": 3.3,
+      "backdropTransferFrames": 381,
+      "largestTransfer": 4197304,
+      "peakCellBytes": 3728008,
+      "peakBuildMs": 3.5,
       "fullMaterialResidency": true,
       "errors": [],
       "timingFailures": [
-        "Below 60 FPS",
         "1% low below 55 FPS"
       ],
       "peaks": [
         [
-          0.73,
-          46.8,
+          4.208,
+          27,
           0,
           0,
-          7.665
+          7.554
+        ],
+        [
+          10.226,
+          27,
+          0,
+          0,
+          4.094
+        ],
+        [
+          10.842,
+          27.2,
+          0,
+          0,
+          5.562
+        ],
+        [
+          17.207,
+          25.1,
+          0,
+          0,
+          6.321
+        ],
+        [
+          20.042,
+          27.7,
+          0,
+          0,
+          7.099
+        ],
+        [
+          27.64,
+          25.5,
+          0,
+          0,
+          5.815
         ]
       ]
     },
     "skywell": {
-      "build": "6b645de70c7572fed51d5d429b7c431e84c29f4371721528aa398501e7e87eba",
+      "build": "2153abd01044636bda0c22af6b3750466f843f5f397045c03a1de58f3692c778",
       "seconds": 18,
       "frames": 1082,
       "sites": 15,
-      "glidingPortion": 0.999,
-      "fps": 60,
-      "onePercentLow": 46.141,
-      "gpuP99ms": 9.74,
+      "glidingPortion": 1,
+      "fps": 60.028,
+      "onePercentLow": 45.586,
+      "gpuP99ms": 8.26,
       "frameP99ms": 19.8,
-      "longestMs": 29.8,
-      "missed": 1,
+      "longestMs": 24.6,
+      "missed": 0,
       "streamStalls": 0,
       "actualTransferSpikes": 0,
+      "backdropTransferFrames": 74,
       "largestTransfer": 2097120,
       "peakCellBytes": 2097120,
-      "peakBuildMs": 2.5,
+      "peakBuildMs": 1.2,
       "fullMaterialResidency": true,
       "errors": [],
       "timingFailures": [
-        "Below 60 FPS",
         "1% low below 55 FPS"
       ],
-      "peaks": [
-        [
-          2.113,
-          29.8,
-          0,
-          0,
-          6.765
-        ]
-      ]
+      "peaks": []
     }
   },
-  "scope": "Only flight and Skywell were timed in this pass. This diagnostic is not physical 4K60 certification. Frame criteria and the Monarch pin are unchanged. View stills do not supply timing."
+  "scope": "Only flight and Skywell were timed in this pass. This diagnostic is not physical 4K60 certification. Frame criteria and the Monarch pin are unchanged. View stills do not supply timing.",
+  "supplemental": {
+    "previousRevision": "0e6e759f95fc0cc47f4ff7c2e218a1c475bb3921",
+    "pagesWorkflow": 52599433491,
+    "checkpoint": "978ba14bbba51a3ac56475cf98d11ea912893fc499800591c84c434f3018814a",
+    "cause": "A direct Pages replay found a slow frame with indexed background transfers on each route that the original cell counter did not include. Coincidence does not establish causation. The revised build charges vertices and indices to the frame budget and reuses GPU geometry across rebases.",
+    "local": {
+      "flight": {
+        "build": "6b645de70c7572fed51d5d429b7c431e84c29f4371721528aa398501e7e87eba",
+        "seconds": 30,
+        "frames": 1801,
+        "sites": 3,
+        "glidingPortion": 1,
+        "fps": 59.966,
+        "onePercentLow": 43.562,
+        "gpuP99ms": 8.918,
+        "frameP99ms": 19.7,
+        "longestMs": 46.8,
+        "missed": 1,
+        "streamStalls": 0,
+        "actualTransferSpikes": 0,
+        "backdropTransferFrames": 0,
+        "largestTransfer": 3919664,
+        "peakCellBytes": 3721440,
+        "peakBuildMs": 3.3,
+        "fullMaterialResidency": true,
+        "errors": [],
+        "timingFailures": [
+          "Below 60 FPS",
+          "1% low below 55 FPS"
+        ],
+        "peaks": [
+          [
+            0.73,
+            46.8,
+            0,
+            0,
+            7.665
+          ]
+        ]
+      },
+      "skywell": {
+        "build": "6b645de70c7572fed51d5d429b7c431e84c29f4371721528aa398501e7e87eba",
+        "seconds": 18,
+        "frames": 1082,
+        "sites": 15,
+        "glidingPortion": 0.999,
+        "fps": 60,
+        "onePercentLow": 46.141,
+        "gpuP99ms": 9.74,
+        "frameP99ms": 19.8,
+        "longestMs": 29.8,
+        "missed": 1,
+        "streamStalls": 0,
+        "actualTransferSpikes": 0,
+        "backdropTransferFrames": 0,
+        "largestTransfer": 2097120,
+        "peakCellBytes": 2097120,
+        "peakBuildMs": 2.5,
+        "fullMaterialResidency": true,
+        "errors": [],
+        "timingFailures": [
+          "Below 60 FPS",
+          "1% low below 55 FPS"
+        ],
+        "peaks": [
+          [
+            2.113,
+            29.8,
+            0,
+            0,
+            6.765
+          ]
+        ]
+      }
+    },
+    "pages": {
+      "flight": {
+        "build": "6b645de70c7572fed51d5d429b7c431e84c29f4371721528aa398501e7e87eba",
+        "seconds": 30,
+        "frames": 1802,
+        "sites": 3,
+        "glidingPortion": 1,
+        "fps": 59.998,
+        "onePercentLow": 42.996,
+        "gpuP99ms": 8.063,
+        "frameP99ms": 20.4,
+        "longestMs": 35.6,
+        "missed": 3,
+        "streamStalls": 0,
+        "actualTransferSpikes": 1,
+        "backdropTransferFrames": 0,
+        "largestTransfer": 4660472,
+        "peakCellBytes": 3721440,
+        "peakBuildMs": 4.4,
+        "fullMaterialResidency": true,
+        "errors": [],
+        "timingFailures": [
+          "Below 60 FPS",
+          "1% low below 55 FPS"
+        ],
+        "peaks": [
+          [
+            1.264,
+            30,
+            0,
+            0,
+            6.217
+          ],
+          [
+            20.042,
+            25.1,
+            0,
+            0,
+            5.702
+          ],
+          [
+            21.254,
+            35.6,
+            0,
+            1303984,
+            6.266
+          ]
+        ]
+      },
+      "skywell": {
+        "build": "6b645de70c7572fed51d5d429b7c431e84c29f4371721528aa398501e7e87eba",
+        "seconds": 18,
+        "frames": 1082,
+        "sites": 15,
+        "glidingPortion": 0.999,
+        "fps": 59.996,
+        "onePercentLow": 41.276,
+        "gpuP99ms": 8.263,
+        "frameP99ms": 21.1,
+        "longestMs": 28.5,
+        "missed": 5,
+        "streamStalls": 0,
+        "actualTransferSpikes": 1,
+        "backdropTransferFrames": 0,
+        "largestTransfer": 2949416,
+        "peakCellBytes": 2097120,
+        "peakBuildMs": 1.3,
+        "fullMaterialResidency": true,
+        "errors": [],
+        "timingFailures": [
+          "Below 60 FPS",
+          "1% low below 55 FPS"
+        ],
+        "peaks": [
+          [
+            1.063,
+            27.6,
+            0,
+            0,
+            5.728
+          ],
+          [
+            4.081,
+            28.5,
+            0,
+            0,
+            5.953
+          ],
+          [
+            6.077,
+            25.1,
+            0,
+            0,
+            7.743
+          ],
+          [
+            11.527,
+            25.2,
+            0,
+            0,
+            6.004
+          ],
+          [
+            12.077,
+            25.6,
+            0,
+            1004528,
+            6.122
+          ]
+        ]
+      }
+    }
+  }
 }

@@ -16,6 +16,8 @@ test('late frames retain uploads for at most one draw and preserve the regional 
   assert.equal(hold(40,48),false);
   assert.equal(hold(60,70),true);
   assert.equal(hold(80,82),false);
+  assert.equal(hold(110,111),true);
+  assert.equal(hold(145,146),false);
   const ticks=displayClock(1/60,.5);
   assert.equal(ticks(0),0);
   assert.equal(ticks(1000),30);

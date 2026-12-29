@@ -120,6 +120,9 @@ export function createLivingForest(canvas, graphics, expedition = null) {
   }
   // A resident grove owns one buffer. Replace it only on a real geometry change.
   const residents = new Map();
+  // The indexed forest keeps vertex positions relative to the origin it
+  // was baked against. A rebase only changes the per-instance translation.
+  const shiftXYZ=new Float32Array(3);
   let transfers;
   let parked=new Set();
   function sync(regions,retained=new Set()) {
@@ -536,6 +539,17 @@ export function createLivingForest(canvas, graphics, expedition = null) {
       gl.uniform1i(loc(surface,'chaseCutaway'),c.cutaway ? 1 : 0);
       for (const id of next.visible) {
         const record=meshes.get(id),group=record.clusters;
+        if(record.indexed){
+          const source=next.regions.get(id).backdropOrigin,base=next.sunlight?.origin;
+          if(source&&base&&record.shiftBase!==base){
+            if(record.shiftBase||source!==base){
+              for(let j=0;j<3;j++)shiftXYZ[j]=source[j]-base[j];
+              gl.bindBuffer(gl.ARRAY_BUFFER,record.ib);
+              gl.bufferSubData(gl.ARRAY_BUFFER,0,shiftXYZ);
+            }
+            record.shiftBase=base;
+          }
+        }
         const fade=fades?.get(id);
         if(fade){
           const count=next.regions.get(id).woodCount;

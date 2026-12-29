@@ -25,9 +25,13 @@ function* prepare(config,p){
 // frame late or simulation has consumed its headroom. Never hold two frames
 // in a row, even on a slow display. Collision queries are always synchronous.
 export function uploadWindow(){
-  let held=false;
+  let held=false,previous;
   return (frameStart,now)=>{
-    held=!held && Number.isFinite(frameStart) && now-frameStart>5;
+    // A skipped refresh may still have a fresh rAF timestamp. Use both
+    // elapsed wall time and the age of the latest callback.
+    const gap=now-previous;
+    previous=now;
+    held=!held && Number.isFinite(frameStart) && (now-frameStart>5||gap>23);
     return held;
   };
 }
