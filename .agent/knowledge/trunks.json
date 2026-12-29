@@ -2,8 +2,8 @@
   "version": 1,
   "id": "trunks",
   "intent": "Grow one bare trunk per viable root base, preserve its identity through death, settle the log against the local surface and older logs, then let mycelium cover it.",
-  "gap": "Authoring only. One local generation with time-lapse falls and sampled contacts. No canopy, player collision or global forest integration.",
-  "action": "Replay a Root checkpoint, run the four-step Trunk stop and scrub the saved timeline. Verify attachment, strength, timing, supports and fungal spread. Compare the same camera before and after reclamation.",
+  "gap": "Isolated Trunk/1 keeps covered logs rigid. Regional growth already handles load paths, decay, binding and host loss. Local fractures, moving fragments, renewed supports and nutrient feedback are open.",
+  "action": "Replay the saved Root to Trunk stop. Read .agent/knowledge/trunk-realism.md and compare the two-support crossing on seed 41731. Separate fungal cover, wood strength and support. Check the existing regional rules before extending Trunk.",
   "source": "docs/FUNGAL-OCEAN.md",
   "basis": "Stage 03, Trunk/1",
   "factories": [
@@ -17,7 +17,8 @@
     "source/src/living/trunk-time.js",
     "scripts/trunk.mjs",
     "scripts/trunk-view.mjs",
-    "scripts/inspect-trunk.mjs"
+    "scripts/inspect-trunk.mjs",
+    ".agent/knowledge/trunk-realism.md"
   ],
   "test": "test/trunk.test.js"
 }
