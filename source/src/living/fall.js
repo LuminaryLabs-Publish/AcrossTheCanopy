@@ -97,6 +97,24 @@ export function fallCamera(camera,f,still) {
 }
 // The live renderer consumes the stream synchronously. Offline callers
 // without scratch storage still receive their own immutable snapshot.
+// Per-view static spans. The crew is appended to the same scratch buffer
+// after each draw, so retain immutable copies, never views into that buffer.
+const wardMeshes=new WeakMap();
+function wardCache(scratch,rim,origin){
+  if(!scratch)return null;
+  let cache=wardMeshes.get(scratch);
+  if(cache?.rim!==rim||!origin.every((x,i)=>x===cache.origin[i])){
+    cache={rim,origin:[...origin],standing:[],stumps:[],houses:[]};
+    wardMeshes.set(scratch,cache);
+  }
+  return cache;
+}
+function appendSpan(m,data){
+  m.reserve(data.length);
+  m.data.set(data,m.used);
+  m.used+=data.length;
+}
+
 export function fallGeometry(rim,t,origin,scratch) {
   const m=scratch??new Joinery(3100);
   m.used=0;
@@ -120,8 +138,10 @@ export function fallGeometry(rim,t,origin,scratch) {
       }
     }
   }
+  const cache=wardCache(scratch,rim,origin);
   // The small room opens directly onto the launch planks.
-  {
+  if(cache?.home)appendSpan(m,cache.home);
+  else{
     m.box(X,Y-.2,Z+1,6,.4,7,oak);
     for(const h of [-2.9,2.9]){
       m.box(X+h,Y+1.6,Z+.9,.14,3.2,6,oak);
@@ -142,31 +162,46 @@ export function fallGeometry(rim,t,origin,scratch) {
     m.box(X+2,Y+.94,Z+.36,1.45,.08,.09,brass);
     for(let j=0;j<3;j++)m.rod([X-1.98,Y+1,Z-j*.2],[X-2.11,Y+.99,Z-1-j*.2],.09,oak,5);
     m.box(X-2,Y+.52,Z-1,1,.96,1.8,ink);
-    if(t>0&&t<25)fire(X-2.1,Y+1,Z-1,.7,1);
+    if(cache)cache.home=m.data.slice(0,m.used);
   }
+  if(t>0&&t<25)fire(X-2.1,Y+1,Z-1,.7,1);
   // Standing wood and scorched sockets survive leaving and revisiting the ward.
   const point=p=>p.map((v,j)=>v-origin[j]).slice(0,3);
-  const pin=point(rim.rooms.pin);
-  m.rod(pin,[X,Y-1,Z+1],5.3,oak,8,1.1);
-  const [u,v,w]=point(rim.rooms.refuge.at);
-  const limb=point(rim.rooms.refuge.pin);
-  m.rod(limb,[u,v-4,w],9,oak,9,3.2);
-  m.box(u,v-.5,w,28,1,28,oak);
-  for(const side of [-1,1]){
-    m.post(u+12*side,w+12,v,v+7,.26,ink);
-    m.box(u+12*side,v+7,w+12,1.25,1.6,1.25,glow);
-    m.rod([u+12*side,v-.6,w-11],limb,.23,hemp,4);
-    for(let j=-10;j<=10;j+=2)m.box(u+j,v-.09,w+side*6,1.92,.23,12,tile);
+  if(cache?.landing)appendSpan(m,cache.landing);
+  else{
+    const begin=m.used;
+    const pin=point(rim.rooms.pin);
+    m.rod(pin,[X,Y-1,Z+1],5.3,oak,8,1.1);
+    const [u,v,w]=point(rim.rooms.refuge.at);
+    const limb=point(rim.rooms.refuge.pin);
+    m.rod(limb,[u,v-4,w],9,oak,9,3.2);
+    m.box(u,v-.5,w,28,1,28,oak);
+    for(const side of [-1,1]){
+      m.post(u+12*side,w+12,v,v+7,.26,ink);
+      m.box(u+12*side,v+7,w+12,1.25,1.6,1.25,glow);
+      m.rod([u+12*side,v-.6,w-11],limb,.23,hemp,4);
+      for(let j=-10;j<=10;j+=2)m.box(u+j,v-.09,w+side*6,1.92,.23,12,tile);
+    }
+    if(cache)cache.landing=m.data.slice(begin,m.used);
   }
   for(const [i,deck] of rim.rooms.decks.entries()){
-    const [x,base,z]=point(deck.at),root=point(deck.pin);
     const age=t-rim.fire.ignitions[i].start;
+    const depart=rim.fire.evacuationSeconds*(i+1)/rim.rooms.decks.length;
+    // Until the first crew, fire, or bridge moves the deck is static.
+    const still=age<=-12 && t<=depart-6 && (i<2||t<rim.fire.ignitions[i-2].start);
+    const fixed=still?cache?.standing:age>=rim.fire.fallTime?cache?.stumps:null;
+    if(fixed?.[i]){appendSpan(m,fixed[i]);continue;}
+    const begin=m.used;
+    const [x,base,z]=point(deck.at),root=point(deck.pin);
     const side=Math.sign(x-X);
     const joint=[x+side*6,base-2,z];
     const stump=root.map((a,j)=>a+.45*(joint[j]-a));
     m.rod(root,age>=0?stump:joint,4.8,age>=0?ink:oak,6,1.1);
     if(age>=0&&age<rim.fire.fallTime)fire(...stump,3.2,i);
-    if(age>=rim.fire.fallTime)continue;
+    if(age>=rim.fire.fallTime){
+      if(fixed)fixed[i]=m.data.slice(begin,m.used);
+      continue;
+    }
     const y=base-4.6*Math.max(age,0)**2;
     m.box(x,y-.55,z,16,1.1,11,age<0?oak:ink);
     if(age<0){
@@ -176,7 +211,6 @@ export function fallGeometry(rim,t,origin,scratch) {
         for(const offset of [-1,1])m.rod([x+offset,y,z],[prev[0]+offset,prev[1],prev[2]],.24,hemp,4);
       }
       // Glider crews depart in waves along the surviving moorings.
-      const depart=rim.fire.evacuationSeconds*(i+1)/rim.rooms.decks.length;
       const progress=Math.min(1,Math.max(0,1+(t-depart)/6));
       if(progress<1){
         const px=x+side*progress*82,py=y+1-20*progress,pz=z-5-progress*44;
@@ -187,18 +221,28 @@ export function fallGeometry(rim,t,origin,scratch) {
     }
     for(const j of [-4,4]){
       const h=4+(i*3+j+5)%5;
-      m.box(x+j,y+h*.5,z,6,h,6,i%3?hemp:oak);
-      const roof=i%3?tile:red;
-      const left=[x+j,y+h+2.2,z-3.6],right=[x+j,y+h+2.2,z+3.6];
-      for(const sign of [-1,1]){
-        const eave=x+j+sign*3.7;
-        m.quad([eave,y+h,z-3.6],[eave,y+h,z+3.6],right,left,roof);
-        m.tri([x+j-3,y+h,z+3*sign],[x+j+3,y+h,z+3*sign],[x+j,y+h+2.2,z+3*sign],ink);
+      // Standing houses do not move as the fire or crew changes. Falling
+      // houses must still follow the deck's exact displacement every frame.
+      const index=2*i+(j>0?1:0);
+      const house=age<0&&cache?.houses[index];
+      if(house)appendSpan(m,house);
+      else{
+        const first=m.used;
+        m.box(x+j,y+h*.5,z,6,h,6,i%3?hemp:oak);
+        const roof=i%3?tile:red;
+        const left=[x+j,y+h+2.2,z-3.6],right=[x+j,y+h+2.2,z+3.6];
+        for(const sign of [-1,1]){
+          const eave=x+j+sign*3.7;
+          m.quad([eave,y+h,z-3.6],[eave,y+h,z+3.6],right,left,roof);
+          m.tri([x+j-3,y+h,z+3*sign],[x+j+3,y+h,z+3*sign],[x+j,y+h+2.2,z+3*sign],ink);
+        }
+        m.box(x+j,y+h-.25,z+3,6,.3,.4,ink);
+        for(const a of [-1,1])m.box(x+j+a*1.4,y+2.5,z+3.04,1,1.6,.08,ember);
+        if(cache&&age<0)cache.houses[index]=m.data.slice(first,m.used);
       }
-      m.box(x+j,y+h-.25,z+3,6,.3,.4,ink);
-      for(const a of [-1,1])m.box(x+j+a*1.4,y+2.5,z+3.04,1,1.6,.08,ember);
       if(t>0&&age>-12)fire(x+j,y+h+.4,z,Math.min(7,2+(age+12)*.55),i+j);
     }
+    if(fixed)fixed[i]=m.data.slice(begin,m.used);
   }
   for(let i=0;i<rim.fire.beamCount;i++){
     const b=fallingBeam(rim,t,i);

@@ -1,3 +1,4 @@
+import {displayClock} from '../game/display-clock.js';
 import {byFire,incident} from '../living/fall.js';
 import spec from '../../data/expedition.json' with {type:'json'};
 import {reachable} from '../living/field.js';
@@ -85,27 +86,34 @@ export async function play(params) {
   const desk=config.cities?cityDesk(game):null;
   // Review shortcuts only place the pilot. All gameplay and terrain continue
   // through the same regional journey, streaming and camera.
+  function destination(key){
+    if(key===0)return siteAt(config,0,0,0);
+    if(key===4)return ledge;
+    if(key===6)return view.cave();
+    const w=shaft(config.seed,[0,0,1,-1,0,0,0][key],0);
+    return {x:w.x,y:key===5?446:key===3?124:196,z:w.z+(key===5?0:w.radius-9)};
+  }
   function vista(key){
     game.command('recall');
     s.target=null;s.ttl=0;
     if(key===0){
-      s.home=siteAt(config,0,0,0);
+      s.home=destination(key);
       game.command('recall');
       return;
     }
-    const cave=key===6&&(view.cave()??cavernStart(config));
-    if(cave)Object.assign(s.p,cave,{grounded:false,gliding:true,wings:1,vz:-21,airspeed:21});
-    else if(key===4)Object.assign(s.p,ledge);
-    else{
-      const w=shaft(config.seed,[0,0,1,-1,0,0,0][key],0);
-      Object.assign(s.p,{x:w.x,y:key===5?446:key===3?124:196,z:w.z+(key===5?0:w.radius-9),grounded:false,
-        gliding:true,wings:1,vz:-21,airspeed:21});
-    }
+    const point=destination(key)??cavernStart(config)??destination(1);
+    if(key===4)Object.assign(s.p,point);
+    else Object.assign(s.p,point,{grounded:false,gliding:true,wings:1,vz:-21,airspeed:21});
     s.site=nearestSite(config,s.p.x,s.p.y,s.p.z);
     s.pitch=key===4?-.07:key===3?-.27:key===5?-.13:-.16;
   }
   if(flightPreview)vista(params.get('vista')==='city'?0:1);
-  let view=openView(canvas,s), lost=false;
+  function open(safe=false){
+    const next=openView(canvas,s,safe);
+    if(flightPreview)for(let key=0;key<6;key++)next.reserve(destination(key));
+    return next;
+  }
+  let view=open(), lost=false;
   function watchGraphics(){
     const layer=$('.forest-layer');
     const notice=document.createElement('button');
@@ -114,10 +122,10 @@ export async function play(params) {
       if(!lost)return;
       try{
         view.dispose();
-        view=openView(canvas,s,true);
+        view=open(true);
         watchGraphics();
         notice.remove();
-        acc=0;last=performance.now();
+        ticks=displayClock(1/60,.5);
         lost=false;
       }catch(error){
         console.warn('Graphics rebuild failed',error);
@@ -147,8 +155,7 @@ export async function play(params) {
     stick = dead(),
     jump = false,
     glide = false,
-    last,
-    acc = 0;
+    ticks = displayClock(1/60,.5);
   const keys = new Set(),
     buttons = new Map();
   const ui = document.createElement('div');
@@ -232,7 +239,7 @@ export async function play(params) {
     if (!page) {
       box.close();
       canvas.focus();
-      last = undefined;
+      ticks=displayClock(1/60,.5);
       return;
     }
     if (!box.open) box.showModal();
@@ -608,7 +615,7 @@ export async function play(params) {
       clear();
       music.hush();
     }
-    last = undefined;
+    ticks=displayClock(1/60,.5);
   });
   const pad = $('#pad');
   function pointer(e) {
@@ -785,8 +792,9 @@ export async function play(params) {
   let autosave = 0;
   function paint(now) {
     if (!lost && !panel && !document.hidden) {
-      acc += Math.max(0, Math.min(0.5, (now - (last ?? now)) / 1000));
-      while (acc >= 1 / 60) {
+      // Use the shared fixed-step debt accumulator. Alternating 16.6/16.7 ms
+      // refresh intervals should not bunch two collision updates into one draw.
+      for(let steps=ticks(now);steps>0;steps--) {
         const fly = s.p.gliding, span=s.p.wings, brace=s.p.brace||0, grounded=s.p.grounded;
         game.step(
           {
@@ -810,7 +818,6 @@ export async function play(params) {
         if (s.p.gliding && span<.72 && s.p.wings>=.72) music.cue('spread');
         if (s.p.gliding && brace<.4 && s.p.brace>=.4) music.cue('brake');
         jump = glide = false;
-        acc -= 1 / 60;
       }
       if (s.elapsed - autosave >= 12) {
         game.save();
@@ -818,10 +825,9 @@ export async function play(params) {
       }
       music.atmosphere({ ...s.p, windY:s.air.y,fire:byFire(s)&&s.fire?.seconds<55,
         ...(s.chronicle?{windSpeed:Math.hypot(s.air.x,s.air.z),rain:skyState(s.site,s.book.clock).rain}:{}), elapsed:s.elapsed, district:wardAt(s.site)?.district });
-      view.draw(first, still);
+      view.draw(first, still, now);
       hud();
     }
-    last = now;
     requestAnimationFrame(paint);
   }
   window.__REGIONS__ = {

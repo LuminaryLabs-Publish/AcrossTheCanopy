@@ -172,7 +172,7 @@ export function cellStream(config,terrain,renderer,makeWorker=()=>new Worker(new
       return null;
     },
     stats:()=>({worker:!!worker,failed,pending:pending.size,ready:ready.size}),
-    pump(requests,visible,day,origin,observe){
+    pump(requests,visible,day,origin,observe,hold=false){
       const start=performance.now();
       const keep=new Set(requests.map(({site,lod})=>key(site,day,lod)));
       for(const id of ready.keys())if(id!==warm&&!keep.has(id))ready.delete(id);
@@ -194,9 +194,12 @@ export function cellStream(config,terrain,renderer,makeWorker=()=>new Worker(new
           }
           continue;
         }
+        // Keep a completed upgrade queued for one frame when its older
+        // representation can still draw. Never delay the first playable cell.
+        if(hold&&payload&&(old||lod>0))continue;
         // A single oversize near cell may enter alone. Retain its previous
         // representation until the replacement is fully available.
-        if(builds && (bytes+(payload?.vertices.byteLength??0)>budget.uploads ||
+        if(builds && (bytes+(payload?.vertices.byteLength??0)>budget.uploads/2 ||
             performance.now()-start>3.5))break;
         let data,woodCount;
         const dx=site.x-origin[0],dy=site.y-origin[1],dz=site.z-origin[2];

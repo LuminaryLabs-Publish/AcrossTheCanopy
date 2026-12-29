@@ -8,6 +8,22 @@ function paths(site) {
   return axes.get(site);
 }
 
+// Use the exact same axes as the physics query. Yield after each site so
+// an obsolete forecast can be abandoned without blocking the render loop.
+export function* warmWind(config,x,y,z){
+  const ix=Math.round(x/STEP),iz=Math.round(z/STEP),iy=Math.round((y-TOP)/HEIGHT);
+  if(iy>1)return;
+  for(let j=Math.min(0,iy-1);j<=Math.min(0,iy+1);j++){
+    if(Math.abs(y-TOP-j*HEIGHT)>=HEIGHT)continue;
+    for(let i=ix-1;i<=ix+1;i++)for(let k=iz-1;k<=iz+1;k++){
+      if((x-i*STEP)**2+(z-k*STEP)**2>158*158)continue;
+      const site=siteAt(config,i,j,k);
+      if(!site.empty)paths(site);
+      yield;
+    }
+  }
+}
+
 // Sample an obstacle cross-section at the actual height of the glider. Wind
 // bends tangentially at the windward face. The wake decays downwind. Evaluate
 // adjacent cells in absolute order even when neither cell is being rendered.

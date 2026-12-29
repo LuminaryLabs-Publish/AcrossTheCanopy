@@ -42,12 +42,12 @@ export class Joinery {
     return this.data.slice(0, this.used);
   }
   tri(a, b, c, paint) {
-    const x = b[0] - a[0],
-      y = b[1] - a[1],
-      z = b[2] - a[2],
-      i = c[0] - a[0],
-      j = c[1] - a[1],
-      k = c[2] - a[2];
+    this.triangle(a[0],a[1],a[2],b[0],b[1],b[2],c[0],c[1],c[2],paint);
+  }
+  // Particle emitters already have scalar coordinates and can skip building
+  // three temporary point arrays per triangle.
+  triangle(ax,ay,az,bx,by,bz,cx,cy,cz,paint) {
+    const x=bx-ax,y=by-ay,z=bz-az,i=cx-ax,j=cy-ay,k=cz-az;
     const nx = y * k - z * j,
       ny = z * i - x * k,
       nz = x * j - y * i;
@@ -56,10 +56,10 @@ export class Joinery {
     this.reserve(30);
     const out = this.data;
     let p = this.used;
-    for (const v of [a, b, c]) {
-      out[p++] = v[0];
-      out[p++] = v[1];
-      out[p++] = v[2];
+    for(let n=0;n<3;n++){
+      out[p++] = n===0?ax:n===1?bx:cx;
+      out[p++] = n===0?ay:n===1?by:cy;
+      out[p++] = n===0?az:n===1?bz:cz;
       out[p++] = nx / len;
       out[p++] = ny / len;
       out[p++] = nz / len;

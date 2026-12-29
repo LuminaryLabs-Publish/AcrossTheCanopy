@@ -51,8 +51,8 @@ test('reused fire stream matches fresh meshes through a jump, dive and return',(
   const m=new Joinery(24000);
   const well=rimwatch(41731),Skywell={well,rooms:anchors(well)};
   const state={...Skywell,fire:fire({Skywell,Wind:wind({Skywell})})};
-  for(const seconds of [4.5,12,20,65]){
-    const origin=[0,0,-1024];
+  for(const seconds of [0,.25,4.5,12,20,25,65,67,0,8,70,73]){
+    const origin=[seconds>=70?1024:0,0,-1024];
     const expected=fallGeometry(state,seconds,origin);
     const actual=fallGeometry(state,seconds,origin,m);
     assert.equal(actual.buffer,m.data.buffer);

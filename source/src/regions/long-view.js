@@ -7,7 +7,7 @@ import {planet} from '../living/planet.js';
 import {growCrown} from './crown-growth.js';
 import {structure,detailAt} from './structure.js';
 import { profiles,siteAt,makeConfig,STEP } from './atlas.js';
-import { ecology, rimSkeleton, shaft, spacing } from './ecology.js';
+import { ecology, rimSkeleton, rimRowCount, rimRowTop, shaft, spacing } from './ecology.js';
 import { sweep, crown } from './cavern-mesh.js';
 import { Joinery, sin, cos, tau } from './village-mesh.js';
 
@@ -231,10 +231,11 @@ export function longView(config,cells,scenery){
   // recently hidden CPU data, without retaining GPU drawables or simulation.
   const dormant=new Map();
   let dormantBytes=0;
-  return function draw(p,origin,frustum,regions,wood,plants,cards,latencyMs,windChange){
+  return function draw(p,origin,frustum,regions,wood,plants,cards,latencyMs,windChange,late=false,spent=0){
     const track=tracks(p,latencyMs,windChange);
     const next=new Map();
     let bytes=0, rimBytes=0, stagingVisible=false;
+    const room=late?0:Math.max(0,Math.min(budget.rimBytes,budget.uploads-spent));
     tick++;
     if(anchor && anchor!==origin){
       reserve.clear();
@@ -272,11 +273,10 @@ export function longView(config,cells,scenery){
       const radius=boundary(well,p.x,p.y,p.z);
       const range=well.profile?Math.max(0,Math.abs(distance-radius)-115):Math.max(0,distance-radius);
       if(range>2650 || p.y<well.bottom-540)continue;
-      const rows=rimSkeleton(well).rows;
-      const {bands,first,end}=well.profile?windowFor(well,track):{bands:[],first:0,end:rows.length};
+      const {bands,first,end}=well.profile?windowFor(well,track):{bands:[],first:0,end:rimRowCount(well)};
       const approach=well.profile&&track.some(t=>Math.abs(Math.hypot(t.x-well.x,t.z-well.z)-boundary(well,t.x,t.y,t.z))<480);
       for(let j=first;j<end;j++){
-        const h=(well.profile?well.top-j*well.height:rows[j].top)-100;
+        const h=(well.profile?well.top-j*well.height:rimRowTop(j))-100;
         const imminent=approach&&j!==bands[0]&&bands.includes(j);
         if(!imminent&&!frustum.visible(well.x-frustum.x,h-frustum.y,well.z-frustum.z,
           well.profile?well.maxReach:well.radius+365,465))continue;
@@ -299,7 +299,7 @@ export function longView(config,cells,scenery){
           }
           if(staged?.id===id){
             stagingVisible=true;
-            const step=staged.advance(regions,cache,scenery?budget.rimBytes-rimBytes:Infinity);
+            const step=staged.advance(regions,cache,scenery?room-rimBytes:Infinity);
             rimBytes+=step.bytes;
             bytes+=step.bytes;
             if(step.ready)staged=null;
@@ -311,7 +311,7 @@ export function longView(config,cells,scenery){
             cache.set(key,reserve.get(key).record);
             reserve.delete(key);
           }
-          submit(key,()=>outline(rows[j],origin),key===use?wood:plants);
+          submit(key,()=>outline(rimSkeleton(well).rows[j],origin),key===use?wood:plants);
         }
       }
     }
@@ -348,7 +348,9 @@ export function longView(config,cells,scenery){
         return ids;
       };
       const cold=pending.filter(t=>!cache.has(t.id)&&!dormant.has(t.id));
-      const staged=cells?.horizon(cold,origin);
+      // An empty map keeps the existing parent/child coverage while leaving
+      // the worker's completed batch intact until a transfer slot opens.
+      const staged=cells&&(late||bytes+spent>=budget.uploads/2)?new Map():cells?.horizon(cold,origin);
       const deferred=new Set(cold.map(t=>t.id));
       let remaining=cards?6:Infinity;
       const hold=new Set(),show=new Set(),missing=new Set();

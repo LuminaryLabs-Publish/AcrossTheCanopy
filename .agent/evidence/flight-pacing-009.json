@@ -1,0 +1,319 @@
+{
+  "goal": "Smooth flight and Skywell traversal without changing Monarch, resolution or the benchmark thresholds.",
+  "monarch": "0.0.9 c4820cd95900292ed1a704b8fbbc41e8580e0e51",
+  "baselineRevision": "08d329d36e03e365d0b8eff010cce3e3257dbffd",
+  "baselineCheckpoint": "06933a9da828660d8c01b2e162106e7099f792362a6cffc592f209d642cf830c",
+  "checkpoint": "978ba14bbba51a3ac56475cf98d11ea912893fc499800591c84c434f3018814a",
+  "build": "6b645de70c7572fed51d5d429b7c431e84c29f4371721528aa398501e7e87eba",
+  "device": "NVIDIA RTX 4070 SUPER / D3D11 / Chrome WebGL2",
+  "nativeBuffer": [
+    3840,
+    2160
+  ],
+  "offscreenGPU": true,
+  "displayQualified": false,
+  "physicalDisplay": [
+    2560,
+    1440
+  ],
+  "protocol": "Kit 0.2.0 preview and scripts/qualify-4k.mjs --probe --forest with wall time and original frame criteria. Flight banks through two travel cuts in 30 s. Skywell uses Space and Shift to descend for 18 s. No synthetic frames. A stall counts a gap over 25 ms coincident with cell or texture streaming. actualTransferSpikes also checks other renderer uploads. Neither count by itself establishes causation.",
+  "peaksColumns": [
+    "elapsedSeconds",
+    "gapMs",
+    "streamBytes",
+    "actualStaticAndTextureBytes",
+    "gpuMs"
+  ],
+  "targets": {
+    "fps": 60,
+    "onePercentLow": 55,
+    "gpuP99ms": 16.667,
+    "streamStalls": 0
+  },
+  "tests": {
+    "game": 377,
+    "focused": 32,
+    "bitIdenticalPilotPoses": 240,
+    "toolRoutes": 15,
+    "skillRoutes": 19,
+    "monarchCompatibility": "c4820cd95900292ed1a704b8fbbc41e8580e0e51",
+    "worldBuildStages": 56,
+    "worldResources": 36,
+    "verifiedKitNodes": 11,
+    "open": [
+      "hardware display qualification",
+      "human visual review"
+    ]
+  },
+  "allocations": {
+    "method": "Separate CDP sampling with collected objects. Totals in decimal MB, for diagnosis only. First iteration includes backdrop, pilot, ward and section reuse.",
+    "baseline": {
+      "flight": 4965.22,
+      "skywell": 2423.45
+    },
+    "firstIteration": {
+      "flight": 1801.48,
+      "skywell": 1297.69
+    }
+  },
+  "before": {
+    "flight": {
+      "build": "41662a7e5c4a7a3fede19f2238456852a5ce2d96401aabae676dfebe34a5b030",
+      "seconds": 30,
+      "frames": 1800,
+      "sites": 4,
+      "glidingPortion": 1,
+      "fps": 59.93,
+      "onePercentLow": 38.039,
+      "gpuP99ms": 8.546,
+      "frameP99ms": 20.2,
+      "longestMs": 53.2,
+      "missed": 7,
+      "streamStalls": 3,
+      "actualTransferSpikes": 3,
+      "largestTransfer": 4458960,
+      "peakCellBytes": 3832320,
+      "peakBuildMs": 3.7,
+      "fullMaterialResidency": true,
+      "errors": [],
+      "timingFailures": [
+        "Below 60 FPS",
+        "1% low below 55 FPS"
+      ],
+      "peaks": [
+        [
+          1.946,
+          27.5,
+          541440,
+          541440,
+          8.023
+        ],
+        [
+          5.97,
+          31,
+          0,
+          0,
+          6.748
+        ],
+        [
+          10.047,
+          28.1,
+          443520,
+          451224,
+          5.335
+        ],
+        [
+          11.99,
+          53.2,
+          0,
+          0,
+          5.054
+        ],
+        [
+          20.06,
+          40.9,
+          0,
+          0,
+          5.758
+        ],
+        [
+          23.295,
+          26.4,
+          9120,
+          1050088,
+          5.987
+        ],
+        [
+          27.129,
+          26.2,
+          0,
+          0,
+          5.912
+        ]
+      ]
+    },
+    "skywell": {
+      "build": "41662a7e5c4a7a3fede19f2238456852a5ce2d96401aabae676dfebe34a5b030",
+      "seconds": 18,
+      "frames": 1081,
+      "sites": 15,
+      "glidingPortion": 0.999,
+      "fps": 59.94,
+      "onePercentLow": 40.953,
+      "gpuP99ms": 9.657,
+      "frameP99ms": 19.9,
+      "longestMs": 32.4,
+      "missed": 5,
+      "streamStalls": 1,
+      "actualTransferSpikes": 1,
+      "largestTransfer": 2305976,
+      "peakCellBytes": 2097120,
+      "peakBuildMs": 0.9,
+      "fullMaterialResidency": true,
+      "errors": [],
+      "timingFailures": [
+        "Below 60 FPS",
+        "1% low below 55 FPS"
+      ],
+      "peaks": [
+        [
+          1.363,
+          27.3,
+          0,
+          0,
+          8.064
+        ],
+        [
+          2.361,
+          27,
+          0,
+          0,
+          7.301
+        ],
+        [
+          2.389,
+          28.5,
+          0,
+          0,
+          7.301
+        ],
+        [
+          6.95,
+          32.4,
+          0,
+          0,
+          8.286
+        ],
+        [
+          11.363,
+          25.4,
+          2097120,
+          2097120,
+          7.498
+        ]
+      ]
+    }
+  },
+  "development": [
+    {
+      "iteration": "a",
+      "flight": {
+        "build": "15c175c99668db6836a1de0b4f2202c4b57a4260cf2b82817f1cf64838128423",
+        "streamStalls": 1,
+        "missed": 2,
+        "longestMs": 41.4,
+        "onePercentLow": 43.779
+      },
+      "skywell": {
+        "build": "15c175c99668db6836a1de0b4f2202c4b57a4260cf2b82817f1cf64838128423",
+        "streamStalls": 0,
+        "missed": 2,
+        "longestMs": 32.1,
+        "onePercentLow": 43.154
+      }
+    },
+    {
+      "iteration": "b",
+      "flight": {
+        "build": "b9d0ec82d121db2792a4e2613343b304a121fc146ec97c8c1a827b17723c0654",
+        "streamStalls": 1,
+        "missed": 3,
+        "longestMs": 27.8,
+        "onePercentLow": 45.346
+      },
+      "skywell": {
+        "build": "b9d0ec82d121db2792a4e2613343b304a121fc146ec97c8c1a827b17723c0654",
+        "streamStalls": 1,
+        "missed": 1,
+        "longestMs": 26.3,
+        "onePercentLow": 47.826
+      }
+    },
+    {
+      "iteration": "c",
+      "flight": {
+        "build": "aaa5f0c7dbfe3601c714b41da5a2abaaee0ceb634805a2fbc43ec14bc62cfcb2",
+        "streamStalls": 0,
+        "missed": 4,
+        "longestMs": 28.8,
+        "onePercentLow": 43.779
+      },
+      "skywell": {
+        "build": "aaa5f0c7dbfe3601c714b41da5a2abaaee0ceb634805a2fbc43ec14bc62cfcb2",
+        "streamStalls": 0,
+        "missed": 2,
+        "longestMs": 29.8,
+        "onePercentLow": 45.605
+      }
+    }
+  ],
+  "after": {
+    "flight": {
+      "build": "6b645de70c7572fed51d5d429b7c431e84c29f4371721528aa398501e7e87eba",
+      "seconds": 30,
+      "frames": 1801,
+      "sites": 3,
+      "glidingPortion": 1,
+      "fps": 59.966,
+      "onePercentLow": 43.562,
+      "gpuP99ms": 8.918,
+      "frameP99ms": 19.7,
+      "longestMs": 46.8,
+      "missed": 1,
+      "streamStalls": 0,
+      "actualTransferSpikes": 0,
+      "largestTransfer": 3919664,
+      "peakCellBytes": 3721440,
+      "peakBuildMs": 3.3,
+      "fullMaterialResidency": true,
+      "errors": [],
+      "timingFailures": [
+        "Below 60 FPS",
+        "1% low below 55 FPS"
+      ],
+      "peaks": [
+        [
+          0.73,
+          46.8,
+          0,
+          0,
+          7.665
+        ]
+      ]
+    },
+    "skywell": {
+      "build": "6b645de70c7572fed51d5d429b7c431e84c29f4371721528aa398501e7e87eba",
+      "seconds": 18,
+      "frames": 1082,
+      "sites": 15,
+      "glidingPortion": 0.999,
+      "fps": 60,
+      "onePercentLow": 46.141,
+      "gpuP99ms": 9.74,
+      "frameP99ms": 19.8,
+      "longestMs": 29.8,
+      "missed": 1,
+      "streamStalls": 0,
+      "actualTransferSpikes": 0,
+      "largestTransfer": 2097120,
+      "peakCellBytes": 2097120,
+      "peakBuildMs": 2.5,
+      "fullMaterialResidency": true,
+      "errors": [],
+      "timingFailures": [
+        "Below 60 FPS",
+        "1% low below 55 FPS"
+      ],
+      "peaks": [
+        [
+          2.113,
+          29.8,
+          0,
+          0,
+          6.765
+        ]
+      ]
+    }
+  },
+  "scope": "Only flight and Skywell were timed in this pass. This diagnostic is not physical 4K60 certification. Frame criteria and the Monarch pin are unchanged. View stills do not supply timing."
+}

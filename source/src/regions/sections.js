@@ -32,12 +32,19 @@ export function blueprint(site, stand) {
   return {site:site.id, sections};
 }
 
-export function selectSection(section, eye, prior = -1, zoom = 1) {
+export function selectSection(section, eye, prior = -1, zoom = 1, result = {}) {
   const [x,y,z] = section.center;
   const distance = Math.max(0, Math.hypot(x-eye[0],y-eye[1],z-eye[2])-section.radius)/zoom;
   const limits = detail.levels;
-  const index = limits.findIndex((limit,i)=>distance < limit*(prior<0 ? 1 : prior<=i ? 1.14 : .93));
-  return {distance, level:index<0?4:index};
+  result.distance=distance;
+  result.level=4;
+  for(let i=0;i<limits.length;i++){
+    if(distance < limits[i]*(prior<0 ? 1 : prior<=i ? 1.14 : .93)){
+      result.level=i;
+      break;
+    }
+  }
+  return result;
 }
 
 // Detail is additive to the continuous wood and crown shell. A coarser selection
@@ -119,7 +126,7 @@ export function sectionStream(cells) {
       const offsets=forecast(eye,latencyMs,wind);
       if(previousOrigin!==origin)active.clear();
       previousOrigin=origin;
-      const wanted=[], current=new Map();
+      const wanted=[], current=new Map(), visiblePick={}, futurePick={};
       const counts=[0,0,0,0,0];
       for(const {site,distance} of near){
         if(distance>145||!regions.has(site.id))continue;
@@ -132,9 +139,9 @@ export function sectionStream(cells) {
         const future=offsets.map(v=>v.map((n,i)=>camera[i]+n));
         for(const section of plan.sections){
           const old=active.get(section.id);
-          const pick=selectSection(section,camera,old?.level,zoom);
+          const pick=selectSection(section,camera,old?.level,zoom,visiblePick);
           for(const target of future){
-            const ahead=selectSection(section,target,old?.level,zoom);
+            const ahead=selectSection(section,target,old?.level,zoom,futurePick);
             pick.level=Math.min(pick.level,ahead.level);
             pick.distance=Math.min(pick.distance,ahead.distance+4);
           }

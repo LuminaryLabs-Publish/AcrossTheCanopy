@@ -9,6 +9,23 @@ const bodyParts = courierParts.filter(part => part.name !== 'wings');
 const wing = courierParts.find(part => part.name === 'wings').data;
 const bodySize = bodyParts.reduce((size, part) => size + part.data.length, 0);
 
+// The triangle list duplicates seam vertices. Share only identical bind
+// positions AND normals. UVs, colours and other per-face data stay independent.
+const samples=[[],[]], copies=[];
+{
+  const offsets=new Map();
+  const bits=new Uint32Array(wing.buffer,wing.byteOffset,wing.length);
+  for(let i=0;i<wing.length;i+=10){
+    const key=bits.subarray(i,i+6).join('/');
+    const first=offsets.get(key);
+    if(first!==undefined)copies.push(i,first);
+    else{
+      offsets.set(key,i);
+      samples[wing[i]>0?1:0].push(i);
+    }
+  }
+}
+
 // Rotate a joint and its normals together. Apply children before their parent.
 function joint(mesh, start, end, x, y, z, pitch, roll = 0) {
   const c = cos(pitch), s = sin(pitch), a = cos(roll), b = sin(roll);
@@ -38,26 +55,35 @@ function panel(side, span, bank, brace, speed) {
   const chord = .11 + .89*span*span;
   // Below minimum dive span the assembly retracts into the pack.
   const reach = Math.max(.035, unit(span/.12));
-  function map(out, i, x, y, z, nx, ny, nz) {
-    const outer = x > 1.08;
-    const u = outer ? 1.08 + c*(x-1.08) - s*(y-1.865) : x;
-    const v = outer ? 1.865 + s*(x-1.08) + c*(y-1.865) : y;
-    // Fold the cloth along the swept leading edge, retaining the spar's rake.
-    const depth = chord*(z-.055) + .2*(1-chord)*(u-.18);
-    out[i] = side*(.18 + reach*(a*(u-.18) - b*depth));
-    const aft = b*(u-.18) + a*depth;
-    out[i+1] = 1.39 + reach*(ct*(v-1.39) - st*aft);
-    out[i+2] = .055 + reach*(st*(v-1.39) + ct*aft);
-    if (nx === undefined) return out;
-    // Inverse transpose of the cloth shear and compression.
-    const w = nz/chord;
-    const h = (outer ? c*nx-s*ny : nx) - .2*(1-chord)*w;
-    const k = outer ? s*nx+c*ny : ny;
-    const length = Math.hypot(h,k,w);
-    out[i+3] = side*(a*h-b*w)/length;
-    const normalZ = b*h+a*w;
-    out[i+4] = (ct*k-st*normalZ)/length;
-    out[i+5] = (st*k+ct*normalZ)/length;
+  const indices=samples[side>0?1:0];
+  // Rigging requests a single socket. Cloth is deformed a panel at a
+  // time, so the hot loop needn't box floats for each vertex callback.
+  function map(out,offset,px,py,pz) {
+    const single=px!==undefined;
+    for(let n=0;n<(single?1:indices.length);n++){
+      const j=single?0:indices[n], i=offset+j;
+      const x=single?px:abs(wing[j]), y=single?py:wing[j+1], z=single?pz:wing[j+2];
+      const outer = x > 1.08;
+      const u = outer ? 1.08 + c*(x-1.08) - s*(y-1.865) : x;
+      const v = outer ? 1.865 + s*(x-1.08) + c*(y-1.865) : y;
+      // Fold the cloth along the swept leading edge, retaining the spar's rake.
+      const depth = chord*(z-.055) + .2*(1-chord)*(u-.18);
+      out[i] = side*(.18 + reach*(a*(u-.18) - b*depth));
+      const aft = b*(u-.18) + a*depth;
+      out[i+1] = 1.39 + reach*(ct*(v-1.39) - st*aft);
+      out[i+2] = .055 + reach*(st*(v-1.39) + ct*aft);
+      if (single) return out;
+      const nx=Math.sign(wing[j])*wing[j+3], ny=wing[j+4], nz=wing[j+5];
+      // Inverse transpose of the cloth shear and compression.
+      const w = nz/chord;
+      const h = (outer ? c*nx-s*ny : nx) - .2*(1-chord)*w;
+      const k = outer ? s*nx+c*ny : ny;
+      const length = Math.sqrt(h*h+k*k+w*w);
+      out[i+3] = side*(a*h-b*w)/length;
+      const normalZ = b*h+a*w;
+      out[i+4] = (ct*k-st*normalZ)/length;
+      out[i+5] = (st*k+ct*normalZ)/length;
+    }
   }
   return map;
 }
@@ -132,10 +158,10 @@ export function regionalPilot(p, phase, flying, tool, slot={}) {
   }
   if (deployed) {
     mesh.set(wing,offset);
-    for (let i=0; i<wing.length; i+=10) {
-      const side = Math.sign(wing[i]);
-      panels[side>0 ? 1 : 0](mesh,offset+i,abs(wing[i]),wing[i+1],wing[i+2],
-        side*wing[i+3],wing[i+4],wing[i+5]);
+    for(const skin of panels)skin(mesh,offset);
+    for(let n=0;n<copies.length;n+=2){
+      const dst=offset+copies[n], src=offset+copies[n+1];
+      for(let k=0;k<6;k++)mesh[dst+k]=mesh[src+k];
     }
   }
   mesh.set(hardware.data.subarray(0,hardware.used),mesh.length-hardware.used);

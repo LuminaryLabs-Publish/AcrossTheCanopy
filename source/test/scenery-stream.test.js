@@ -6,7 +6,7 @@ import {shaft} from '../src/regions/ecology.js';
 import {cellStream} from '../src/regions/cell-stream.js';
 import {sceneryStream} from '../src/regions/scenery-stream.js';
 import {longView,rimPayload} from '../src/regions/long-view.js';
-import {sunlight,lightTile} from '../src/regions/skyline.js';
+import {sunlight,lightTile,distantForest,distantBlock} from '../src/regions/skyline.js';
 import {marketPose} from '../src/regions/market-motion.js';
 import {marketStream} from '../src/regions/market-stream.js';
 import {villageLife} from '../src/regions/village.js';
@@ -44,6 +44,34 @@ test('one scenery job in flight, nearest wins, a changed origin rejects stale ge
   worker.onerror();
   assert.equal(stream.take(next,42,()=>51),51);
   assert.equal(stream.stats().failed,true);
+});
+
+test('background forest drops stale blocks, matches local proxies and falls back after worker failure',()=>{
+  const worker=fake(),stream=sceneryStream(config,false,()=>worker);
+  const render=distantForest(config,stream),local=distantForest(config);
+  const p={x:448,y:-512,z:-448},origin=[1024,0,0];
+  assert.equal(render(p,zero,false).size,0);
+  const stale=worker.calls.at(-1);
+  assert.equal(stale.task.kind,'backdrop');
+  worker.reply({key:stale.key,result:{data:[NaN]}});
+  assert.equal(render(p,origin,false).size,0);
+  const {key,task}=worker.calls.at(-1);
+  assert.notEqual(key,stale.key);
+  const result=distantBlock(config,task);
+  assert.ok(result.data.length>0);
+  worker.reply({key,result});
+  assert.equal(render(p,origin,false,true).size,0);
+  const first=render(p,origin,false);
+  assert.equal(first.get(task.id),result);
+  let control;
+  for(let n=0;n<128&&!control;n++)control=local(p,origin,false).get(task.id);
+  assert.ok(control);
+  assert.deepEqual(result,control);
+  worker.onerror();
+  let frame=first;
+  for(let n=0;n<128&&frame.size<2;n++)frame=render(p,origin,false);
+  assert.ok(frame.size>=2);
+  assert.equal(frame.get(task.id),result);
 });
 
 test('a descent reserves the deck once, never draws early or reuses an obsolete day',()=>{

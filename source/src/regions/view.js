@@ -1,3 +1,4 @@
+import {flightPrefetch,uploadWindow} from './flight-prefetch.js';
 import {poolVapour} from './pool-vapour.js';
 import {canopyMesh,planCanopy} from './dense.js';
 import {sectionStream} from './sections.js';
@@ -60,6 +61,10 @@ function gear(p, book) {
   return m.finish();
 }
 
+function spore(n,pos,drift,base){
+  return (((Math.sin(n*87.17)*750+drift-pos)%36+54)%36)-18+pos-base;
+}
+
 // Windborne catkins follow the same uplift as the sail. Turquoise tips mark lift.
 function weather(s,origin,out) {
   const {site,p,air,book}=s;
@@ -75,14 +80,10 @@ function weather(s,origin,out) {
       u = (d + t * (0.024 + 0.018 * lift)) % 1;
     const a = d * 6.283 + t * 0.65 + u * 2.2,
       r = 4 + 4.4 * Math.sin(i * 13) ** 2;
-    const v = [x + Math.cos(a) * r, y - 7 + 32 * u, z - 26 + Math.sin(a) * r];
-    const w = (1 - Math.abs(2 * u - 1)) * 0.13;
-    out.tri(
-      v,
-      [v[0] + w, v[1] + 0.17, v[2] - w],
-      [v[0] - 0.35 * Math.sin(a), v[1] + 0.16 * lift, v[2] + 0.35 * Math.cos(a)],
-      i % 4 ? blue : glow,
-    );
+    const X=x+Math.cos(a)*r,Y=y-7+32*u,Z=z-26+Math.sin(a)*r;
+    const w=(1-Math.abs(2*u-1))*.13;
+    out.triangle(X,Y,Z,X+w,Y+.17,Z-w,
+      X-.35*Math.sin(a),Y+.16*lift,Z+.35*Math.cos(a),i%4?blue:glow);
   }
   // Continuous ribbons of rising pollen reveal the open shaft even below the sun.
   if (site.well) {
@@ -92,7 +93,7 @@ function weather(s,origin,out) {
       const h=p.y+((t*4+n*23)%90)-45;
       if(h<well.bottom || h>well.top+35) continue;
       const X=well.x-origin[0]+r*Math.cos(a),Y=h-origin[1],Z=well.z-origin[2]+r*Math.sin(a);
-      out.tri([X-.08,Y,Z],[X+.08,Y,Z],[X-.14*Math.sin(a),Y+.9,Z+.14*Math.cos(a)],blue);
+      out.triangle(X-.08,Y,Z,X+.08,Y,Z,X-.14*Math.sin(a),Y+.9,Z+.14*Math.cos(a),blue);
     }
   }
   const plume=vent(site);
@@ -101,40 +102,28 @@ function weather(s,origin,out) {
     for(let i=0;i<60;i++){
       const f=(i*.618+t*.05*Math.max(0,hot.y))%1;
       const a=i*2.4+t*.67;
-      const tip=[plume.x-origin[0]+Math.sin(a)*4+hot.x*f,plume.y-origin[1]+f*17,
-        plume.z-origin[2]+Math.cos(a)*4+hot.z*f];
-      out.tri(tip,[tip[0]+.18,tip[1]+.03,tip[2]+.1],
-        [tip[0]+hot.x*.09,tip[1]+hot.y*.09,tip[2]+hot.z*.09],i%4?brass:glow);
+      const X=plume.x-origin[0]+Math.sin(a)*4+hot.x*f,Y=plume.y-origin[1]+f*17,
+        Z=plume.z-origin[2]+Math.cos(a)*4+hot.z*f;
+      out.triangle(X,Y,Z,X+.18,Y+.03,Z+.1,X+hot.x*.09,Y+hot.y*.09,Z+hot.z*.09,i%4?brass:glow);
     }
   }
-  const vel = [air.x - p.vx, air.y - p.vy, air.z - p.vz];
-  for (let n = 1; n <= (site.r8 ? 50 + site.r8.spores * (66 + 140 * site.r8.fungi) : 96); n++) {
-    const point = [p.x, p.y, p.z].map(
-      (v, i) =>
-        ((((Math.sin(n * (i + 1) * 87.17) * 750 + t * [air.x * 0.38, -0.64, air.z * 0.48][i] - v) % 36) +
-          54) %
-          36) -
-        18 +
-        v -
-        origin[i],
-    );
-    const tip = point.map((e, i) => e + vel[i] * (p.gliding ? .018+.034*Math.min(1,p.airspeed/32) : 0.011));
-    const w = 0.019 + 0.024 * Math.cos(n) ** 2;
-    out.tri(
-      point,
-      [point[0] + w, point[1] + w, point[2] + w],
-      tip,
-      site.r8?.fungi > 0.5 && n % 2 === 0 ? blue : n % 3 ? paper : glow,
-    );
+  const scale=p.gliding?.018+.034*Math.min(1,p.airspeed/32):.011;
+  const dx=(air.x-p.vx)*scale,dy=(air.y-p.vy)*scale,dz=(air.z-p.vz)*scale;
+  const driftX=t*(air.x*.38),driftY=t*(-.64),driftZ=t*(air.z*.48);
+  const count=site.r8?50+site.r8.spores*(66+140*site.r8.fungi):96;
+  for(let n=1;n<=count;n++){
+    const X=spore(n,p.x,driftX,origin[0]),Y=spore(2*n,p.y,driftY,origin[1]),Z=spore(3*n,p.z,driftZ,origin[2]);
+    const w=.019+.024*Math.cos(n)**2;
+    out.triangle(X,Y,Z,X+w,Y+w,Z+w,X+dx,Y+dy,Z+dz,site.r8?.fungi>.5&&n%2===0?blue:n%3?paper:glow);
   }
   if(s.config.living) {
     const rain=skyState(site,t).rain;
+    const drop=tint(0x94baba);
     for(let n=0;n<Math.floor(145*rain);n++) {
-      const point=[p.x-origin[0]+((n*2.618+air.x*t*.1)%18+18)%18-9,
-        p.y-origin[1]+((n*7.21-16*t)%17+17)%17-8,
-        p.z-origin[2]+((n*5.852+air.z*t*.1)%18+18)%18-9];
-      out.tri(point,[point[0]+.013,point[1],point[2]+.013],
-        [point[0]-.013*air.x,point[1]+.27,point[2]-.013*air.z],tint(0x94baba));
+      const X=p.x-origin[0]+((n*2.618+air.x*t*.1)%18+18)%18-9,
+        Y=p.y-origin[1]+((n*7.21-16*t)%17+17)%17-8,
+        Z=p.z-origin[2]+((n*5.852+air.z*t*.1)%18+18)%18-9;
+      out.triangle(X,Y,Z,X+.013,Y,Z+.013,X-.013*air.x,Y+.27,Z-.013*air.z,drop);
     }
   }
   return out.data.subarray(0,out.used);
@@ -147,7 +136,6 @@ export { chase };
 export function openView(canvas, s, safeMode=false) {
   const depths = s.config.version === 2;
 
-  const horizon=distantForest(s.config);
   const reduced = safeMode || new URLSearchParams(location.search).get('quality') === 'low';
   let ambient;
   const visible = new Map(),
@@ -166,6 +154,11 @@ export function openView(canvas, s, safeMode=false) {
   let openingMesh;
   const cells=cellStream(s.config,s.terrain,renderer);
   const scenery=s.config.wilds?sceneryStream(s.config,new URLSearchParams(location.search).get('wilds')==='1'):null;
+  const backdrop=s.config.wilds?sceneryStream(s.config):null;
+  const horizon=distantForest(s.config,backdrop);
+  const forecast=flightPrefetch(s.config);
+  forecast?.reserve(s.home);
+  let reservedCave=false;
   const market=marketStream(s.config);
   const turns=renderer.mode && !reduced && s.config.cities?turnReserve():null;
   const towns=skylineTowns(s.config,scenery);
@@ -187,7 +180,8 @@ export function openView(canvas, s, safeMode=false) {
   const groups=(s.config.caverns||s.config.wilds)?boughs(s.config).groups:[];
   let archOrigin;
   const stats = () => ({ ...renderer.getSnapshot(), stream: stream.stats(), ...report });
-  function draw(first, still) {
+  const defer=uploadWindow();
+  function draw(first, still, frameStart) {
     const begin = performance.now(),
       { p, book, site, terrain } = s;
     const camera = chase(s, renderer.mode ? renderer.mode.width/renderer.mode.height : canvas.clientWidth / Math.max(1, canvas.clientHeight), first, still, boom);
@@ -203,6 +197,11 @@ export function openView(canvas, s, safeMode=false) {
     }
     const positions = [p.x, p.y, p.z];
     const previousOrigin=origin;
+    forecast?.predict(p);
+    if(!reservedCave&&scenery?.cave()){
+      forecast?.reserve(scenery.cave());
+      reservedCave=true;
+    }
     if (positions.some((v, i) => Math.abs(v - origin[i]) > 768)) {
       const next = positions.map((v) => Math.round(v / 1024) * 1024);
       origin = next;
@@ -228,7 +227,8 @@ export function openView(canvas, s, safeMode=false) {
       site,lod:reduced && depths && lod===1 && distance>(visible.get(site.id)?.lod===1?145:124)?2:lod
     }));
     turns?.restore(requests,visible,book.day,origin);
-    let {builds,bytes}=cells.pump(requests,visible,book.day,origin,stream.observeLoad);
+    const hold=defer(frameStart,performance.now());
+    let {builds,bytes}=cells.pump(requests,visible,book.day,origin,stream.observeLoad,hold);
     const retained=turns?.retain(visible,book.day);
     bytes+=rebased;
     const built = performance.now();
@@ -351,7 +351,7 @@ export function openView(canvas, s, safeMode=false) {
         weather: [...ambient.slice(3), s.elapsed],
       };
       if(timings)timings.actorMs=performance.now()-built;
-      const far = (s.config.caverns||s.config.wilds)&&site.spatial.open>80?new Map():horizon(p, origin, reduced || renderer.software);
+      const far = (s.config.caverns||s.config.wilds)&&site.spatial.open>80?new Map():horizon(p, origin, reduced || renderer.software,hold);
       for (const id of far.keys()) {
         const [, i, j, k] = id.split('/').map(Number);
         const x = (4 * i + 1.5) * STEP - frustum.x;
@@ -396,14 +396,14 @@ export function openView(canvas, s, safeMode=false) {
         for(const id of woodIds)if(arches.get(id).garden)plantIds.push('plants/'+id);
       }
       if(timings)timings.beforeRim=performance.now()-built;
-      if(expansive)bytes+=expansive(p,origin,frustum,regions,woodIds,plantIds,groves,latencyMs,windChange);
+      if(expansive)bytes+=expansive(p,origin,frustum,regions,woodIds,plantIds,groves,latencyMs,windChange,hold,bytes);
       camera.far = s.config.wilds?25400:s.config.cities?10500:reduced ? 1000 : 1480;
     }
     scenery?.flush();
     const queued = performance.now();
 
     const detail=s.config.living && frustum && regions!==visible ?
-      sections.update(near,terrain,book.day,origin,p,frustum.zoom,regions,drawIds,budget.uploads-bytes,latencyMs,windChange):null;
+      sections.update(near,terrain,book.day,origin,p,frustum.zoom,regions,drawIds,hold?0:budget.uploads-bytes,latencyMs,windChange):null;
     if(detail)bytes+=detail.bytes;
     if(expansive && renderer.groveCards)for(const {site:a} of near){
       const entry=visible.get(a.id);
@@ -464,8 +464,8 @@ export function openView(canvas, s, safeMode=false) {
         climate,
         elevation,
         revision: ++frame,
-        streamFrame:renderer.benchmarking ? {cellBytes:bytes,buildMs:built-begin,
-          ...timings,turnReserve:turns?.stats(),sceneryMs:queued-built,detailMs:performance.now()-queued,sceneryWorker:scenery?.stats().worker,
+        streamFrame:renderer.benchmarking ? {heldUploads:hold,cellBytes:bytes,buildMs:built-begin,
+          ...timings,turnReserve:turns?.stats(),sceneryMs:queued-built,detailMs:performance.now()-queued,sceneryWorker:scenery?.stats().worker,backdropWorker:backdrop?.stats().worker,
           marketWorker:market.stats().worker,marketBytes:crowd?.byteLength??0,
           sectionCount:detail?.resident??0,sectionBytes:detail?.bytes??0,
           sectionWorker:detail?.worker??false,sectionWaiting:detail?.waiting??0,
@@ -491,5 +491,5 @@ export function openView(canvas, s, safeMode=false) {
       frameMs: end - begin,
     };
   }
-  return { draw, stats, cave:()=>scenery?.cave(), biome: () => report.biome, dispose(){market.dispose();scenery?.dispose();cells.dispose();renderer.dispose();} };
+  return { draw, stats, reserve:p=>forecast?.reserve(p), cave:()=>scenery?.cave(), biome: () => report.biome, dispose(){forecast?.dispose();market.dispose();scenery?.dispose();backdrop?.dispose();cells.dispose();renderer.dispose();} };
 }

@@ -108,7 +108,7 @@ export function corridor(p, latency, windChange) {
   const c=Math.cos(turn), s=Math.sin(turn);
   const arc=flightPath({vx:p.vx*c-p.vz*s+windChange.x, vy:p.vy+windChange.y,
     vz:p.vz*c+p.vx*s+windChange.z},latency);
-  return {reach:Math.max(centre.reach,arc.reach),touches:(...args)=>centre.touches(...args)||arc.touches(...args)};
+  return {reach:Math.max(centre.reach,arc.reach),touches:(x,y,z,w,h)=>centre.touches(x,y,z,w,h)||arc.touches(x,y,z,w,h)};
 }
 
 function select(p, view, flight, previous) {

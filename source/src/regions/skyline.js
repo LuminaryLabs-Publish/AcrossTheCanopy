@@ -134,12 +134,26 @@ export function proxy(out,indices,a,origin){
     }
   }
 }
-export function distantForest(cfg) {
+// One format for both the transferable worker payload and bounded fallback.
+function addSite(cfg,task,n,origin) {
+  const {i,j,k,out,indices}=task;
+  proxy(out,indices,siteAt(cfg,4*i+((n>>2)&3),4*j+(n>>4),4*k+(n&3)),origin);
+}
+function finishBlock(task) {
+  return {data:new Float32Array(task.out),indices:new Uint32Array(task.indices)};
+}
+export function distantBlock(cfg,{i,j,k,origin}) {
+  const block={i,j,k,out:[],indices:[]};
+  for(let n=0;n<(j===0?16:64);n++)addSite(cfg,block,n,origin);
+  return finishBlock(block);
+}
+
+export function distantForest(cfg,stream) {
   let stamp = '',
     blocks = new Map(),
     todo = [],
     base;
-  return (p, origin, low) => {
+  return (p, origin, low, hold=false) => {
     const q = [p.x / STEP, p.y / HEIGHT - TOP / HEIGHT, p.z / STEP].map((x) => Math.floor(x / 4));
     const id = q.join('/') + '/' + origin.join('/') + '/' + low;
     if (stamp !== id) {
@@ -168,22 +182,35 @@ export function distantForest(cfg) {
       }
       todo.sort((a, b) => b.d - a.d);
     }
+    // The backdrop has its own single slot. A slow block cannot hold up
+    // playable cells or the light/rim worker. Retarget on every camera move.
+    const asyncBuild=stream?.stats().worker;
+    if(asyncBuild&&!hold){
+      while(todo.length){
+        const {key,i,j,k,d}=todo.at(-1);
+        const mesh=stream.take({kind:'backdrop',id:key,i,j,k,origin},d,()=>null);
+        if(!mesh)break;
+        if(mesh.data.length)blocks.set(key,mesh);
+        todo.pop();
+      }
+      stream.flush();
+    }
     const until = performance.now()+1.6;
     // Continue a signed block across frames. Publish only complete batches.
     // Tests and offline callers can drain whole blocks without a camera.
-    let work=cfg.wilds?16:384;
+    let work=asyncBuild||hold?0:cfg.wilds?16:384;
     while(todo.length && work>0){
       const task=todo.at(-1),{key,i,j,k}=task;
-      const out=task.out??=[],indices=task.indices??=[];
+      task.out??=[];task.indices??=[];
       let n=task.cursor??0;
       const end=j===0?16:64;
       do{
-        proxy(out,indices,siteAt(cfg,4*i+((n>>2)&3),4*j+(n>>4),4*k+(n&3)),origin);
+        addSite(cfg,task,n,origin);
         n++;work--;
       }while(n<end && work>0 && (!cfg.wilds||performance.now()<until));
       task.cursor=n;
       if(n===end){
-        if(out.length)blocks.set(key,{data:new Float32Array(out),indices:new Uint32Array(indices)});
+        if(task.out.length)blocks.set(key,finishBlock(task));
         todo.pop();
       }
       if(performance.now()>=until)break;

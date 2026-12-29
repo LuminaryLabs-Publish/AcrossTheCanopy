@@ -111,6 +111,11 @@ export function localShaft(seed,x,z,y,living=false){
 
 // World-space rim skeleton. Width is a minimum clearance, including the
 // angular chord between points. The same paths drive contacts and every LOD.
+// Row bounds are inexpensive. Visibility can be resolved before allocating
+// hundreds of collision paths for a distant, completely hidden Skywell.
+const rise=288;
+export const rimRowCount=well=>Math.ceil(well.depth/rise)+1;
+export const rimRowTop=level=>96-level*rise;
 const rims=new Map();
 export function rimSkeleton(well){
   if(well.profile)return bands(well);
@@ -147,12 +152,12 @@ export function rimSkeleton(well){
     });
     trees[i].height=height;
   }
-  for(let level=0;level<=Math.ceil(well.depth/288);level++){
-    const top=96-level*288, row={top,paths:[],foliage:[]};
+  for(let level=0;level<rimRowCount(well);level++){
+    const top=rimRowTop(level), row={top,paths:[],foliage:[]};
     rows.push(row);
     for(let i=0;i<N;i++){
       const tree=trees[i],high=level?top:tree.height;
-      const start=top-288;
+      const start=top-rise;
       add(row,Array.from({length:17},(_,j)=>tree(start+(high-start)*j/16)));
       const h=level?top-30-142*rand(i,level+70):high-45;
       const target=trees[(i+1)%N];

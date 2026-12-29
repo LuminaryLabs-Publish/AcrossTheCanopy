@@ -3,7 +3,7 @@ import {oceanPayload} from './ocean-mesh.js';
 import {rimPayload} from './long-view.js';
 import {archPayload} from './arch-payload.js';
 import {marketPose} from './market-motion.js';
-import {lightTile} from './skyline.js';
+import {lightTile,distantBlock} from './skyline.js';
 import {portMesh,chartPorts} from './quarters.js';
 
 let config;
@@ -22,6 +22,11 @@ self.onmessage=({data})=>{
   }
   if(task.kind==='chart'){
     self.postMessage({key,result:chartPorts(config,siteAt(config,...task.address))});
+    return;
+  }
+  if(task.kind==='backdrop'){
+    const result=distantBlock(config,task);
+    self.postMessage({key,result},[result.data.buffer,result.indices.buffer]);
     return;
   }
   if(task.kind==='sun'){
