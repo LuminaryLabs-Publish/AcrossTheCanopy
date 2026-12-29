@@ -103,7 +103,10 @@ export function PlanetHistory(input,cfg){
   if(step>=3&&step<=5)extra.metrics=collapse(rows,env)
   if(step>=4&&step<=5)Object.assign(extra.metrics,deposit(rows,network(rows)))
   if(step===5)Object.assign(extra.metrics,recruit(rows,env,network(rows)))
-  if(step>=6)Object.assign(extra,advance(rows,env,previous))
+  if(step>=6){
+    // Preserve the original health snapshot as input evidence.
+    Object.assign(extra,advance(rows,env,previous))
+  }
   if(step>=8)extra.rimHosts=rimHosts(rows,seed)
   checkRows(rows)
   const stats={trees:count,generations,meanHeight:Math.round(total(rows,r=>r.height)/count),
@@ -240,10 +243,12 @@ export function recruit(rows,env,links){
 function advance(rows,env,previous){
   const epochs=previous.epochs?.slice()??[]
   const links=network(rows)
+  const zones=env.step>=9?restoreWeather(rows,env,previous):null
   const active=new Uint8Array(rows.length)
   for(let g=previous.generations+1;g<=env.generations;g++){
     const tally={generation:g,living:0,offspring:0,returned:0}
     const prior=g>=11?rows.map(r=>r.level):null
+    if(zones)regionalTick(rows,env,zones,g,tally)
     const inflow=g>=4?compete(rows,links,g,env.seed):null
     if(inflow){tally.migrations=inflow.migrations;tally.scarce=inflow.scarce}
     // Update neighbours simultaneously before drawing on a site.
@@ -291,7 +296,9 @@ function advance(rows,env,previous){
     tally.returned=Math.round(tally.returned)
     epochs.push(tally)
   }
-  return {epochs,metrics:{occupied:epochs.at(-1).living,years:env.generations*atlas.epochYears,
+  return {epochs,...(zones?{regions:saveWeather(zones)}:{}),metrics:{
+    ...(zones?{regions:zones.list.length,fireLosses:total(epochs,e=>e.scorched??0)}:{}),
+    occupied:epochs.at(-1).living,years:env.generations*atlas.epochYears,
     ...(env.step>=8?{open:epochs.at(-1).open,channels:epochs.at(-1).channels,bedMetres:epochs.at(-1).bedMetres}:{}),
     juvenileTonnes:Math.round(total(rows,r=>r.young)),...(env.step>=7?{migrations:total(epochs,e=>e.migrations??0),scarce:epochs.at(-1).scarce}:{})}}
 }
@@ -379,3 +386,5 @@ export function rimHosts(rows,seed){
     return host
   })
 }
+
+import {restoreWeather,regionalTick,saveWeather} from './forest-climate.js'

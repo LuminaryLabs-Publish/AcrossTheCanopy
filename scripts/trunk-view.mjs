@@ -111,6 +111,7 @@ void main(){
    vec3 tone=mix(vec3(.03,.32,.34),vec3(1.,.4,.06),high);
    skin=mix(skin,tone*(.57+.54*grit),.55);
  }
+ if(condition.x>=6.)skin=mix(wood,vec3(.036,.021,.014)*(.44+grit+.27*folds),smoothstep(6.,6.69,condition.x));
  if(condition.x<-.1)skin=mix(vec3(.17,.075,.025),vec3(.85,.58,.28),knot*.52+grit*.51);
  float lift=mix(folds+.54*grit-.45*crack,.55*vein+.44*fuzz+.35*cord,veil);
  vec3 N=normalize(normal),V=normalize(delta);

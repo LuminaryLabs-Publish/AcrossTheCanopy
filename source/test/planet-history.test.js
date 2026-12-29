@@ -107,3 +107,20 @@ test('buried generations feed water channels and maintain the Rimwatch opening',
  assert.equal(s.epochs.length,29)
  assert.ok(s.epochs[28].bedMetres>s.epochs[9].bedMetres)
 })
+
+import {weather,province,regionalTick,districts} from '../src/living/forest-climate.js'
+test('downhill exchange balances before evaporation and fires respect their geographic reach',async()=>{
+ const prev=await history(8),rows=unpack(prev),env={seed:prev.seed}
+ const zones=districts(rows,env),t={}
+ regionalTick(rows,env,zones,47,t)
+ assert.ok(t.scorched>0&&t.runoff>0&&Math.abs(total(zones.list,d=>d.balance))<1e-7)
+ const file=await history(9)
+ assert.equal(file.epochs[45].event,'fire')
+ assert.equal(file.epochs[81].event,'storm')
+ assert.ok(file.regions.every(d=>d.water>=0&&d.water<=1&&Number.isFinite(d.wind)))
+ const storm={lon:62,lat:-32,kind:'storm',radius:55,power:.55}
+ const at=(lon,lat,e)=>weather(1,lon,lat,83,0,province(1,lon,lat),e)
+ assert.deepEqual(at(0,0,storm),at(0,0))
+ assert.ok(at(62,-32,storm).wind>at(62,-32).wind)
+ assert.ok(file.stats.regrowing>0&&file.stats.fireLosses>0)
+})

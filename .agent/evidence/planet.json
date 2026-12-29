@@ -454,6 +454,67 @@
         "error": 0,
         "image": "fb06cd1750b0808a10f16dbc56fd28df857bae0b63358a5150c25dc2285eca36"
       }
+    },
+    {
+      "step": 9,
+      "name": "Connected regions",
+      "build": "8d7c468493492da76fcb011b2c1e14cd8196ec520943e53ba7e248b70d6f8bde",
+      "id": "kit-cf60ccbe2bd6efa0829e",
+      "hash": "352c6f47ea9bd2f5344c97b433f0540303c2ecf25cc9206edf5bc0e0ce6588b4",
+      "previous": "418b2e6cb02c78e055320de716ea2b69ef0a1553ac8a3c5beb02913b204fc715",
+      "stats": {
+        "trees": 10000,
+        "generations": 100,
+        "meanHeight": 186,
+        "massTonnes": 315796416,
+        "regrowing": 3154,
+        "regions": 187,
+        "fireLosses": 10070,
+        "occupied": 4617,
+        "years": 14500,
+        "open": 9,
+        "channels": 1191,
+        "bedMetres": 498,
+        "juvenileTonnes": 2027341,
+        "migrations": 200900,
+        "scarce": 467
+      },
+      "inherited": 10000,
+      "run": {
+        "durationMs": 7064,
+        "size": 1405636,
+        "output": "sha256:b2851748fa1f50a5ef8e83568b7589cc7f2619c014be5544427ea7d234c9c407",
+        "control": "ca0e64fef5c4a87ab9dc59f3dc717f957b63dc65514fe48dd0bbf192472b7e98",
+        "anchor": "247906499db25d1ba316c893b6d059bd53a046f5220d63ccb0d0542f9ea39fc7",
+        "stages": [
+          "Planet",
+          "FungalOcean",
+          "Root",
+          "Trunk",
+          "WoodStructure",
+          "WoodDecay",
+          "WoodCollapse",
+          "WoodRenewal",
+          "WoodValidation",
+          "PlanetHistory"
+        ]
+      },
+      "shot": {
+        "gpu": "ANGLE (NVIDIA, NVIDIA GeForce RTX 4070 SUPER (0x00002783) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+        "width": 3840,
+        "height": 2160,
+        "pose": [
+          -121,
+          306,
+          -161,
+          -0.39,
+          -0.29
+        ],
+        "frame": "Catchments",
+        "source": "352c6f47ea9bd2f5344c97b433f0540303c2ecf25cc9206edf5bc0e0ce6588b4",
+        "error": 0,
+        "image": "8c28353ae53cdd2f2a588f930d66b4d172ef2415fcb919425a7d97faed6c02b9"
+      }
     }
   ]
 }

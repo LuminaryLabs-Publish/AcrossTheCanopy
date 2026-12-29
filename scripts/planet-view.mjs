@@ -109,11 +109,17 @@ export function renderHistory(saved,assets){
    camera=[320,102,-238,.75,.092]
  }
  if(step>=8){
-   const layers=strata(assets,rows,saved.generations).concat(rimStrata(assets,rows,saved.rimHosts))
+   const layers=strata(assets,rows,saved.generations).concat(rimStrata(assets,rows,saved.rimHosts,saved.generations))
    frames.push(make('Strata',saved.stats.years,frames.find(f=>f.label==='Biomass').trees.concat(layers),
       saved.stats.bedMetres+' m mean bed depth  /  '+saved.stats.channels+' underground connections'))
    start=frames.length-1
    camera=[211,182,-340,.66,-.245]
+ }
+ if(step>=9){
+    frames.push(make('Catchments',saved.stats.years,frames.at(-1).trees,
+       saved.stats.regions+' catchments  /  burn scars and regrowth'))
+    camera=[-121,306,-161,-.39,-.29]
+    start=frames.length-1
  }
  // Further stops extend this same field view.
  const patch=oceanPatch(ocean)
@@ -224,7 +230,7 @@ function strata(assets,rows,g){
  return bodies
 }
 
-function rimStrata(assets,rows,hosts){
+function rimStrata(assets,rows,hosts,g){
  const w=rimwatch(assets.Trunk.seed),o=assets.FungalOcean
  const bodies=[]
  hosts.forEach((index,n)=>{
@@ -252,6 +258,10 @@ function rimStrata(assets,rows,hosts){
      const [a,b,c,d]=at(rise-21+t*height)
      return [a,b,c,d*(1.11-.86*t),.53*(1-t),r.young?0:.54,r.stress]
    })
+   if(g>=100)for(const [j,p] of path.entries()){
+     const char=Math.min(.91,r.fire*4.8*(1-j/path.length))
+     if(char>.09)p[5]=6+char
+   }
    add('spire',path,height,false)
  })
  return bodies
