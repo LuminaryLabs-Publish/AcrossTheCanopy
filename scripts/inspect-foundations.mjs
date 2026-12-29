@@ -12,7 +12,18 @@ const pass=Number(process.argv[2])
 const file=dir+'/F0'+pass
 const name=process.argv[3]??'flight-1095'
 const load=p=>JSON.parse(readFileSync(p))
-const save=name==='start'?null:load(dir+'/crossings/'+name+'.json')
+import {rimwatch,axis} from '../source/src/living/rimwatch.js'
+const fixture=name.startsWith('stem-')?name.split('-').slice(1).map(Number):null
+const save=name==='start'?null:load(dir+'/crossings/'+(fixture?'depth-20736':name)+'.json')
+if(fixture){
+ const state=JSON.parse(save.saved),s=state.passage,w=rimwatch(state.config.seed)
+ const [stem,depth,dist=112,decline=0]=fixture,y=w.top-depth
+ const [x,,z]=axis(w,stem,y)
+ const yaw=Math.atan2(w.x-x,w.z-z),dx=-Math.sin(yaw),dz=-Math.cos(yaw)
+ s.yaw=yaw;s.pitch=-decline
+ Object.assign(s.pilot,{x:x-dist*dx,y,z:z-dist*dz,vx:12*dx,vy:-1,vz:12*dz,facing:yaw,bank:0,tilt:0})
+ save.saved=JSON.stringify(state)
+}
 const previewServer=await preview({root:resolve('source'),preview:{port:4281,strictPort:true,host:'127.0.0.1'},logLevel:'error'})
 const errors=[]
 let browser

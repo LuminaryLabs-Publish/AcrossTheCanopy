@@ -43,6 +43,7 @@ test('habitat ranking improves the occupied sites without disturbing deck IDs',(
 test('the habitat census replenishes enough sites to avoid artificial starvation',async()=>{
  const h=await worldFactory().wood('PlanetHistory',{seed,address:[0,0,-18],history:{step:10,fromSeed:true,placement:'habitat'}})
  const {project}=await import('../../scripts/survey-foundations.mjs')
+ assert.deepEqual(bearings(h.assets),records)
  assert.equal(h.wood.placement,'habitat')
  assert.equal(h.wood.digest,historyKey(seed).hash)
  assert.ok(h.wood.stats.regrowing>500)
@@ -85,4 +86,24 @@ test('thermal network, gallery floors and continuously joined ocean collider',as
  }
  assert.ok(water>0&&contacts>0&&vents>0&&edges[0].size>0)
  console.log('Bed contacts, steam samples, water triangles, seam vertices',contacts,vents,water/3,edges[0].size)
+})
+
+import {rimwatch,bands,axis} from '../src/living/rimwatch.js'
+import records from '../data/bearings.json' with {type:'json'}
+import {bearings} from '../../scripts/survey-bearings.mjs'
+test('buttresses take real loads and spend each host water budget once',()=>{
+ const w=rimwatch(seed),r=bands(w).rows[w.sections-1],budget=new Map()
+ for(const b of w.bases)if(b.host)budget.set(b.host,(budget.get(b.host)??0)+b.food)
+ for(const {host,uptake} of records.rows)assert.ok((budget.get(host)??0)<=uptake+.00001)
+ const stems=new Set()
+ for(const {path,stem} of r.roots){
+   assert.deepEqual(path[0].slice(0,3),r.paths[stem*3][0].slice(0,3))
+   const [x,y,z]=path.at(-1)
+   assert.ok(pore(sea(seed),x,y,z).space<=-4)
+   assert.ok(r.near(x,z).some(([,q])=>q===path.at(-1)))
+   stems.add(stem)
+ }
+ assert.equal(stems.size,w.stems)
+ assert.ok(budget.size>4&&budget.size<w.stems)
+ console.log('Root contacts, stems, hosts',r.roots.length,stems.size,budget.size)
 })

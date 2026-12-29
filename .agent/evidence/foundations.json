@@ -127,6 +127,48 @@
         }
       },
       "id": "kit-4ac7e584ef3edd271b15"
+    },
+    {
+      "source": "56ae4bf11597aff4fe15a2c0d98dcb27082863ff7152a6c34914417b62d2bc42",
+      "parent": "f089a4710d7847b02dcf228fce6f7cc2c4e6e537",
+      "pass": 4,
+      "title": "Root support and competition",
+      "metrics": "109 contacts on 24 stems, 14 distinct supplying hosts. Kit 11 passed and 146 crossings.",
+      "shot": {
+        "build": "1a86bcd05caae403245ad3236dadafec968b8d7586b101d2cf182ae487712f7f",
+        "site": "2:-288:-15",
+        "gliding": true,
+        "position": [
+          279.44300516064277,
+          -20640.26467880533,
+          -1732.8438974997246
+        ],
+        "elapsed": 0.6666666666666671,
+        "gpu": "ANGLE (NVIDIA, NVIDIA GeForce RTX 4070 SUPER (0x00002783) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+        "width": 3840,
+        "height": 2160,
+        "lost": false,
+        "error": 0,
+        "name": "stem-3-20736-151-0.22",
+        "pass": 4,
+        "sha256": "be53a06aa5f4cfe729c221caee9411ab9f427e7e1221b2e60e21a933bf1f2377"
+      },
+      "flight": {
+        "total": 146,
+        "steered": 2,
+        "metreSamples": 41474,
+        "minClearance": 47.87667484994978,
+        "descent": {
+          "steps": 27437,
+          "sections": 72,
+          "x": 27.02092226885844,
+          "y": -20640.312269623788,
+          "z": -2021.5141323340945,
+          "gliding": true,
+          "well": 20735
+        }
+      },
+      "id": "kit-543b5d025142f90db432"
     }
   ]
 }

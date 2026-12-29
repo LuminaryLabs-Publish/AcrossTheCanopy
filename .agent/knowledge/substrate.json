@@ -24,7 +24,11 @@
     "scripts/survey-foundations.mjs",
     "source/data/substrate.json",
     "source/src/living/rimwatch.js",
-    "source/src/regions/atlas.js"
+    "source/src/regions/atlas.js",
+    "source/src/living/ocean-floor.js",
+    "source/src/regions/ocean-mesh.js",
+    "source/src/living/bearings.js",
+    "scripts/survey-bearings.mjs"
   ],
   "test": "test/substrate.test.js"
 }

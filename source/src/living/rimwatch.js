@@ -1,5 +1,6 @@
 // Signed world metres. A section is a view of the same seeded tree axes at
 // every LOD. It owns its lower branches, never its neighbour's caps.
+import {bearingsFor,propRoots} from './bearings.js';
 import {orchard} from './orchard.js';
 import {planet} from './planet.js';
 import spec from '../../data/expedition.json' with {type:'json'};
@@ -14,10 +15,12 @@ export function rimwatch(seed){
   const key=hash32(seed,i,921,k);
   const support=.3+.65*hash(key,8,4,1),age=80+Math.floor(650*hash(key,2,0,1));
   const top=planet.crownMetres,depth=preset.sections*preset.height;
-  const w=Object.freeze({id:i+','+k,name,x:i*planet.skywells.spacing,z:k*planet.skywells.spacing+planet.skywells.offset,
+  const w={id:i+','+k,name,x:i*planet.skywells.spacing,z:k*planet.skywells.spacing+planet.skywells.offset,
     top,depth,bottom:top-depth,seed:key,world:seed,radius:diameter/2,profile:1,...preset,
     collapse:hash(key,3,5,1)<.5?'windthrow':'failed fork',support,age,regrowth:age/900*support,
-    phase:hash(key,1,2,3)*2*PI});
+    phase:hash(key,1,2,3)*2*PI};
+  w.bases=bearingsFor(w,n=>axis(w,n,w.bottom));
+  Object.freeze(w);
   if(plans.size>=16)plans.delete(plans.keys().next().value);
   plans.set(seed,w);
   return w;
@@ -136,7 +139,9 @@ export function growBand(w,j){
   }
   for(const path of shoots)add(path);
   const trees=j?[]:orchard(w,paths,boundary,add);
-  return {top,paths,foliage,sprigs,trees,near:(x,z)=>grid.get(Math.floor(x/128)+':'+Math.floor(z/128))??[]};
+  const roots=j===w.sections-1&&w.bases?propRoots(w,w.bases,paths):[];
+  for(const root of roots)add(root.path);
+  return {top,roots,paths,foliage,sprigs,trees,near:(x,z)=>grid.get(Math.floor(x/128)+':'+Math.floor(z/128))??[]};
 }
 const resident=new WeakMap();
 export function bands(w){
