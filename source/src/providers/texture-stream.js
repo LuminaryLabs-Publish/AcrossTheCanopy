@@ -1,64 +1,130 @@
 import {budget} from '../forest/finishes.js';
+import {demand,mipSizes,policy,residencyPlan} from '../forest/residency.js';
 
-// Keep the complete coarse material bound until every high-resolution mip
-// is available. Use a separate texture unit while the replacement is partial.
-export function barkStream(gl,maps,size=4096) {
+// One atlas pair at a time. Never sample an incomplete subresource. Per
+// fragment derivatives remain active at every tier, including during fades.
+export function barkStream(gl,maps,makeWorker=()=>new Worker(new URL('../forest/bark-worker.js',import.meta.url),{type:'module'})){
   const format=gl.getExtension('WEBGL_compressed_texture_s3tc_srgb')?.COMPRESSED_SRGB_S3TC_DXT1_EXT;
-  const bytes=Math.ceil(size*size*(format?4.5:8)*4/3)+5*1024*1024*4*4/3;
-  if(bytes>budget.textureBytes || size>gl.getParameter(gl.MAX_TEXTURE_SIZE))return null;
-  const worker=new Worker(new URL('../forest/bark-worker.js',import.meta.url),{type:'module'});
-  const state={status:'preparing',codec:format?'BC1 sRGB':'sRGB8',size:1024,estimatedBytes:Math.ceil(bytes)};
-  const queue=[], pending=[];
-  const bind=tex=>{gl.activeTexture(gl.TEXTURE15);gl.bindTexture(gl.TEXTURE_2D,tex);};
-  function stage(levels,storage,compressed){
-    const tex=gl.createTexture();
-    pending.push(tex);
-    bind(tex);
-    gl.texStorage2D(gl.TEXTURE_2D,1+Math.log2(size),storage,size,size);
-    const aniso=gl.getExtension('EXT_texture_filter_anisotropic');
-    if(aniso)gl.texParameterf(gl.TEXTURE_2D,aniso.TEXTURE_MAX_ANISOTROPY_EXT,Math.min(4,gl.getParameter(aniso.MAX_TEXTURE_MAX_ANISOTROPY_EXT)));
-    for(const [mip,data] of levels.entries()){
-      const w=size>>mip;
-      const stride=compressed?Math.ceil(w/4)*8:w*4;
-      const block=compressed?4:1, rows=block*Math.max(1,Math.floor(budget.uploads/stride));
-      for(let y=0;y<w;y+=rows) {
-        const h=Math.min(w-y,rows);
-        const chunk=data.subarray(y/block*stride,Math.ceil((y+h)/block)*stride);
-        queue.push(()=>{
-          bind(tex);
-          if(compressed)gl.compressedTexSubImage2D(gl.TEXTURE_2D,mip,0,y,w,h,storage,chunk);
-          else gl.texSubImage2D(gl.TEXTURE_2D,mip,0,y,w,h,gl.RGBA,gl.UNSIGNED_BYTE,chunk);
-          return chunk.byteLength;
-        });
-      }
+  const plan=residencyPlan(!!format),target=gl.TEXTURE_2D;
+  const aniso=gl.getExtension('EXT_texture_filter_anisotropic');
+  if(plan.peak>budget.textureBytes||policy.bark>gl.getParameter(gl.MAX_TEXTURE_SIZE))return null;
+  const state={status:'preparing',codec:format?'BC1 sRGB':'sRGB8',size:policy.base,leaf:policy.base,
+    estimatedBytes:plan.coarse,desired:0,pending:false};
+  const pairs=[null,null],keys=['bark','leaf'];
+  let cold=0,worker,job,failed=false,disposed=false;
+  const bind=tex=>{gl.activeTexture(gl.TEXTURE15);gl.bindTexture(target,tex);};
+  function free(){
+    worker?.terminate();worker=null;job=null;
+    for(const [kind,pair] of pairs.entries())if(pair){
+      maps.selectPair(kind,null);
+      for(const tex of pair.handles)gl.deleteTexture(tex);
+      pairs[kind]=null;
     }
-    if(!compressed)queue.push(()=>{bind(tex);gl.generateMipmap(gl.TEXTURE_2D);return 0;});
+    state.size=state.leaf=policy.base;
+    state.estimatedBytes=plan.coarse;
   }
-  worker.onmessage=({data:{normal,levels}})=>{
-    stage(levels,format??gl.SRGB8_ALPHA8,!!format);
-    stage([normal],gl.RGBA8,false);
-    state.status='uploading';
-    worker.terminate();
-  };
-  worker.onerror=()=>{state.status='coarse';worker.terminate();};
-  worker.postMessage({size,compress:!!format});
+  function fail(){
+    free();failed=true;state.status='coarse';state.pending=false;
+  }
+  function request(kind){
+    const size=policy[keys[kind]],compressed=!kind&&!!format;
+    try{
+      const w=worker=makeWorker();
+      w.onerror=w.onmessageerror=()=>{if(worker===w)fail();};
+      w.onmessage=({data})=>{
+        if(w!==worker||disposed)return;
+        w.terminate();worker=null;
+        job={kind,size,compressed,levels:[data.color,data.relief],mip:Math.log2(size),channel:0,y:0};
+      };
+      w.postMessage({size,kind,compress:compressed});
+    }catch{fail();}
+  }
+  function allocate({kind,size,compressed}){
+    const handles=[gl.createTexture(),gl.createTexture()];
+    const count=mipSizes(size).length;
+    pairs[kind]={handles,ready:count,floor:Math.log2(size/policy.base),live:false};
+    for(const [i,tex] of handles.entries()){
+      if(!tex)throw Error('No texture storage');
+      bind(tex);
+      gl.texStorage2D(target,count,i?gl.RGBA8:compressed?format:gl.SRGB8_ALPHA8,size,size);
+      if(aniso)gl.texParameterf(target,aniso.TEXTURE_MAX_ANISOTROPY_EXT,Math.min(4,gl.getParameter(aniso.MAX_TEXTURE_MAX_ANISOTROPY_EXT)));
+    }
+    state.estimatedBytes+=plan[keys[kind]];
+  }
+  function pump(){
+    if(!job)return 0;
+    const {kind,size}=job;
+    if(!pairs[kind])allocate(job);
+    const pair=pairs[kind];
+    let sent=0;
+    while(job&&sent<budget.uploads){
+      const {mip,channel,y}=job,w=size>>mip;
+      const block=job.compressed&&!channel?4:1;
+      const stride=block===4?Math.ceil(w/4)*8:w*4;
+      const rows=Math.min(w-y,block*Math.floor((budget.uploads-sent)/stride));
+      if(!rows)break;
+      const data=job.levels[channel][mip];
+      if(!data||data.byteLength!==Math.ceil(w/block)*stride)throw Error('Incomplete atlas level');
+      const chunk=data.subarray(y/block*stride,Math.ceil((y+rows)/block)*stride);
+      bind(pair.handles[channel]);
+      if(block===4)gl.compressedTexSubImage2D(target,mip,0,y,w,rows,format,chunk);
+      else gl.texSubImage2D(target,mip,0,y,w,rows,gl.RGBA,gl.UNSIGNED_BYTE,chunk);
+      sent+=chunk.byteLength;
+      job.y+=rows;
+      if(job.y!==w)break;
+      job.levels[channel][mip]=null;
+      job.y=0;
+      if(++job.channel<2)continue;
+      job.channel=0;
+      pair.ready=mip;
+      if(--job.mip<0)job=null;
+    }
+    return sent;
+  }
+  function select(kind){
+    const pair=pairs[kind],width=policy[keys[kind]],base=Math.log2(width/policy.base);
+    if(!pair||pair.ready>base)return;
+    const targetMip=Math.max(pair.ready,base-Math.min(base,state.desired));
+    const step=1/policy.transitionFrames;
+    const floor=pair.floor+Math.max(-step,Math.min(step,targetMip-pair.floor));
+    if(!pair.live||floor!==pair.floor){
+      for(const tex of pair.handles){
+        bind(tex);
+        gl.texParameterf(target,gl.TEXTURE_MIN_LOD,floor);
+      }
+      if(!pair.live)maps.selectPair(kind,pair.handles);
+      pair.live=true;pair.floor=floor;
+    }
+    state[kind?'leaf':'size']=width>>Math.ceil(floor-1e-6);
+  }
   return {
     state,
-    tick(){
-      if(!queue.length)return 0;
-      const sent=queue.shift()();
-      if(!queue.length){
-        maps.replaceBark(...pending);
-        pending.length=0;
-        state.status='resident';
-        state.size=size;
+    tick(distance=0,airborne=false){
+      if(failed||disposed)return 0;
+      state.desired=demand(distance,state.desired);
+      // A turn or a fast-travel return can outrun generation. Keep one pair
+      // warm during flight. Landing away from wood permits full eviction.
+      cold=state.desired||airborne?0:cold+1;
+      if(cold===policy.releaseFrames)free();
+      if((airborne||state.desired)&&!worker&&!job){
+        if(!pairs[0])request(0);
+        else if(!pairs[1])request(1);
       }
+      if(failed)return 0;
+      let sent;
+      try{
+        sent=pump();
+        select(0);select(1);
+      }catch{fail();return 0;}
+      state.pending=!!(worker||job);
+      // Residency is the finest complete pair in GPU storage. The sampled
+      // level can still be coarser while transitioning or viewing a far tree.
+      const available=kind=>pairs[kind]?.live?Math.max(policy.base,policy[keys[kind]]>>pairs[kind].ready):policy.base;
+      const wanted=airborne?policy.bark:policy.base<<state.desired;
+      state.available=available(0);
+      state.status=state.available>=wanted&&available(1)>=Math.min(policy.leaf,wanted)?'resident':'preparing';
       return sent;
     },
-    dispose(){
-      worker.terminate();
-      queue.length=0;
-      for(const tex of pending)gl.deleteTexture(tex);
-    }
+    dispose(){disposed=true;free();}
   };
 }

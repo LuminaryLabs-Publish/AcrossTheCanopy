@@ -12,8 +12,12 @@ export function streaming(d,c){
     if(ahead.length!==3||bands[0]!==j||first<0||end>w.sections||
       !bands.every(i=>i>=first&&i<end)||!ahead.every(v=>[v.x,v.y,v.z].every(Number.isFinite)))missed++
   }
-  return {metrics:{cases,missed,sections:d.count,upload:d.budget.uploads,textureBytes:d.budget.textureBytes},
-    checks:{forecast:cases>0&&!missed,alignment:d.aligned&&d.sections===d.count&&d.sections>0,
+  const a=d.atlas;
+  const chain=(levels,width)=>levels?.length===Math.log2(width)+1&&levels.every((w,i)=>w===(width>>i));
+  return {metrics:{cases,missed,atlasBytes:a?.rgba.peak??0,sections:d.count,upload:d.budget.uploads,textureBytes:d.budget.textureBytes},
+    checks:{mips:!!a&&chain(a.bark,a.policy.bark)&&chain(a.leaf,a.policy.leaf),
+      atlas:!!a&&a.bc1.peak>0&&a.bc1.peak<a.rgba.peak&&a.rgba.peak<=d.budget.textureBytes,
+      forecast:cases>0&&!missed,alignment:d.aligned&&d.sections===d.count&&d.sections>0,
       lod:d.levels.length===3&&d.levels.every((x,i)=>x.lod===i&&x.triangles>0),
       resources:d.observed===d.resources&&d.resources>0&&d.bytes>0}}
 }

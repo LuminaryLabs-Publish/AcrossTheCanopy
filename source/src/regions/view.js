@@ -435,6 +435,12 @@ export function openView(canvas, s, safeMode=false) {
     renderer.executePass({
       packet: {
         regions,groves,retained,
+        // Section distances include zoom, bank, speed and wind forecasts.
+        // A cell or a wood surface can be present before its details arrive.
+        airborne:!!p.gliding,
+        materialDistance:Math.min(detail?.distance??Infinity,
+          near.reduce((best,r)=>Math.min(best,Math.max(0,r.distance-24)),Infinity)/(frustum?.zoom||1),
+          site.well?Math.abs(Math.hypot(p.x-site.well.x,p.z-site.well.z)-site.well.radius):Infinity),
         sunlight: light,
         visible: drawIds,
         boughs: woodIds,

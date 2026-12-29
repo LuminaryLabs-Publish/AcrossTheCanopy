@@ -576,7 +576,8 @@
         "TreeSection": "TreeSection.asset",
         "Entity": "Entity.asset",
         "GameState": "GameState.asset",
-        "Forest": "Forest.asset"
+        "Forest": "Forest.asset",
+        "TextureGeneration": "TextureGeneration.asset"
       }
     },
     {

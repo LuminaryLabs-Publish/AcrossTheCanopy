@@ -6,6 +6,7 @@ import {mkdirSync, readFileSync, writeFileSync} from 'node:fs';
 import {resolve} from 'node:path';
 import {pathToFileURL} from 'node:url';
 import {NEXUS_COMMIT} from '../src/game/content.js';
+import {policy,mipSizes,residencyPlan} from '../src/forest/residency.js';
 import {finishes, levels, budget} from '../src/forest/finishes.js';
 import {makeTextureData} from '../src/forest/surface.js';
 import {makeConfig, siteAt} from '../src/regions/atlas.js';
@@ -69,7 +70,7 @@ const ports={
   Atmosphere:['Biome','PBRMaterials','Airflow'],Region:['Atmosphere','Settlement','Forest','Biome','Cohort','Community','Campaign'],
   Optimization:['Region','LOD'],TreeBlueprint:['Branch','Geometry'],TreeSection:['TreeBlueprint','LOD','FoliageCluster'],
   Entity:['TreeBlueprint','Community'],Encounter:['Campaign','Skywell','Wind','Fire'],GameState:['Campaign','Encounter'],
-  Streaming:['Optimization','TreeSection','Entity','GameState','Forest'],Validation:['Streaming','Region'],
+  Streaming:['Optimization','TreeSection','Entity','GameState','Forest','TextureGeneration'],Validation:['Streaming','Region'],
   WorldBuild:['Validation','Streaming','Region']
 };
 function checkGraph(root,documents){
@@ -146,7 +147,8 @@ export function worldFactory(documents=loadDocuments()) {
     TextureGeneration({job,PBRMaterials}) {
       const size=job.size;
       if(size*size*16>budget.textureBytes)throw RangeError('Map budget exceeded');
-      return {size,tiles:['bark','leaf'].map((id,k)=>{
+      return {size,atlas:{policy,bark:mipSizes(policy.bark),leaf:mipSizes(policy.leaf),
+        rgba:residencyPlan(false),bc1:residencyPlan(true)},tiles:['bark','leaf'].map((id,k)=>{
         const {data,normal}=makeTextureData(k,size);
         return {finish:PBRMaterials.library[id],albedo:bytes(id+'-srgb',data),normalAO:bytes(id+'-normal-ao',normal)};
       })};
@@ -248,9 +250,10 @@ export function worldFactory(documents=loadDocuments()) {
       return {site:TreeBlueprint.site,town:Community.town??null,nodes:resources(state.site,state.terrain.stand)};
     },
     Encounter:encounter,GameState:gameState,
-    Streaming:({Optimization,TreeSection,Entity,GameState,Forest})=>({orchard:Forest.orchard,aligned:TreeSection.orchard===Forest.orchard.hash,budget,levels:Optimization.levels,
+    Streaming:({Optimization,TreeSection,Entity,GameState,Forest,TextureGeneration})=>({atlas:TextureGeneration.atlas,orchard:Forest.orchard,aligned:TreeSection.orchard===Forest.orchard.hash,budget,levels:Optimization.levels,
       sections:TreeSection.count,nodes:Entity.nodes.length,scenario:GameState.mode,uniqueBytes:[...blobs.values()].reduce((n,v)=>n+v.byteLength,0)}),
     Validation({Streaming,Region}) {
+      if(Streaming.atlas.rgba.peak>budget.textureBytes)throw Error('Texture residency exceeds the game budget');
       if(!Streaming.aligned)throw Error('Mismatched canopy sections');
       const {Skywell,Settlement,Fire,Forest}=state.assets;
       if(Settlement.well!==Skywell.well.id||Fire.seed!==Skywell.well.seed||

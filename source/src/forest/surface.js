@@ -717,6 +717,7 @@ export function setupSurface(gl, program, { textureSize = 1024 } = {}) {
     upload(gl, leaf.normal, size),
     upload(gl, fibreData(size),size),
   ];
+  const coarse=textures.slice();
   const samplers = ['barkMap', 'barkNormal', 'leafMap', 'leafNormal','fibres'].map((n) => uniform(gl, program, n));
   const locations = {
     vp: uniform(gl, program, 'vp'),
@@ -737,10 +738,13 @@ export function setupSurface(gl, program, { textureSize = 1024 } = {}) {
   const cleanup = () => {
     if (disposed) return;
     disposed = true;
-    textures.forEach((texture) => gl.deleteTexture(texture));
+    coarse.forEach((texture) => gl.deleteTexture(texture));
   };
-  cleanup.replaceBark=(albedo,normal)=>{
-    for(const original of textures.splice(0,2,albedo,normal))gl.deleteTexture(original);
+  // The streaming provider owns the optional pairs. The original atlas
+  // survives until disposal and is always complete, including after eviction.
+  cleanup.selectPair=(kind,pair)=>{
+    const start=2*kind;
+    textures.splice(start,2,...(pair??coarse.slice(start,start+2)));
     bind();
   };
   cleanup.uniforms = locations;

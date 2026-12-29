@@ -174,7 +174,7 @@ export function sectionStream(cells) {
         ids.push(section.id);
       }
       active=next;
-      return {counts,bytes,builds,resident:active.size,worker:!!received,forecast:offsets.length,waiting:requests.length-builds};
+      return {distance:wanted[0]?.distance??Infinity,counts,bytes,builds,resident:active.size,worker:!!received,forecast:offsets.length,waiting:requests.length-builds};
     }
   };
 }

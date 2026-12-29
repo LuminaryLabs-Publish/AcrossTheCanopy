@@ -447,7 +447,7 @@ export function createLivingForest(canvas, graphics, expedition = null) {
         if(timing)gl.beginQuery(timer.TIME_ELAPSED_EXT,timing);
       }
     }
-    const textureUpload=bark?.tick()??0;
+    const textureUpload=bark?.tick(next.materialDistance??0,next.airborne)??0;
     draws = triangles = submitted = 0;
     const { forward, right, up } = cameraBasis(c),
       s = Math.tan((c.fov * Math.PI) / 360);
@@ -693,6 +693,8 @@ export function createLivingForest(canvas, graphics, expedition = null) {
       window.__CANOPY_FRAME__={
         time:completed.presentedAt, cpu:completed.submissionMs, revision:next.revision,
         ...next.streamFrame, transfers, atlasCaptures:captures?.stats().captures, camera:[...c.position], yaw:c.yaw, material:bark?.state.status,
+        availableBark:bark?.state.available,desiredTier:bark?.state.desired,barkSize:bark?.state.size,leafSize:bark?.state.leaf,
+        textureBytes:bark?.state.estimatedBytes,texturePending:bark?.state.pending,
         format:pipeline?.info.format, history:pipeline?.info.history, buffer:[w,h],
         native:mode?.name==='4k' && w===3840 && h===2160 && !pipeline.info.dynamicResolution &&
           pipeline.info.format==='RGBA16F' && pipeline.info.history===2 && pipeline.info.temporalAA &&

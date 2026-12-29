@@ -35,7 +35,7 @@ function sample(a,result){
   }))}
   slices.foliage={attachments:FoliageCluster.attachments,meshes:FoliageCluster.meshes,
     orchard:FoliageCluster.orchard,sectionHash:TreeSection.orchard,levels:LOD.levels}
-  slices.streaming={well,levels:Streaming.levels,budget:Streaming.budget,bytes:Streaming.uniqueBytes,
+  slices.streaming={well,atlas:Streaming.atlas,levels:Streaming.levels,budget:Streaming.budget,bytes:Streaming.uniqueBytes,
     sections:Streaming.sections,count:TreeBlueprint.sections.length,aligned:Streaming.aligned,
     observed:Validation.verified,resources:result.blobs.size,wind:Airflow.rim}
   return slices
