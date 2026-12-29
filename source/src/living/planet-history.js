@@ -94,13 +94,16 @@ export function PlanetHistory(input,cfg){
   const rows=previous?unpack(previous):[]
   const start=rows.length
   for(let i=start;i<count;i++)rows.push(habitat(i,env))
-  for(let i=0;i<count;i++)life(rows[i],i,env)
-  if(step>=2)infect(rows,env)
+  if(step<=5){
+    for(let i=0;i<count;i++)life(rows[i],i,env)
+    if(step>=2)infect(rows,env)
+  }
   const extra={}
   if(step>=2)extra.health={hollows:rows.filter(r=>r.hollow>.4).length,meanRot:total(rows,r=>r.rot)/count}
-  if(step>=3)extra.metrics=collapse(rows,env)
-  if(step>=4)Object.assign(extra.metrics,deposit(rows,network(rows)))
-  if(step>=5)Object.assign(extra.metrics,recruit(rows,env,network(rows)))
+  if(step>=3&&step<=5)extra.metrics=collapse(rows,env)
+  if(step>=4&&step<=5)Object.assign(extra.metrics,deposit(rows,network(rows)))
+  if(step===5)Object.assign(extra.metrics,recruit(rows,env,network(rows)))
+  if(step>=6)Object.assign(extra,advance(rows,env,previous))
   checkRows(rows)
   const stats={trees:count,generations,meanHeight:Math.round(total(rows,r=>r.height)/count),
     massTonnes:Math.round(total(rows,r=>r.mass)),regrowing:rows.filter(r=>r.young>0).length,...(extra.metrics??{})}
@@ -229,4 +232,58 @@ export function recruit(rows,env,links){
     r.vitality=unit(r.vitality+.1*r.compact-.29*r.shade)
   }
   return {blocked,seedlingTonnes:Math.round(total(rows,r=>r.young)),localStems:env.WoodRenewal.stems.length}
+}
+
+// One tick is a complete cohort. A host may spend its food once and
+// contribute to the next bed. New dry growth has an external carbon source.
+function advance(rows,env,previous){
+  const epochs=previous.epochs?.slice()??[]
+  const links=network(rows)
+  const active=new Uint8Array(rows.length)
+  for(let g=previous.generations+1;g<=env.generations;g++){
+    const tally={generation:g,living:0,offspring:0,returned:0}
+    // Update neighbours simultaneously before drawing on a site.
+    for(let i=0;i<rows.length;i++){
+      const r=rows[i]
+      active[i]=r.young>0
+      const carry=Math.max(0,r.food-r.young)
+      const climate=unit(.36*r.water+.25*r.heat+.22*r.nutrient+.17*r.support)
+      const inherited=unit(.81*r.trait+.19*climate+.026*(hash(env.seed,i,g,114)-.5))
+      r.trait=inherited
+      r.nutrient=unit(.72*r.nutrient+.16*climate+.12*unit(carry/(r.mass*.12)))
+      r.support=unit(.73*r.support+.14*r.compact+.13*(1-r.void))
+      if(active[i]){
+        tally.living++
+        const size=(.34+.66*inherited)*(.6+.4*r.support)*(.75+.25*r.water)
+        r.height=650*size
+        r.radius=3+17*size
+        life(r,i,env)
+        Object.assign(r,injury(r,.31+.67*hash(env.seed,i,g,219)))
+        const motion=groundFall(r,.04+.26*r.wind)
+        r.drift=motion.run
+        r.buried=motion.sink
+      }else{
+        // Residual snag. Only wood left at the last tick may decay again.
+        r.mass=Math.max(.001,r.mass-r.loss+r.retained-r.food)
+        r.height*=.87
+        r.radius*=.89
+        r.loss=r.mass*unit(.18+.56*r.water)
+        r.rot=unit(r.rot+.12)
+        r.vitality*=.68
+      }
+      r.generation=g
+    }
+    deposit(rows,links)
+    recruit(rows,env,links)
+    for(let i=0;i<rows.length;i++){
+      const r=rows[i]
+      if(!active[i]){r.parent=-1;r.young=0}
+      if(r.young>0)tally.offspring++
+      tally.returned+=r.food-r.young
+    }
+    tally.returned=Math.round(tally.returned)
+    epochs.push(tally)
+  }
+  return {epochs,metrics:{occupied:epochs.at(-1).living,years:env.generations*atlas.epochYears,
+    juvenileTonnes:Math.round(total(rows,r=>r.young))}}
 }

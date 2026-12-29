@@ -82,6 +82,13 @@ export function renderHistory(saved,assets){
    camera=[a-x+1.24*h,b-ocean.datum+h*.81,c-z+1.77*h,-.61,-.201]
    start=frames.length-1
  }
+ if(step>=6){
+   const cohort=descendants(assets,rows,saved.generations)
+   const mat=frames.find(f=>f.label==='Biomass').trees
+   frames.push(make('Inheritance',saved.stats.years,mat.concat(cohort),'Inherited growth on the original host beds'))
+   start=frames.length-1
+   camera=[171,119,-132,.79,.018]
+ }
  // Further stops extend this same field view.
  const patch=oceanPatch(ocean)
  const volume=bakeVolume(ocean,patch.half)
@@ -127,4 +134,29 @@ function weave(assets,rows){
    }
  })
  return logs.concat(fibres)
+}
+
+// Rebuild close detail at a host socket. Far history never stores vertices.
+function descendants(assets,rows,g){
+ const [cx,cz]=assets.FungalOcean.centre
+ const sorted=assets.Trunk.trees.slice().sort((a,b)=>{
+   const d=p=>Math.hypot(p.socket[0]-cx,p.socket[2]-cz)
+   return d(a)-d(b)
+ })
+ const logs=assets.WoodRenewal.logs
+ return rows.slice(0,sorted.length).flatMap((r,i)=>{
+   const hosts=logs.filter(l=>l.origin===sorted[i].id).sort((a,b)=>b.sections.length-a.sections.length)
+   if(!hosts.length)return []
+   const log=hosts[0]
+   const [x,y,z,w]=log.points[Math.floor(log.points.length*.55)]
+   const phase=log.phase+g*.107
+   const h=Math.max(13,r.height*(r.young ? .92 : .53))
+   const a=Math.min(w*.81,Math.max(.8,r.radius*.78))
+   const path=Array.from({length:21},(_,j)=>{
+      const t=j/20,d=t*(h*.053+r.wind*13)
+      return [x+d*Math.cos(phase)+Math.sin(7*t)*t*a,y+.72*w+t*h,z+d*Math.sin(phase),a*(1-.82*t+.51*Math.exp(-18*t)),
+        r.rot*.34*(1-t),r.young?0:.65,r.stress]
+   })
+   return [{id:log.id+'/generation/'+g,root:true,path,phase,direction:phase,height:h}]
+ })
 }

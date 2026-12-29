@@ -285,6 +285,60 @@
         "error": 0,
         "image": "a7abdd73378da9762d02ec4f19f09003380936e5b0e3105a50e4ca5e86e4e86d"
       }
+    },
+    {
+      "step": 6,
+      "name": "Inheritance",
+      "build": "3fcd02df3d6e890ef61212d3110aa84d638b1599738a19f349da1731982a0a04",
+      "id": "kit-e1be0a6bbd73647d9fb4",
+      "hash": "61eb99cd6b76c3002c48ad5a9ede09d4ebf8683ce4504711e47f2eb09fd5cc81",
+      "previous": "a6d389bc63b248ced621e238756a3757b333c1f588ac1b6b9f5a3f057ac05c1e",
+      "stats": {
+        "trees": 10000,
+        "generations": 3,
+        "meanHeight": 313,
+        "massTonnes": 446829336,
+        "regrowing": 3038,
+        "occupied": 3239,
+        "years": 435,
+        "juvenileTonnes": 2586736
+      },
+      "inherited": 10000,
+      "run": {
+        "durationMs": 6195,
+        "size": 1352528,
+        "output": "sha256:3d424fd6ad5bae227ef7c73caca11de84dbe8a3d40cbcd7805ed76ceefd5367c",
+        "control": "ca0e64fef5c4a87ab9dc59f3dc717f957b63dc65514fe48dd0bbf192472b7e98",
+        "anchor": "247906499db25d1ba316c893b6d059bd53a046f5220d63ccb0d0542f9ea39fc7",
+        "stages": [
+          "Planet",
+          "FungalOcean",
+          "Root",
+          "Trunk",
+          "WoodStructure",
+          "WoodDecay",
+          "WoodCollapse",
+          "WoodRenewal",
+          "WoodValidation",
+          "PlanetHistory"
+        ]
+      },
+      "shot": {
+        "gpu": "ANGLE (NVIDIA, NVIDIA GeForce RTX 4070 SUPER (0x00002783) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+        "width": 3840,
+        "height": 2160,
+        "pose": [
+          171,
+          119,
+          -132,
+          0.79,
+          0.018
+        ],
+        "frame": "Inheritance",
+        "source": "61eb99cd6b76c3002c48ad5a9ede09d4ebf8683ce4504711e47f2eb09fd5cc81",
+        "error": 0,
+        "image": "4f80fe8866725d3aa05dea8975cf527a293f7009673471476d0dd063c7c9dadd"
+      }
     }
   ]
 }

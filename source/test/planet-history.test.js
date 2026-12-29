@@ -69,3 +69,15 @@ test('a single viable host feeds each juvenile and the local pile still balances
  const {assets}=await get()
  assert.throws(()=>PlanetHistory({...assets,job:{history:{step:5,previous:state}}},cfg),/predecessor/)
 })
+
+test('three generations inherit site identity, seed bank and traits from a serialized predecessor',async()=>{
+ const s=await history(6),prev=await history(5)
+ const r=unpack(s),p=unpack(prev)
+ assert.equal(s.epochs[0].living,prev.stats.regrowing)
+ assert.equal(s.epochs[1].living,s.epochs[0].offspring)
+ assert.ok(s.stats.regrowing>0&&r.every((q,i)=>q.x===p[i].x&&q.z===p[i].z&&q.generation===3))
+ assert.ok(r.some((q,i)=>q.trait!==p[i].trait))
+ const {assets}=await get()
+ const restarted=PlanetHistory({...assets,job:{history:{step:6,previous:JSON.parse(JSON.stringify(prev))}}},cfg)
+ assert.equal(s.digest,restarted.digest)
+})
