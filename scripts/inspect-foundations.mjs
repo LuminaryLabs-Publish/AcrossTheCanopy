@@ -37,7 +37,7 @@ try{
  await page.waitForFunction(()=>window.__REGIONS__!==undefined||document.querySelector('.boot-error'),null,{polling:150})
  const data=await page.evaluate(async({save})=>{
    if(!window.__REGIONS__)throw Error(document.body.innerText.slice(0,320))
-   for(let n=0;n<16;n++)await window.renderTick(n===0?0:(save?45:435))
+   for(let n=0;n<(save?64:16);n++)await window.renderTick(n===0?0:(save?(n<16?45:0):435))
    const {p,site,elapsed}=window.__REGIONS__.snapshot()
    const gl=document.querySelector('.forest-layer').getContext('webgl2')
    return {build:document.documentElement.dataset.build,site:site.id,gliding:p.gliding,

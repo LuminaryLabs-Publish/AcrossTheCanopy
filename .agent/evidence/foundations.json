@@ -85,6 +85,48 @@
         }
       },
       "id": "kit-66e8451c07f41d66f475"
+    },
+    {
+      "source": "56ae4bf11597aff4fe15a2c0d98dcb27082863ff7152a6c34914417b62d2bc42",
+      "parent": "fb8e908e86fbc5dfa86b77b8365154fc479e6cd2",
+      "pass": 3,
+      "title": "Fungal ocean and heat",
+      "metrics": "8 gallery tiers, 1090 bed contacts, 541 steam samples, 439 water triangles, 45 matched seam vertices in two tiles. 12 Kit tests, 146 crossings.",
+      "shot": {
+        "build": "126992fe4db848b00a24d00ac47565f1f78e0bb0180e1c919a079c5065d9a5cb",
+        "site": "0:-288:-18",
+        "gliding": true,
+        "position": [
+          -1.5489204414506612,
+          -20657.633348717005,
+          -2029.7361546983957
+        ],
+        "elapsed": 0.6666666666666671,
+        "gpu": "ANGLE (NVIDIA, NVIDIA GeForce RTX 4070 SUPER (0x00002783) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+        "width": 3840,
+        "height": 2160,
+        "lost": false,
+        "error": 0,
+        "name": "descent-bottom",
+        "pass": 3,
+        "sha256": "76ba8b73b8d2577dc1ecdd9104f99b07526b6f9cca4ea28d655db9426ae3d6a5"
+      },
+      "flight": {
+        "total": 146,
+        "steered": 2,
+        "metreSamples": 41474,
+        "minClearance": 47.87667484994978,
+        "descent": {
+          "steps": 27437,
+          "sections": 72,
+          "x": 27.02092226885844,
+          "y": -20640.312269623788,
+          "z": -2021.5141323340945,
+          "gliding": true,
+          "well": 20735
+        }
+      },
+      "id": "kit-4ac7e584ef3edd271b15"
     }
   ]
 }

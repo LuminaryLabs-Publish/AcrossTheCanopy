@@ -1,4 +1,5 @@
 import {makeConfig,cavernStart,siteAt} from './atlas.js';
+import {oceanPayload} from './ocean-mesh.js';
 import {rimPayload} from './long-view.js';
 import {archPayload} from './arch-payload.js';
 import {marketPose} from './market-motion.js';
@@ -28,7 +29,8 @@ self.onmessage=({data})=>{
     self.postMessage({key,result},[result.mask.buffer]);
     return;
   }
-  const result=task.kind==='port'?portMesh(config,task):
+  const result=task.kind==='basin'?oceanPayload(config,task):
+    task.kind==='port'?portMesh(config,task):
     task.kind==='arch'?archPayload(config,task):rimPayload(config,task);
   self.postMessage({key,result},[result.data.buffer,...(result.plants?[result.plants.buffer]:[])]);
 };

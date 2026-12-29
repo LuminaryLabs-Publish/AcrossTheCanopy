@@ -1,0 +1,11 @@
+{
+  "levels": 8,
+  "tier": 256,
+  "pitch": 384,
+  "substrate": [
+    0.63,
+    0.394,
+    0.188
+  ],
+  "fogDensity": 1.14
+}

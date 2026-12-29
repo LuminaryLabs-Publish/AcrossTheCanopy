@@ -270,6 +270,28 @@ void main(){
  float dist=max(.01,length(delta));
  vec3 ray=delta/dist;
  vec3 mist=mix(mistColor(atmosphere.x),vaultMist(ray,dist),chamber);
+ if(vMaterial==40.||vMaterial==41.){
+   vec3 p=vWorld+forestOrigin;
+   vec2 q=p.xz+p.y*vec2(.62,.34);
+   vec4 tuft=texture(fibres,q*.018);
+   vec4 threads=texture(fibres,q*.29+tuft.gb*.17);
+   vec3 n=normalize(vNormal+.39*(threads.bgr-.5)+.55*(tuft.rgb-.5));
+   float light=.53+.49*max(0.,dot(n,normalize(vec3(-.43,1.,.37))));
+   float curl=sin(6.*tuft.g+threads.g*3.7+.49*q.x+.24*q.y);
+   float filaments=smoothstep(.76,1.,curl)*threads.b;
+   vec3 skin=vec3(vUv,vShade)*(.5+.72*tuft.r+.38*threads.g);
+   vec3 c=(skin+vec3(.35,.27,.17)*filaments)*light;
+   if(vMaterial==41.){
+     vec4 ripple=texture(fibres,q*.081+vec2(.012,-.007)*weather.w);
+     float up=clamp(-dot(ray,normalize(vNormal+.17*(ripple.rgb-.5))),0.,1.);
+     c=mix(vec3(.038,.19,.17),vec3(.33,.59,.54),pow(1.-up,2.))+.13*ripple.g;
+     c+=.33*pow(max(0.,ripple.g),6.);
+   }
+   vec2 flow=q*.009+vec2(0.,-.005)*weather.w;
+   float vapour=texture(fibres,flow).g;
+   outColor=vec4(mix(c,mix(mist,vec3(.36,.425,.40),.4),1.-exp(-dist*(.0018+.0027*vapour))),1.);
+   return;
+ }
  if(vMaterial==39.){
    vec3 p=vWorld+forestOrigin;
    vec2 q=p.xz+vec2(.63,.32)*p.y;

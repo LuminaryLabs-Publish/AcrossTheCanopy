@@ -48,3 +48,41 @@ test('the habitat census replenishes enough sites to avoid artificial starvation
  assert.ok(h.wood.stats.regrowing>500)
  assert.deepEqual(project(h.wood),JSON.parse((await import('node:fs')).readFileSync(new URL('../data/substrate.json',import.meta.url))))
 })
+
+import {sea,repel,pore,ventLift,basinFloor} from '../src/living/ocean-floor.js'
+import {oceanPayload} from '../src/regions/ocean-mesh.js'
+import {hydrology} from '../src/living/fungal-ocean.js'
+test('thermal network, gallery floors and continuously joined ocean collider',async()=>{
+ const o=sea(seed),fs=await import('node:fs')
+ const cfg=JSON.parse(fs.readFileSync(new URL('../production/FungalOcean.nexus',import.meta.url))).steps[0].config
+ assert.deepEqual(cfg,JSON.parse(fs.readFileSync(new URL('../data/ocean.json',import.meta.url))))
+ let vents=0,contacts=0,water=0
+ const rim=()=>new Set()
+ const edges=[]
+ for(const i of [-1,0]){
+   const {data}=oceanPayload(config,{i,j:0,k:-8,origin:[0,0,0]})
+   const edge=rim()
+   for(let n=0;n<data.length;n+=10){
+     const [x,y,z]=data.subarray(n,n+3)
+     if(data[n+8]===41){water++;continue}
+     if(x===0)edge.add(y+','+z)
+     assert.ok(Math.abs(pore(o,x,y,z).space)<.006)
+     if(data[n+4]>.87&&n%90===0&&Math.abs(basinFloor(o,x,y+.2,z)-y)<.01){
+       const p={x,y:y-1,z,vx:0,vy:-10,vz:0}
+       repel(o,p)
+       assert.ok(p.y>y-1)
+       contacts++
+     }
+   }
+   edges.push(edge)
+ }
+ assert.deepEqual(edges[0],edges[1])
+ for(let a=0;a<=o.network.levels;a++){
+   const h=-a*o.network.tier
+   const {sx,sz}=hydrology(o,h)
+   assert.ok(pore(o,sx,h+o.datum,sz).space>12)
+   for(let i=0;i<80;i++)if(ventLift(o,sx+66+i*4,h+o.datum+2,sz)>0)vents++
+ }
+ assert.ok(water>0&&contacts>0&&vents>0&&edges[0].size>0)
+ console.log('Bed contacts, steam samples, water triangles, seam vertices',contacts,vents,water/3,edges[0].size)
+})

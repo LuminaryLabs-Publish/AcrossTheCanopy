@@ -1,3 +1,4 @@
+import {sea,basinFloor,repel} from '../living/ocean-floor.js';
 import { deflect, limbFloor } from './caverns.js';
 import { discovery, inhabited, joined } from './civilization.js';
 import { barriers, blockFloor, quay } from './plots.js';
@@ -133,7 +134,8 @@ export function createTerrain(config) {
   }
   function floor(x,z,y,day=0) {
     const wood=(config.caverns||config.wilds)?limbFloor(config,x,z,y):-Infinity;
-    return Math.max(wood,standFloor(x,z,y,day));
+    const bed=config.living?basinFloor(sea(config.seed),x,y,z):-Infinity;
+    return Math.max(wood,bed,standFloor(x,z,y,day));
   }
   function standFloor(x, z, y, day) {
     const site = nearestSite(config, x, y, z),
@@ -166,6 +168,7 @@ export function createTerrain(config) {
   }
   function resolve(p, site, day, buildings) {
     if(config.caverns||config.wilds)deflect(config,p);
+    if(config.living)repel(sea(config.seed),p);
     if(site.empty)return;
     function keepOut(x, z, r) {
       const dx = p.x - x,

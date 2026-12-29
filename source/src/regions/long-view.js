@@ -1,3 +1,4 @@
+import {basinTiles,oceanPayload} from './ocean-mesh.js';
 import {crowns,horizon} from '../living/orchard.js';
 import {tuft} from './dense.js';
 import {boundary} from '../living/rimwatch.js';
@@ -178,6 +179,15 @@ export function longView(config,cells,scenery){
       if(!record){record={data:make(),origin};bytes+=record.data.byteLength;}
       next.set(id,record);regions.set(id,record);queue.push(id);
     }
+    for(const task of basinTiles(config,p,origin,frustum)){
+      const id=task.id;
+      if(!cache.has(id)&&!dormant.has(id)){
+        const make=()=>oceanPayload(config,task);
+        const r=scenery?scenery.take(task,task.d*.12,make):make();
+        if(!r)continue;
+        submit(id,()=>r.data);
+      }else submit(id,()=>{throw Error('Lost ocean tile')});
+    }
     const sx=Math.round(p.x/spacing),sz=Math.round((p.z-planet.skywells.offset)/spacing);
     for(let i=sx-1;i<=sx+1;i++)for(let k=sz-1;k<=sz+1;k++){
       const well=shaft(config.seed,i,k,config.living);
@@ -293,7 +303,7 @@ export function longView(config,cells,scenery){
       }
       drawn=show;
     }else drawn.clear();
-    for(const [id,record] of cache)if(id.startsWith('horizon/')&&!next.has(id)){
+    for(const [id,record] of cache)if((id.startsWith('horizon/')||id.startsWith('basin/'))&&!next.has(id)){
       dormant.set(id,record);dormantBytes+=record.data.byteLength;
     }
     while(dormant.size>256||dormantBytes>64*1024*1024){

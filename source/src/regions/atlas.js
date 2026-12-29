@@ -1,3 +1,4 @@
+import {sea} from '../living/ocean-floor.js';
 import {inherit} from '../living/substrate.js';
 import {planet} from '../living/planet.js';
 import profiles from '../../data/profiles.json' with {type:'json'};
@@ -198,6 +199,7 @@ export function siteAt(config, i, j, k) {
       const reach=w?.profile && Math.abs(site.z-w.z)<90?270:103;
       site.empty=spatial.open > -145 || !!(site.well &&
         Math.hypot(site.x-w.x,site.z-w.z)<w.radius+reach);
+      if(cfg.living&&site.y<=sea(cfg.seed).datum+36)site.empty=true;
       if(cfg.volumetric&&!site.empty&&site.environment.chamber>.035&&
           Math.hypot(site.x,site.y-TOP,site.z)>850&&!wardAt(siteAt(cfg.foundation,i,j,k))){
         site.empty=true;

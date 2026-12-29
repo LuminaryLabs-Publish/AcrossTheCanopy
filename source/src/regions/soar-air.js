@@ -1,3 +1,4 @@
+import {sea,ventLift} from '../living/ocean-floor.js';
 import {rimwatch,localProfile} from '../living/rimwatch.js';
 import {rimWind} from '../living/weatherfront.js';
 import {vent,convection} from '../living/thermals.js';
@@ -131,6 +132,7 @@ export function airAt(site, x, y, z, t = 0, rim) {
     air.z+=(-8.7+.012*warp+.24*speed-air.z)*f;
   }
   if(!site.config?.living)return air;
+  air.y+=ventLift(sea(site.config.seed),x,y,z);
   air.y+=local*convection(vent(site),x,y,z,t);
   const bent=bendWind(site.config,x,y,z,air);
   return rimWind(rim?.well??rimwatch(site.config.seed),x,y,z,t,bent,rim?.wind);
