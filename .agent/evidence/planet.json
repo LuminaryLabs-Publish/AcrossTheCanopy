@@ -105,6 +105,63 @@
         "error": 0,
         "image": "013b110704bb96a0187bc02130cefa68aeda9d158ece8b95ef5296a10a79eb5a"
       }
+    },
+    {
+      "step": 3,
+      "name": "Physical collapse",
+      "build": "e6bbac62ea02fd3223cfbcf27847df3a4ff0f0aaa3aff414cb9d620e2c97208d",
+      "id": "kit-5114b7740493719c9434",
+      "hash": "8432e002e191e9cbc7acf6533d9b652feaeee77c8e9074c3544d0e31ee65609c",
+      "previous": "c7039e53dbaf1d6fbed28863ef2e8d0dd55481bea26342c63ea3c33317425b9d",
+      "stats": {
+        "trees": 100,
+        "generations": 1,
+        "meanHeight": 408,
+        "massTonnes": 7005839,
+        "regrowing": 100,
+        "contacts": 12,
+        "sinking": 74,
+        "impactKJ": 4234348536,
+        "localBreaks": 69,
+        "localPieces": 98,
+        "meanRoll": 51.2
+      },
+      "inherited": 10,
+      "run": {
+        "durationMs": 5580,
+        "size": 12841,
+        "output": "sha256:52ba232e74bf50c8f15089231b83baa08b56d8929932bdece19bed1666e77611",
+        "control": "ca0e64fef5c4a87ab9dc59f3dc717f957b63dc65514fe48dd0bbf192472b7e98",
+        "anchor": "247906499db25d1ba316c893b6d059bd53a046f5220d63ccb0d0542f9ea39fc7",
+        "stages": [
+          "Planet",
+          "FungalOcean",
+          "Root",
+          "Trunk",
+          "WoodStructure",
+          "WoodDecay",
+          "WoodCollapse",
+          "WoodRenewal",
+          "WoodValidation",
+          "PlanetHistory"
+        ]
+      },
+      "shot": {
+        "gpu": "ANGLE (NVIDIA, NVIDIA GeForce RTX 4070 SUPER (0x00002783) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+        "width": 3840,
+        "height": 2160,
+        "pose": [
+          235,
+          246,
+          -176,
+          0.82,
+          -0.43
+        ],
+        "frame": "Collapse",
+        "source": "8432e002e191e9cbc7acf6533d9b652feaeee77c8e9074c3544d0e31ee65609c",
+        "error": 0,
+        "image": "a90492b52ff7f20906c1dbd15311d5015a843cc37ac58139f5da373935387288"
+      }
     }
   ]
 }

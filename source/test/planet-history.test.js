@@ -24,3 +24,26 @@ test('wounds weaken the same loaded tree without creating material',async()=>{
  const a=injury(r,.1),b=injury(r,1)
  assert.ok(b.hollow>a.hollow&&b.stress>a.stress&&b.bark>a.bark&&b.loss<r.mass)
 })
+
+const saved=new Map()
+async function history(i){
+ const {assets,wood}=await get()
+ if(i===1)return wood
+ if(!saved.has(i)){
+   const previous=await history(i-1)
+   saved.set(i,PlanetHistory({...assets,job:{history:{step:i,previous}}},cfg))
+ }
+ return saved.get(i)
+}
+import {groundFall} from '../src/living/planet-history.js'
+test('rolling dissipates energy, dense logs sink and the balanced grove stays intact',async()=>{
+ const state=await history(3),rows=unpack(state)
+ assert.equal(rows.length,100)
+ assert.ok(state.stats.localPieces>29&&state.stats.sinking>0)
+ const [r]=rows
+ assert.ok(groundFall(r,.2).run>=groundFall(r,0).run)
+ assert.equal(groundFall({...r,water:0},0).sink,0)
+ assert.ok(rows.every(v=>v.buried>=0&&v.buried<=2*v.radius&&v.drift>0))
+ assert.equal((await get()).assets.WoodCollapse.summary.unstable,0)
+ assert.equal(state.previous,(await history(2)).digest)
+})

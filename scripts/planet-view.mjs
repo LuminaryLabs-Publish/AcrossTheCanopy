@@ -46,6 +46,22 @@ export function renderHistory(saved,assets){
    camera=[r.x-x+49,125,r.z-z+115,-.36,.04]
    start=2
  }
+ if(step>=3){
+   const c=frame(assets.WoodCollapse,'Collapse')
+   const bodies=new Map(down.trees.map(t=>[t.id,t]))
+   const erosion=assets.WoodCollapse.erosion
+   c.motion=assets.WoodCollapse.history.map(h=>h.poses.map(([id,start,n,a,b,y,z])=>{
+     const t=bodies.get(id),src=t.path.slice(start,start+n+1)
+     const path=src.map((p,i)=>{
+       const curve=p[1]-src[0][1]*(1-i/n)-src[n][1]*i/n
+       return [p[0],curve+a+(b-a)*i/n,p[2],p[3]*(1-erosion*p[5]),...p.slice(4),curve+y+(z-y)*i/n]
+     })
+     return {...t,path,height:t.height*n/(t.path.length-1)}
+   }))
+   frames.splice(frames.length-1,0,c)
+   start=frames.indexOf(c)
+   camera=[235,246,-176,.82,-.43]
+ }
  // Further stops extend this same field view.
  const patch=oceanPatch(ocean)
  const volume=bakeVolume(ocean,patch.half)

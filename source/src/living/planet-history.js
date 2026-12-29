@@ -98,9 +98,10 @@ export function PlanetHistory(input,cfg){
   if(step>=2)infect(rows,env)
   const extra={}
   if(step>=2)extra.health={hollows:rows.filter(r=>r.hollow>.4).length,meanRot:total(rows,r=>r.rot)/count}
+  if(step>=3)extra.metrics=collapse(rows,env)
   checkRows(rows)
   const stats={trees:count,generations,meanHeight:Math.round(total(rows,r=>r.height)/count),
-    massTonnes:Math.round(total(rows,r=>r.mass)),regrowing:rows.filter(r=>r.young>0).length}
+    massTonnes:Math.round(total(rows,r=>r.mass)),regrowing:rows.filter(r=>r.young>0).length,...(extra.metrics??{})}
   const plain={schema:'canopy.history/1',seed,step,count,generations,anchor,previous:previous?.digest??null,
     inherited:start,reference:trees[0].id,stats,cells:pack(rows),...extra}
   return {...plain,digest:sha(plain)}
@@ -123,4 +124,41 @@ export function injury(r,susceptibility){
 }
 function infect(rows,env){
   for(const [i,r] of rows.entries())Object.assign(r,injury(r,.28+.76*hash(env.seed,i,15,9)))
+}
+
+// Regional contact is a reduced body model. The close grove retains the
+// balanced beam fragments and impact sequence from WoodCollapse.
+export function groundFall(r,slope,kick=0){
+  const wetDensity=.525*(1-r.rot*.31)+r.water*(.39+.32*r.rot)
+  const sink=2*r.radius*unit((wetDensity-.78)*2.35)*(1-r.support*.4)
+  const friction=.19+.25*r.support
+  const drop=.42*r.height*(1-r.hollow*.32)
+  const kinetic=9.81*drop*(1-r.rot*.7)+kick
+  const spin=kinetic*(.009+.045*unit(slope*3))
+  const run=Math.min(r.height*.22,spin/(9.81*Math.max(.06,friction-slope)))
+  return {run,sink,turn:run/r.radius,impact:(kinetic-spin)*r.mass*(1-r.rot*.41)}
+}
+function collapse(rows,env){
+  const occupied=new Map()
+  let contacts=0,sinking=0,kilojoules=0
+  for(const [i,r] of rows.entries()){
+    const c=column(env.ocean,r.x,r.z).crown
+    const dx=c-column(env.ocean,r.x+18,r.z).crown
+    const dz=c-column(env.ocean,r.x,r.z+18).crown
+    const slope=Math.hypot(dx,dz)/18
+    const angle=slope?Math.atan2(dz,dx):hash(env.seed,i,16,4)*6.283
+    const key=(x,z)=>Math.floor(x/126)+','+Math.floor(z/126)
+    const hit=occupied.get(key(r.x,r.z))??0
+    const m=groundFall(r,slope,hit/r.mass*.04)
+    const reach=m.run+.36*r.height
+    occupied.set(key(r.x+reach*Math.cos(angle),r.z+reach*Math.sin(angle)),m.impact)
+    if(hit){contacts++;r.stress+=hit/(r.mass*9500)}
+    r.drift=m.run
+    r.buried=m.sink
+    if(m.sink>0)sinking++
+    kilojoules+=m.impact
+  }
+  const local=env.WoodCollapse.summary
+  return {contacts,sinking,impactKJ:Math.round(kilojoules),localBreaks:local.breaks,
+    localPieces:local.logs,meanRoll:Math.round(total(rows,r=>r.drift)/rows.length*10)/10}
 }
