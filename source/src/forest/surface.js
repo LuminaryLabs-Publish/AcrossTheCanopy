@@ -143,7 +143,8 @@ void illuminate(){
     vec3 n=normalize(vNormal);
     vec3 ray=normalize(eye-vWorld);
     vec3 l=normalize(vec3(-.68,1.,.38));
-    vec2 st=vWorld.xz+vWorld.y*vec2(.55,.92);
+    vec3 anchored=vWorld+forestOrigin;
+    vec2 st=anchored.xz+anchored.y*vec2(.55,.92);
     float clusters=texture(fibres,st*.062).b;
     vec3 pigment;
     if(id==35.){
@@ -159,11 +160,18 @@ void illuminate(){
       pigment=leaf.rgb/max(.78,leaf.a)*vec3(.82,.98,.86)*(.7+.43*vUv.y);
       n=faceforward(n,-ray,n);
     }
+    float proximity=1.-smoothstep(8.,68.,distance(eye,vWorld));
+    if(proximity>0.){
+      vec4 cuticle=texture(leafNormal,st*.24);
+      n=normalize(n+proximity*.29*(cuticle.rgb*2.-1.));
+      pigment*=mix(1.,.63+.47*cuticle.a,proximity);
+    }
     float transmission=max(0.,dot(-ray,l))*(1.-abs(dot(n,l)));
     float glint=pow(max(dot(n,normalize(l+ray)),0.),20.);
     vec3 sky=mix(vec3(.26,.42,.44),vec3(.69,.78,.88),n.y*.5+.5);
     vec3 sunlit=vec3(1.21,1.02,.65)*sun*(.2+max(0.,dot(n,l))+.65*transmission);
-    outColor=vec4(pigment*(sky+sunlit)*vShade*(.74+.49*clusters)+sun*glint*.14,1.);
+    outColor=vec4(pigment*(sky+sunlit)*vShade*(.60+.68*clusters)+sun*(glint*.045+
+      pigment*vec3(1.12,1.,.46)*pow(max(dot(-ray,l),0.),3.)*${finishes.leaf.transmission}),1.);
     return;
   }
   if(id==36. || id==37.){
@@ -420,17 +428,23 @@ void illuminate(){
   // requiring tangent attributes in the compact tree vertex format.
   vec3 detailN=geometric;
   float textureAO=1.0;
-  if(id<5.5){
+  float closeWeight=1.-smoothstep(16.,105.,distance(eye,vWorld));
+  if(id<5.5&&closeWeight>0.){
     vec4 normalTex=leafy?texture(leafNormal,texUv):texture(barkNormal,texUv);
     vec3 mapN=normalTex.xyz*2.-1.;
+    if(!leafy&&closeWeight>.3){
+      vec4 micro=texture(barkNormal,texUv*3.7+vec2(.18,.41));
+      mapN.xy+=.26*(micro.xy*2.-1.)*smoothstep(.3,.88,closeWeight);
+      normalTex.a*=.69+.31*micro.a;
+    }
     // Derivative cotangent frame supports mirrored UVs and origin rebasing.
     vec3 dx=dFdx(vWorld),dy=dFdy(vWorld);
     vec2 du=dFdx(texUv),dv=dFdy(texUv);
     vec3 px=cross(dy,geometric),py=cross(geometric,dx);
     vec3 T=px*du.x+py*dv.x,B=px*du.y+py*dv.y;
     float scale=inversesqrt(max(1e-16,max(dot(T,T),dot(B,B))));
-    detailN=normalize(geometric+scale*(leafy?.36:.78)*(T*mapN.x+B*mapN.y));
-    textureAO=normalTex.a;
+    detailN=normalize(geometric+scale*closeWeight*(leafy?.36:.69)*(T*mapN.x+B*mapN.y));
+    textureAO=mix(1.,normalTex.a,closeWeight);
   }
   float moss=step(1.5,id)*step(id,2.5);
   float vine=step(2.5,id)*step(id,3.5);
@@ -456,7 +470,7 @@ void illuminate(){
     if(id==4. && vShade<.69 && texel.g<.11)discard;
     if(id==0.)base*=mix(vec3(1.12,.94,.80),vec3(.67,.90,.82),climate.y);
   }
-  float damp=(1.-exposure)*(.55+.45*textureAO);
+  float damp=clamp((1.-exposure)*(.55+.45*textureAO)+.21*(1.-textureAO)+.14*climate.y,0.,1.);
   if(leafy) base*=mix(vec3(.57,1.1,.88),vec3(1.65,1.06,.53), exposure);
   else if(id<.5) base=mix(base,base*vec3(.56,1.29,.61),
     damp*smoothstep(.16,.92,geometric.y)*(.5+.5*sin(vWorld.x*2.+vWorld.z)));
@@ -577,14 +591,18 @@ export function makeTextureData(kind, size = 1024) {
         0.32;
       let h, r, g, b;
       if (!kind) {
-        const groove = Math.sin((u * 38 + Math.sin(v * 4 * Math.PI) * 0.16) * Math.PI * 2);
-        const fine = Math.sin((u * 149 + Math.sin(v * 10 * Math.PI) * 0.07) * Math.PI * 2);
-        const fissure = Math.pow(Math.max(0, Math.sin((u * 9 + v * 2) * Math.PI * 2)), 18);
-        h = 0.48 + groove * 0.13 + fine * 0.035 - fissure * 0.23 + n0 * 0.12 + n1 * 0.08;
+        // Distort the periodic grain across a hierarchy of split scales.
+        const tau=2*Math.PI;
+        const warp=.031*Math.sin(tau*(3*v+u))+.009*Math.sin(tau*(11*v-5*u))+.002*n1;
+        const groove = Math.sin((u+warp)*38*tau);
+        const fine = Math.sin(((u+warp) * 149 + Math.sin(v * 10 * Math.PI) * 0.07) * Math.PI * 2);
+        const fissure = Math.max(0,Math.sin(tau*(11*(u+warp)+v)))**14*(.7+.5*n0);
+        const lamella=Math.max(0,Math.cos(tau*(43*(u+warp)-3*v)+n1*4))**4;
+        h = 0.46 + .074*lamella + groove * 0.13 + fine * 0.035 - fissure * 0.23 + n0 * 0.12 + n1 * 0.08;
         const warm = 0.5 + 0.5 * Math.sin(u * 6.2831853 * 5 + Math.sin(v * 6.2831853 * 3));
-        r = 94 + groove * 25 + fine * 9 + fissure * 34 + n0 * 35 + n1 * 20 + warm * 14;
-        g = 58 + groove * 16 + fine * 7 + fissure * 25 + n0 * 27 + n1 * 18 + warm * 10;
-        b = 36 + groove * 10 + fine * 5 + fissure * 13 + n0 * 20 + n1 * 16 + warm * 8;
+        r = 94 + groove * 25 + fine * 9 - fissure * 56 + 22*lamella + n0 * 35 + n1 * 20 + warm * 14;
+        g = 58 + groove * 16 + fine * 7 - fissure * 39 + 16*lamella + n0 * 27 + n1 * 18 + warm * 10;
+        b = 36 + groove * 10 + fine * 5 - fissure * 24 + 10*lamella + n0 * 20 + n1 * 16 + warm * 8;
         // Fine amber fibers, pale weathered ridges and dark bark fissures.
         const ridge = Math.pow(Math.max(0, groove), 12);
         r += ridge * 29;

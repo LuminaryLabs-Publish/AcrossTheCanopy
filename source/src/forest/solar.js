@@ -237,7 +237,7 @@ precision highp float;
 in vec3 vNormal; in vec3 vWorld; in vec2 vUv; in float vShade;
 flat in float vMaterial;
 uniform vec3 eye;
-uniform sampler2D barkMap;
+uniform sampler2D barkMap,barkNormal,leafMap;
 uniform sampler2D fibres;
 out vec4 outColor;
 ${sunlightGLSL}
@@ -276,16 +276,29 @@ void main(){
    vec4 tuft=texture(fibres,q*.018);
    vec4 threads=texture(fibres,q*.29+tuft.gb*.17);
    vec3 n=normalize(vNormal+.39*(threads.bgr-.5)+.55*(tuft.rgb-.5));
-   float light=.53+.49*max(0.,dot(n,normalize(vec3(-.43,1.,.37))));
+   if(dot(n,ray)>0.)n=-n;
+   vec3 warm=normalize(vec3(-.43,1.,.37));
+   float wetFilm=smoothstep(.26,.77,.31*tuft.b+.69*threads.g);
+   float gloss=mix(${finishes.mycelium.roughness},${finishes.mycelium.wet},wetFilm);
+   float light=.27+.63*max(0.,dot(n,warm))+.12*max(0.,-n.y);
    float curl=sin(6.*tuft.g+threads.g*3.7+.49*q.x+.24*q.y);
    float filaments=smoothstep(.76,1.,curl)*threads.b;
    vec3 skin=vec3(vUv,vShade)*(.5+.72*tuft.r+.38*threads.g);
-   vec3 c=(skin+vec3(.35,.27,.17)*filaments)*light;
+   vec3 mat=texture(fibres,p.zy*.091+threads.bg*.11).rgb;
+   float capillary=1.-smoothstep(.015,.094,abs(mat.x-mat.y+.11*(threads.g-.5)));
+   vec3 c=(skin*(.76+.42*mat.z)+vec3(.42,.34,.21)*(filaments+.41*capillary))*light;
+   c+=canopyGloss(n,-ray,warm,gloss)*(.27+.68*wetFilm);
+   c+=vec3(.07,.18,.17)*pow(clamp(1.+dot(n,ray),0.,1.),3.)*wetFilm;
    if(vMaterial==41.){
      vec4 ripple=texture(fibres,q*.081+vec2(.012,-.007)*weather.w);
      float up=clamp(-dot(ray,normalize(vNormal+.17*(ripple.rgb-.5))),0.,1.);
      c=mix(vec3(.038,.19,.17),vec3(.33,.59,.54),pow(1.-up,2.))+.13*ripple.g;
-     c+=.33*pow(max(0.,ripple.g),6.);
+     vec3 wave=normalize(n+.34*(ripple.bgr-.5)+.16*(threads.rgb-.5));
+     vec3 reflected=reflect(ray,wave);
+     vec3 bank=texture(fibres,q*.005+reflected.xz*.16).rgb;
+     c=mix(vec3(.012,.105,.096)*(.64+.58*threads.r),vec3(.32,.41,.32)*bank*1.5,
+       .22+.78*pow(1.-up,3.));
+     c+=canopyGloss(wave,-ray,warm,${finishes.water.roughness})*.62+.11*pow(ripple.g,5.);
    }
    vec2 flow=q*.009+vec2(0.,-.005)*weather.w;
    float vapour=texture(fibres,flow).g;
@@ -357,7 +370,16 @@ void main(){
      // In the root belt, exposed sapwood, mineral streaks and stain replace sunlit moss.
      float deep=smoothstep(950.,13500.,-p.y);
      float fissures=smoothstep(.65,.94,furrow)*smoothstep(.3,.77,grain.b);
-     bark*=1.-.38*fissures;
+     float close=1.-smoothstep(22.,138.,dist);
+     if(close>0.){
+       vec2 uv=st*vec2(.126,.037)+grain.rg*.083;
+       vec4 pores=texture(barkNormal,uv);
+       vec3 tangent=normalize(cross(abs(n.y)<.92?vec3(0.,1.,0.):vec3(1.,0.,0.),n));
+       n=normalize(n+close*(tangent*(pores.x-.5)+cross(n,tangent)*(pores.y-.5))*.81);
+       bark*=mix(vec3(1.),(.44+4.4*texture(barkMap,uv).rgb)*pores.a,close);
+       facing=mix(facing,max(0.,dot(n,sun)),close);
+     }
+     bark*=1.-.49*fissures;
      bark+=deep*.084*vec3(.96,.73,.5)*smoothstep(.32,.71,wet);
      velvet=mix(velvet,vec3(.21,.18,.125)*(.48+.85*mat.g),deep);
      base=mix(bark,velvet*fuzz,mossWeight*(1.-.55*deep));
@@ -365,6 +387,10 @@ void main(){
    }
    if(vMaterial==30.){
      float rough=leafSurface(p,n,dist);
+     if(dist<142.){
+       vec3 dye=texture(leafMap,st*.13).rgb;
+       base*=mix(vec3(.67,.77,.54)+dye*1.55,vec3(1.),smoothstep(18.,142.,dist));
+     }
      float upper=smoothstep(-.7,.78,n.y);
      base*=mix(vec3(.54,.71,.68),vec3(1.19,1.09,.84),upper);
      base*=clamp(.96+.81*rough,.52,1.45);

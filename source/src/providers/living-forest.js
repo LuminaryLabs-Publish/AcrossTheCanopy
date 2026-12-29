@@ -528,6 +528,8 @@ export function createLivingForest(canvas, graphics, expedition = null) {
       use(wood);
       solarData(wood,next);
       gl.uniform1i(loc(wood,'barkMap'),0);
+      gl.uniform1i(loc(wood,'barkNormal'),1);
+      gl.uniform1i(loc(wood,'leafMap'),2);
       gl.uniform1i(loc(wood,'fibres'),8);
       // Static rows and horizon tiles stay in their original buffer space.
       // Only the camera-relative translation changes on an origin crossing.
@@ -550,6 +552,7 @@ export function createLivingForest(canvas, graphics, expedition = null) {
       gl.activeTexture(gl.TEXTURE10);
       gl.bindTexture(gl.TEXTURE_2D,botanicalMap);
       gl.uniform1i(loc(leaves,'vegetation'),10);
+      gl.uniform1i(loc(leaves,'leafNormal'),3);
       gl.uniform3fv(loc(leaves,'breeze'),next.breeze);
       shifted(leaves,next.plants);
     }

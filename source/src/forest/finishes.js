@@ -4,6 +4,8 @@ export const finishes = {
   bark:     {roughness:.86, metallic:0, relief:.035, repeat:2.4},
   leaf:     {roughness:.52, metallic:0, transmission:.46, repeat:.32},
   moss:     {roughness:.94, metallic:0, relief:.012, repeat:.21},
+  mycelium: {roughness:.64, metallic:0, relief:.019, wet:.28, repeat:.72},
+  water:    {roughness:.20, metallic:0, repeat:3.7},
   fungi:    {roughness:.43, metallic:0, transmission:.24, repeat:.58},
   timber:   {roughness:.62, metallic:0, relief:.004, repeat:1.8},
   hemp:     {roughness:.91, metallic:0, relief:.002, repeat:.045},

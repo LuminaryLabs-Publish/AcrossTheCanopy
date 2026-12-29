@@ -32,7 +32,7 @@ in vec3 vWorld, vNormal;
 in vec2 vUv;
 flat in float kind,tone;
 uniform vec3 eye;
-uniform sampler2D vegetation;
+uniform sampler2D vegetation,leafNormal;
 out vec4 outColor;
 ${sunlightGLSL}
 ${dielectric}
@@ -58,14 +58,20 @@ void main(){
     base+=vec3(.36,.29,.086)*(1.-smoothstep(.005,.023,t))+.066*veins;
   }
   vec3 n=normalize(vNormal);
+  float close=1.-smoothstep(10.,72.,dist);
+  if(close>0.){
+    vec4 wax=texture(leafNormal,vUv*vec2(1.,1.65));
+    n=normalize(n+close*.27*(wax.rgb*2.-1.));
+    base*=mix(1.,.41+.74*wax.a,close);
+  }
   vec3 sun=normalize(vec3(-.68,1.,.38));
-  float scatter=.49+.55*abs(dot(n,sun))+.12*pow(max(0.,-dot(ray,sun)),4.);
+  float scatter=.39+.64*abs(dot(n,sun))+.12*pow(max(0.,-dot(ray,sun)),4.);
   float ao=mix(.54,1.18,smoothstep(.0,.74,vUv.y));
   if(kind==32.)ao=.88+.33*vUv.y;
   if(dot(n,ray)>0.)n=-n;
   float transmission=max(0.,dot(-n,sun))*pow(max(0.,dot(ray,sun)),3.);
   vec3 color=base*tone*ao*(vec3(.28,.38,.47)+vec3(.89,.88,.62)*scatter);
-  color+=base*vec3(1.04,1.,.39)*transmission*${finishes.leaf.transmission};
+  color+=base*vec3(1.42,1.21,.38)*transmission*${finishes.leaf.transmission};
   color+=canopyGloss(n,-ray,sun,${finishes.leaf.roughness})*ao;
   color+=vec3(.063,.077,.024)*smoothstep(.76,1.,vUv.y);
   vec3 mist=mix(mistColor(atmosphere.x),vaultMist(ray,dist),chamber);
