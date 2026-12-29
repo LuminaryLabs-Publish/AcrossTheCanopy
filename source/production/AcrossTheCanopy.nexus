@@ -99,6 +99,23 @@
       }
     },
     {
+      "id": "PlanetHistory",
+      "use": "PlanetHistory",
+      "version": "1",
+      "bind": {
+        "job": "input.job",
+        "Planet": "Planet.asset",
+        "FungalOcean": "FungalOcean.asset",
+        "Root": "Root.asset",
+        "Trunk": "Trunk.asset",
+        "WoodStructure": "WoodStructure.asset",
+        "WoodDecay": "WoodDecay.asset",
+        "WoodCollapse": "WoodCollapse.asset",
+        "WoodRenewal": "WoodRenewal.asset",
+        "WoodValidation": "WoodValidation.asset"
+      }
+    },
+    {
       "id": "Campaign",
       "use": "Campaign",
       "version": "1",

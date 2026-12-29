@@ -1,0 +1,105 @@
+import {createHash} from 'node:crypto'
+import {deflateRawSync,inflateRawSync} from 'node:zlib'
+import atlas from '../../data/forest-atlas.json' with {type:'json'}
+import {unit,planet,geosphere} from './planet.js'
+import {column,resources} from './fungal-ocean.js'
+import {hash} from '../regions/spatial-noise.js'
+
+// One row per representative tree. Regional history stores no mesh data.
+// All growth and nutrient pools use dry mass equivalents, in tonnes.
+export const fields='x z water heat nutrient support trait height radius mass stress disease hollow rot bark loss retained drift compact void links food young parent level buried aperture generation fire wind shade vitality'.split(' ')
+const stride=fields.length
+export const sha=x=>createHash('sha256').update(JSON.stringify(x)).digest('hex')
+export const names=['Living structure','Death and decay','Physical collapse','Biomass','Regeneration','Inheritance','Competition','Vertical forest','Connected regions','Planetary history']
+export const targets=[1,10,100,1000,10000,10000,10000,10000,10000,10000]
+export const ages=[1,1,1,1,1,3,10,30,100,160]
+export const checkPlanetHistory=c=>{
+  if(!Number.isInteger(c?.stop)||c.stop<1||c.stop>10)throw Error('Unknown history pass')
+}
+export function unpack(file){
+  const {digest,...plain}=file
+  if(sha(plain)!==digest||plain.schema!=='canopy.history/1'||targets[file.step-1]!==file.count)throw Error('History checksum mismatch')
+  const bytes=inflateRawSync(Buffer.from(file.cells,'base64'),{maxOutputLength:file.count*stride*4})
+  if(bytes.length!==file.count*stride*4)throw Error('Short forest history')
+  const array=new Float32Array(bytes.buffer,bytes.byteOffset,file.count*stride)
+  return Array.from({length:file.count},(_,i)=>Object.fromEntries(fields.map((f,k)=>[f,array[i*stride+k]])))
+}
+function pack(rows){
+  const data=new Float32Array(rows.length*stride)
+  rows.forEach((r,i)=>fields.forEach((f,k)=>{
+    const v=Math.fround(r[f]??0)
+    if(!Number.isFinite(v))throw Error('Nonfinite '+f+' at '+i)
+    data[i*stride+k]=v
+  }))
+  return deflateRawSync(Buffer.from(data.buffer),{level:3}).toString('base64')
+}
+export function anatomy(r,age){
+  const maturity=unit(age)
+  const growth=(1-Math.exp(-3.4*maturity))/(1-Math.exp(-3.4))
+  const radius=r.radius*Math.sqrt(growth)
+  const heart=radius*unit(.15+.62*maturity-.12*r.water)
+  const dry=Math.PI*radius**2*.43*r.height*growth*.525
+  const wet=dry*(1+.62*r.water)
+  const axial=wet*.00981/(Math.PI*radius**2||1)
+  const bending=.00061*(r.wind*28)**2*radius*(growth*r.height)**2/1e3
+  const stress=(axial/38+bending/(Math.PI*radius**3*.25*86||1))/Math.max(.15,r.support)
+  return {height:r.height*growth,radius,heart,sapwood:radius-heart,dry,wet,stress}
+}
+export function habitat(i,env){
+  const {ocean,trees,seed}=env,t=trees[i]
+  if(t){
+    const [x,,z]=t.socket,c=column(ocean,x,z)
+    return {x,z,water:t.support.uptake,heat:c.heat,nutrient:t.support.energy,support:t.support.strength,
+      height:t.height,radius:t.radius,wind:.42+.38*hash(seed,i,23,1),trait:t.capacity}
+  }
+  // A stable spiral makes every smaller census a prefix of the larger one.
+  const a=i*2.39996323,d=atlas.standSpacing*Math.sqrt(i/Math.PI)+625
+  const x=ocean.centre[0]+Math.cos(a)*d,z=ocean.centre[1]+Math.sin(a)*d
+  const c=column(ocean,x,z),v=resources(ocean,x,z),g=geosphere(seed,x,z)
+  const water=unit(.08+.57*g.water+.41*v.food)
+  const support=unit(.16+.64*v.mat+.24*hash(seed,i,23,2))
+  const trait=unit(.15+.64*Math.cbrt(water*support*(.05+v.food))+.21*hash(seed,i,23,3))
+  return {x,z,water,heat:c.heat,nutrient:v.food,support,trait,height:620*trait,radius:4+17*trait,wind:.2+.7*hash(seed,i,23,1)}
+}
+export function life(r,i,env){
+  const living=anatomy(r,1)
+  r.mass=living.dry
+  r.stress=living.stress
+  r.vitality=unit(.5*r.water+.5*r.nutrient)
+  r.loss=r.mass*unit(.42+.23*r.water)
+  r.retained=r.loss*.64
+  r.food=r.retained*.55
+  r.young=Math.min(r.food*.08,r.mass*.015)*r.support
+  r.generation=1
+}
+export const total=(rows,f)=>rows.reduce((a,r)=>a+f(r),0)
+export function checkRows(rows){
+  if(rows.some(r=>r.mass<=0||r.loss>r.mass||r.retained>r.loss||r.young>r.food||r.food>r.retained||r.young<0))throw Error('Invalid forest budget')
+}
+export function PlanetHistory(input,cfg){
+  checkPlanetHistory(cfg)
+  const {Trunk,Root,Planet,FungalOcean:ocean,WoodValidation,WoodRenewal,job}=input
+  const opts=job.history
+  if(!opts)return {schema:'canopy.history/1',status:'on demand'}
+  const step=opts.step
+  if(!Number.isInteger(step)||step<1||step>cfg.stop||!WoodValidation.summary.passed||!Trunk.trees.length)throw Error('Invalid historical stop')
+  const seed=Trunk.seed,previous=opts.previous
+  if((step>1)!==!!previous||previous&&(previous.seed!==seed||previous.step+1!==step))throw Error('Missing immediate predecessor')
+  const [x,z]=ocean.centre
+  const trees=Trunk.trees.slice().sort((a,b)=>Math.hypot(a.socket[0]-x,a.socket[2]-z)-Math.hypot(b.socket[0]-x,b.socket[2]-z))
+  const anchor=sha([Planet.position,Root.trees,Trunk,WoodValidation,WoodRenewal.summary,atlas])
+  if(previous&&anchor!==previous.anchor)throw Error('Control or atlas drift')
+  const count=targets[step-1],generations=ages[step-1]
+  const env={...input,step,ocean,trees,seed,generations}
+  const rows=previous?unpack(previous):[]
+  const start=rows.length
+  for(let i=start;i<count;i++)rows.push(habitat(i,env))
+  for(let i=0;i<count;i++)life(rows[i],i,env)
+  const extra={}
+  checkRows(rows)
+  const stats={trees:count,generations,meanHeight:Math.round(total(rows,r=>r.height)/count),
+    massTonnes:Math.round(total(rows,r=>r.mass)),regrowing:rows.filter(r=>r.young>0).length}
+  const plain={schema:'canopy.history/1',seed,step,count,generations,anchor,previous:previous?.digest??null,
+    inherited:start,reference:trees[0].id,stats,cells:pack(rows),...extra}
+  return {...plain,digest:sha(plain)}
+}

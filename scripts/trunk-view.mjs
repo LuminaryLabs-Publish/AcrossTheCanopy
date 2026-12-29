@@ -167,7 +167,7 @@ export function mountTrunks({gl,grid,attr,program,shaders,half,cx,cz,canvas,ocea
  let loads=!!book&&book.frames.length===1
  const isProof=()=>book?.frames[Math.floor(year)]?.label==='Validation'
  if(book){
-   year=book.frames.length-1
+   year=book.start??book.frames.length-1
    slider.step=.01
    const bar=document.querySelector('.marks')
    bar.replaceChildren()

@@ -1,0 +1,44 @@
+{
+  "id": "PlanetHistory",
+  "version": "1",
+  "inputs": {
+    "job": "object",
+    "Planet": "object",
+    "FungalOcean": "object",
+    "Root": "object",
+    "Trunk": "object",
+    "WoodStructure": "object",
+    "WoodDecay": "object",
+    "WoodCollapse": "object",
+    "WoodRenewal": "object",
+    "WoodValidation": "object"
+  },
+  "outputs": {
+    "asset": "object"
+  },
+  "steps": [
+    {
+      "id": "make",
+      "version": "1",
+      "use": "canopy.PlanetHistory",
+      "bind": {
+        "job": "input.job",
+        "Planet": "input.Planet",
+        "FungalOcean": "input.FungalOcean",
+        "Root": "input.Root",
+        "Trunk": "input.Trunk",
+        "WoodStructure": "input.WoodStructure",
+        "WoodDecay": "input.WoodDecay",
+        "WoodCollapse": "input.WoodCollapse",
+        "WoodRenewal": "input.WoodRenewal",
+        "WoodValidation": "input.WoodValidation"
+      },
+      "config": {
+        "stop": 1
+      }
+    }
+  ],
+  "publish": {
+    "asset": "make.asset"
+  }
+}

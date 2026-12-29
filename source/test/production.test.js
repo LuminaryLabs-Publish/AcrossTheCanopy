@@ -16,7 +16,7 @@ test('the running Engine identity matches the package and lock',()=>{
 });
 test('preflight fails closed on missing or unregistered operations and invalid parameters',()=>{
   const docs=loadDocuments();
-  assert.equal(docs.size,56);
+  assert.equal(docs.size,57);
   const runner=worldFactory();
   assert.throws(()=>runner.preflight({address:[1,2]}));
   assert.throws(()=>runner.preflight({size:16384}));
