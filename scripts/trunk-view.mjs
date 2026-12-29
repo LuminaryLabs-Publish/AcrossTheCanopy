@@ -206,7 +206,7 @@ export function mountTrunks({gl,grid,attr,program,shaders,half,cx,cz,canvas,ocea
  }
  function update(dt){
    if(playing&&book){
-     year=Math.min(stand.years.end,year+dt*.51)
+     year=Math.min(stand.years.end,year+dt*(book.frames[Math.floor(year)+1]?.motion?.length ? .12:.51))
      if(year>=stand.years.end)pause()
    }else if(playing){
      const near=stand.trees.some(t=>year>=t.fall-1.3&&year<=t.down)
@@ -214,6 +214,10 @@ export function mountTrunks({gl,grid,attr,program,shaders,half,cx,cz,canvas,ocea
      if(year>=stand.years.end)pause()
    }
    const frame=book?.frames[Math.floor(year)]
+   const motion=book?.frames[Math.floor(year)+1]?.motion
+   const elapsed=(year-Math.floor(year))*(motion?.length??0)
+   const moving=elapsed>0?motion[Math.floor(elapsed)]:null
+   const progress=(elapsed%1)**2
    if(previous===year)return
    previous=year
    slider.value=year
@@ -225,14 +229,14 @@ export function mountTrunks({gl,grid,attr,program,shaders,half,cx,cz,canvas,ocea
    ctx.setTransform(s,0,0,s,shadow.width/2,shadow.height/2)
    ctx.fillStyle='white';ctx.fillRect(-half,-half,half*2,half*2)
    ctx.lineCap='round'
-   for(const t of (frame?.trees??stand.trees)){
+   for(const t of (moving??frame?.trees??stand.trees)){
      const state=frame?{growth:1,phase:'fallen',rot:t.root?0:1}:sample(t,year)
      if(!state.growth)continue
      if(state.phase==='reclaimed')covered++
      else if(state.phase==='fallen')down++
      else if(state.phase==='dead'||state.phase==='falling')dead++
      else tall++
-     const pts=(t.path??line(t,state)).map(([x,y,z,r,f,d,w])=>[x-cx,y-ocean.datum,z-cz,r,f,d??0,w??0])
+     const pts=(t.path??line(t,state)).map(([x,y,z,r,f,d,w,end])=>[x-cx,y+(moving?(end-y)*progress:0)-ocean.datum,z-cz,r,f,d??0,w??0])
      let last,axis
      function ring(a,b,cap){
        for(const q of [a.p,b.p,a.r,b.r,a.n,b.n]){

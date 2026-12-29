@@ -67,6 +67,43 @@
         "image": "ccce5a16a8c1f063c1a5cda14ad4c54e1ec3372e1f6a60a7c350615a35d2a5f6",
         "alternate": "ed14b95992d1aa89348f2d1337a613659eb2c5eff5ef8c4efeb4f41a8b27b981"
       }
+    },
+    "WoodCollapse": {
+      "id": "kit-cb5e66579c7676869aad",
+      "build": "ab57aee1597ff84099b256392eef92515c3ac536ed01ab9b1caa7e7235130c84",
+      "output": "sha256:c4d28d08efeea4d70aeab544857cff05e4e80b99b278005d6080d8f1d5f65380",
+      "hash": "9b6bf3e61d0220b6c9beee824f25c897794cf67c7d4ff429619e65f946d09d0d",
+      "summary": {
+        "weight": 27989.305141110653,
+        "ground": 27989.30514111066,
+        "logs": 98,
+        "sections": 2308,
+        "breaks": 69,
+        "split": 22,
+        "impacts": 4,
+        "rounds": 7,
+        "unstable": 0,
+        "debris": 5,
+        "dry": 2198280051.2933016,
+        "maxDrop": 126.29035631084844
+      },
+      "shot": {
+        "gpu": "ANGLE (NVIDIA, NVIDIA GeForce RTX 4070 SUPER (0x00002783) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+        "width": 3840,
+        "height": 2160,
+        "pose": [
+          235,
+          246,
+          -176,
+          0.82,
+          -0.43
+        ],
+        "frame": "Collapse",
+        "source": "ca0e64fef5c4a87ab9dc59f3dc717f957b63dc65514fe48dd0bbf192472b7e98",
+        "error": 0,
+        "image": "a90492b52ff7f20906c1dbd15311d5015a843cc37ac58139f5da373935387288",
+        "alternate": "e0dd8c0c53e73c8c6cdc7a21db98cf6ac0b001fe9be3ac066a5e46b487f6a78f"
+      }
     }
   }
 }

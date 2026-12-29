@@ -65,6 +65,16 @@
       }
     },
     {
+      "id": "WoodCollapse",
+      "use": "WoodCollapse",
+      "version": "1",
+      "bind": {
+        "job": "input.job",
+        "WoodDecay": "WoodDecay.asset",
+        "FungalOcean": "FungalOcean.asset"
+      }
+    },
+    {
       "id": "Campaign",
       "use": "Campaign",
       "version": "1",

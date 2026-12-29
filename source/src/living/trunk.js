@@ -100,8 +100,7 @@ function heading(t,standing,storm,o){
 const down={drop:1,growth:1,age:0}
 // Upper envelope of all earlier logs. Interpolate between neighbouring
 // centreline samples to avoid missing oblique crossings.
-export function floorAt(o,x,z,r,logs){
-  const mat=matSurface(o,x,z)
+export function floorAt(o,x,z,r,logs,mat=matSurface(o,x,z),visit){
   let base=(mat??o.datum)+r,source=mat===null?'water':'mat'
   for(const {id,points,bounds} of logs){
     if(x<bounds[0]-r||z<bounds[1]-r||x>bounds[2]+r||z>bounds[3]+r)continue
@@ -112,6 +111,7 @@ export function floorAt(o,x,z,r,logs){
       const R=r+a[3]+u*(b[3]-a[3])
       if(D>R*R)continue
       const y=a[1]+u*(b[1]-a[1])+sqrt(R*R-D)
+      visit?.(id,i-1+u,y)
       if(y>base){base=y;source=id}
     }
   }

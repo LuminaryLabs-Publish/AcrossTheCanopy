@@ -22,7 +22,7 @@ const topics=local('knowledge/index.json')
 const matched=(q,words)=>words.some(w=>q.includes(w))
 function route(query){
  const q=query.toLowerCase()
- const ids=Object.keys(topics).map(id=>[id,topics[id].filter(w=>q.includes(w)).length+(q.startsWith(id)?5:0)])
+ const ids=Object.keys(topics).map(id=>[id,topics[id].filter(w=>w==='collapse'?/\bcollapse\b/.test(q):q.includes(w)).length+(q.startsWith(id)?5:0)])
  .filter(([,n])=>n).sort((a,b)=>b[1]-a[1]).slice(0,spec.limit).map(([id])=>id)
  const intent=Object.entries({debug:['debug','error','broken'],validate:['test','validate'],review:['compare','review'],plan:['plan'],implement:['build','implement','fix'],design:['design'],reconcile:['update','record']}).find(([,words])=>matched(q,words))?.[0]??'understand'
  return {intent,topics:ids.length?ids:['architecture']}

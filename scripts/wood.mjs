@@ -14,7 +14,7 @@ export function frame(asset,label){
       return [...p.slice(0,4),v.cover??0,v.rot??0,Math.max(.00001,v.ratio)]
     })
     const height=path.slice(1).reduce((s,b,i)=>s+Math.hypot(...b.slice(0,3).map((x,j)=>x-path[i][j])),0)
-    return {path,height,phase:l.phase,direction:l.direction}
+    return {id:l.id,path,height,phase:l.phase,direction:l.direction}
   })
   return {trees,year:asset.year,label,note:asset.note??(trees.length+' fallen logs  /  '+asset.summary.sections+' sections')}
 }
@@ -48,6 +48,20 @@ if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
     }
   }
   const frames=stops.map(k=>frame(assets[k],k.slice(4)))
+  if(assets.WoodCollapse){
+    const d=frames.find(f=>f.label==='Decay')
+    const c=frames.find(f=>f.label==='Collapse')
+    const bodies=new Map(d.trees.map(t=>[t.id,t]))
+    const erosion=assets.WoodCollapse.erosion
+    c.motion=assets.WoodCollapse.history.map(h=>h.poses.map(([id,start,n,a,b,y,z])=>{
+      const t=bodies.get(id),src=t.path.slice(start,start+n+1)
+      const path=src.map((p,i)=>{
+        const curve=p[1]-src[0][1]*(1-i/n)-src[n][1]*i/n
+        return [p[0],curve+a+(b-a)*i/n,p[2],p[3]*(1-erosion*p[5]),...p.slice(4),curve+y+(z-y)*i/n]
+      })
+      return {...t,path,height:t.height*n/(t.path.length-1)}
+    }))
+  }
   const camera=[235,246,-176,.82,-.43]
   parent.trunks.book={source:saved.source,camera,frames}
   const volume=bakeVolume(ocean,patch.half)

@@ -1,0 +1,33 @@
+{
+  "id": "WoodCollapse",
+  "version": "1",
+  "inputs": {
+    "job": "object",
+    "WoodDecay": "object",
+    "FungalOcean": "object"
+  },
+  "outputs": {
+    "asset": "object"
+  },
+  "steps": [
+    {
+      "id": "make",
+      "version": "1",
+      "use": "canopy.WoodCollapse",
+      "bind": {
+        "job": "input.job",
+        "WoodDecay": "input.WoodDecay",
+        "FungalOcean": "input.FungalOcean"
+      },
+      "config": {
+        "impact": 1.4,
+        "crack": 0.36,
+        "erode": 0.38,
+        "shock": 0
+      }
+    }
+  ],
+  "publish": {
+    "asset": "make.asset"
+  }
+}

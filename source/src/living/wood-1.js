@@ -74,16 +74,22 @@ export function solve(logs,cfg){
     l.weight=sum(loads,v=>v.force)
     weight+=l.weight
     loads.push(...incoming)
-    const seats=bearings(l.contacts)
+    const resolved=l.contacts[0]?.force!==undefined
+    const seats=resolved?l.contacts.map(c=>({...c})):bearings(l.contacts)
     if(!seats.length)throw Error('No contact '+l.id)
-    const {total,centre,error}=reactions(loads,seats)
+    const {total,centre,error}=resolved?{
+      total:sum(loads,p=>p.force),
+      centre:sum(loads,p=>p.at*p.force)/sum(loads,p=>p.force),
+      error:sum(loads,p=>p.at*p.force)-sum(seats,b=>b.at*b.force)
+    }:reactions(loads,seats)
+    if(Math.abs(total-sum(seats,b=>b.force))>1e-5)throw Error('Broken load path')
     l.carried=total-l.weight;l.centre=centre;l.unbalanced=Math.abs(error)/Math.max(1,total)
     l.seats=seats
     pending.delete(l.id)
     for(const b of seats){
       if(b.on==='mat'||b.on==='water'){ground+=b.force;continue}
       if(!pending.has(b.on))throw Error('Missing or cyclic bearing '+b.on)
-      const at=station(interp(p,b.at),map.get(b.on).points)
+      const at=b.target??station(interp(p,b.at),map.get(b.on).points)
       pending.get(b.on).push({at,force:b.force})
       b.target=at
     }

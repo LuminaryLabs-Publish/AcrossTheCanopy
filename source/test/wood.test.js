@@ -5,7 +5,7 @@ import {loadDocuments} from '../production/runtime.mjs'
 import {reactions,WoodStructure,sum} from '../src/living/wood-1.js'
 const site={seed:41731,address:[0,0,-18]}
 let run
-const fixture=()=>run??=worldFactory().wood('WoodDecay',site)
+const fixture=()=>run??=worldFactory().wood('WoodCollapse',site)
 
 test('a span carries point loads in proportion to distance and flags an overhang',()=>{
  const seats=()=>[0,10].map(at=>({at,force:0}))
@@ -56,4 +56,36 @@ test('dry mass and additional water reconcile as the same covered patch weakens'
  assert.ok(Math.abs(a.summary.weight-(b.summary.dry+b.summary.loss)*a.cfg.gravity/1e6)<1e-6)
  assert.ok(b.logs.every((l,j)=>l.sections.every((s,i)=>s.dry<=a.logs[j].sections[i].dry&&s.sound>0&&s.rot<=1)))
  assert.ok(Math.abs(b.summary.weight-b.summary.ground)<1e-6)
+})
+
+import {envelope} from '../src/living/pile.js'
+const bearingPlane=(samples,at)=>{
+ const pos=[0,0]
+ envelope(samples.map(v=>({i:0,j:-1,x:v.at,b:v.base,at:v.at})),pos,0,at)
+ return {offset:pos[0],pitch:pos[1]}
+}
+test('removing a bearing drops the span and leaves the distant bed intact',()=>{
+ const points=[0,2,5,9].map((at,i)=>({at,base:[0,8,3,0][i],on:'mat'}))
+ const a=bearingPlane(points,4),b=bearingPlane(points.filter(p=>p.at!==2),4)
+ assert.ok(a.offset+a.pitch*4>b.offset+b.pitch*4)
+ assert.ok(points.every(p=>a.offset+a.pitch*p.at>=p.base-1e-7))
+})
+test('a cascade transfers loads to surviving pieces without duplicating a section',async()=>{
+ const {assets}=await fixture(),a=assets.WoodCollapse,b=assets.WoodDecay
+ assert.ok(a.summary.breaks>0&&a.summary.rounds>1)
+ assert.equal(a.logs.length,b.logs.length+a.events.length)
+ assert.ok(Math.abs(a.summary.dry-b.summary.dry)<1e-4)
+ assert.ok(Math.abs(a.summary.weight-a.summary.ground)<1e-6)
+ assert.equal(a.summary.unstable,0)
+ const seen=new Set(['mat','water'])
+ for(const p of a.logs){
+   assert.ok(p.contacts.length&&p.contacts.every(c=>seen.has(c.on)))
+   assert.ok(!seen.has(p.id));seen.add(p.id)
+   assert.ok(p.debris||p.sections.every(v=>v.ratio<=1))
+ }
+ for(const log of b.logs){
+   const pieces=a.logs.filter(p=>p.origin===log.id)
+   assert.deepEqual(pieces.flatMap(p=>p.sections.map((q,j)=>j+p.first)),log.sections.map((q,j)=>j))
+ }
+ assert.ok(a.events.every(e=>e.peak>1))
 })
