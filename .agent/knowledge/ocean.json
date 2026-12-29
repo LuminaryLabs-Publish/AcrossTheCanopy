@@ -1,18 +1,20 @@
 {
   "version": 1,
   "id": "ocean",
-  "intent": "Inspect the fungal ocean before any roots grow.",
-  "gap": "The forest does not yet consume the ocean.",
-  "action": "Run the FungalOcean factory alone. Compare identical viewpoints after changing supply or maturity.",
+  "intent": "Inspect a connected fungal ocean with irregular mycelium clumps, deep galleries and steaming pools before any roots grow.",
+  "gap": "Authoring only. The live forest does not consume this volume.",
+  "action": "Stop after FungalOcean. Inspect Above, Surface and Deep from one v2 checkpoint. Check shafts, galleries, roofs, steam and edges before accepting a revision.",
   "source": "docs/FUNGAL-OCEAN.md",
-  "basis": "Stage 01 only",
+  "basis": "Stage 01 only, FungalOcean/2",
   "factories": [
     "Planet",
     "FungalOcean"
   ],
   "files": [
     "source/src/living/fungal-ocean.js",
-    "scripts/ocean.mjs"
+    "scripts/ocean.mjs",
+    "scripts/ocean-view.mjs",
+    "scripts/inspect-ocean.mjs"
   ],
   "test": "test/ocean.test.js"
 }

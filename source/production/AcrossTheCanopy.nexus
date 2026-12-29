@@ -19,7 +19,7 @@
     {
       "id": "FungalOcean",
       "use": "FungalOcean",
-      "version": "1",
+      "version": "2",
       "bind": {
         "job": "input.job",
         "Planet": "Planet.asset"

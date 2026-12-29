@@ -19,7 +19,7 @@ import {resources} from '../src/living/field.js';
 import {skywell,wind,fire} from '../src/living/weatherfront.js';
 import {encounter,gameState} from '../src/living/expedition.js';
 import {chartWorld,bindCampaign,currentRecipe} from '../src/living/foundations.js';
-import {fungalOcean,oceanControls} from '../src/living/fungal-ocean.js';
+import {fungalOcean,oceanControls,checkNetwork} from '../src/living/fungal-ocean.js';
 import {planet,succession,skyState} from '../src/living/planet.js';
 import {season} from '../src/living/seasons.js';
 import {signalMast,hangingNursery} from '../src/living/landmarks.js';
@@ -45,6 +45,7 @@ export function normalize(input={}) {
 // The JS operations declare their own ports. Changing a recipe cannot
 // silently change the registered signature, drop inputs, or swap assets
 // merely because two dependencies happen to be typed as objects.
+const operationVersion=id=>id==='FungalOcean'?'2':'1';
 const ports={
   Planet:[],FungalOcean:['Planet'],Campaign:['Planet'],Skywell:['Planet'],Wind:['Skywell'],Fire:['Skywell','Wind'],Geometry:['Planet'],Variation:['Geometry'],PBRMaterials:['Variation'],TextureGeneration:['PBRMaterials'],LOD:['Geometry'],
   Bark:['TextureGeneration'],Branch:['Variation','Skywell'],Root:['Branch'],Leaf:['TextureGeneration','Variation'],
@@ -71,7 +72,7 @@ function checkGraph(root,documents){
   for(const step of root.steps){
     const id=step.use,doc=documents.get(id),make=doc?.steps?.[0];
     if(!doc||seen.has(id)||step.id!==id||!Object.hasOwn(ports,id))throw Error('Missing or duplicate factory '+id);
-    if(doc.id!==id||doc.version!=='1'||step.version!==doc.version||doc.steps.length!==1||
+    if(doc.id!==id||doc.version!==operationVersion(id)||step.version!==doc.version||doc.steps.length!==1||
         make?.use!=='canopy.'+id||make.version!==doc.version||doc.publish?.asset!==make.id+'.asset')
       throw Error('Unexpected operation '+make?.use+' or version for '+id);
     const keys=['job',...ports[id]];
@@ -259,11 +260,11 @@ export function worldFactory(documents=loadDocuments()) {
     const doc=documents.get(id);
     if(!doc||!root.steps.some(s=>s.use===id))throw Error('Missing factory '+id);
     const inputs=Object.fromEntries(['job',...ports[id]].map(k=>[k,'object']));
-    return provider('canopy.'+id,inputs,args=>{
-      const asset=produce(args);
+    return {...provider('canopy.'+id,inputs,(args,run)=>{
+      const asset=id==='FungalOcean'?produce(args,run.config):produce(args);
       state.assets[id]=asset;
       return {asset};
-    });
+    }),version:operationVersion(id),...(id==='FungalOcean'?{validateConfig:checkNetwork}:{})};
   });
   // A stop is a projection of the authored graph, not a second scheduler.
   const stop={...root,id:'OceanCheckpoint',steps:root.steps.slice(0,2),

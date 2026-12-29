@@ -29,6 +29,130 @@ vec4 project(vec3 p){
   return vec4(lens*dot(d,side)/aspect,lens*dot(d,up),1.0001*w-.24,w);
 }
 `,
+resolveF:`in vec2 screen;
+uniform highp sampler3D brick;
+uniform sampler2D warmth;
+uniform vec4 dims; // size, slices, top, step
+uniform vec4 habitat; // pitch, phase, tier, depth
+uniform vec2 origin;
+uniform float life;
+float pore(vec3 p){
+ vec3 q=vec3(p.xz+halfWidth,dims.z-p.y)/dims.w;
+ return (textureLod(brick,(q+.5)/dims.xxy,0.).r*255.-128.)*.5;
+}
+vec2 bore(vec3 p){
+ float h=habitat.y;
+ vec2 shift=vec2(24.*sin(p.y*.009+h)+11.*cos(p.y*.021-h),29.*cos(p.y*.008+h)+9.*sin(p.y*.017));
+ vec2 c=p.xz+origin-shift;
+ return c-habitat.x*round(c/habitat.x);
+}
+float level(float y){return clamp(round(-y/habitat.z),0.,habitat.w);}
+float heat(vec2 p,float layer){
+ return min(1.,textureLod(warmth,.5+p/(dims.w*dims.x),0.).r+.034*layer)*life;
+}
+// Integrate vapour up to the first surface. Pool, heat and occlusion
+// samples are all taken from the same volume as the camera.
+vec4 steam(vec3 ray,float t){
+ float layer=level(eye.y);
+ float y0=-layer*habitat.z;
+ float low=0.,high=min(t,max(360.,eye.y*2.));
+ float start=(y0-eye.y)/ray.y,end=(y0+60.-eye.y)/ray.y;
+ if(abs(ray.y)>.0001){low=max(0.,min(start,end));high=min(high,max(start,end));}
+ if(high<=low||life==0.)return vec4(0.);
+ float stride=(high-low)/36.,od=0.;
+ vec3 light=vec3(0.);
+ float jitter=.43+.14*hash(gl_FragCoord.xy);
+ for(int j=0;j<36;j++){
+   vec3 q=eye+ray*(low+stride*(float(j)+jitter));
+   float y=q.y-y0;
+   vec2 pt=q.xz;
+   float h=heat(pt,layer);
+   if(h<=.49)continue;
+   float activeHeat=smoothstep(.49,.91,h);
+   vec3 base=vec3(pt.x,y0,pt.y);
+   if(pore(base)<0.||length(bore(base))<55.)continue;
+   vec2 drift=pt*.14+vec2(.39*sin(.13*y+pt.x*.06),.1*y);
+   float detail=noise(drift*1.86-clock*.3);
+   float cloud=noise(.46*drift+vec2(.13*sin(y*.24),-clock*.11)+detail*.65);
+   float trail=noise(pt*.041+vec2(.16*sin(.21*y-clock*.36+pt.y*.18),detail*.32));
+   float body=smoothstep(.59,.91,.55*cloud+.45*trail);
+   float core=smoothstep(.54,.78,noise(pt*.064+.12*detail+vec2(.08*cos(y*.42),.15*sin(y*.22))));
+   float dens=activeHeat*(.00065+.011*body+.085*core*cloud*cloud)*exp(-y/16.)*(1.-smoothstep(39.,60.,y));
+   float a=exp(-od)*(1.-exp(-stride*dens));od+=stride*dens;
+   light+=a*mix(vec3(.26,.54,.59),vec3(.65,.53,.29),.5*trail+.3*cloud);
+ }
+ return vec4(light,1.-exp(-od));
+}
+
+uniform sampler2D scene;
+uniform highp sampler2D depthMap;
+out vec4 color;
+void main(){
+ vec2 uv=screen*.5+.5;
+ vec3 rd=normalize(front*lens+side*screen.x*aspect+up*screen.y);
+ float depth=texture(depthMap,uv).r;
+ float t=.12/((1.00005-depth)*dot(rd,front));
+ vec3 c=texture(scene,uv).rgb;
+ if(!survey){
+   vec4 cloud=steam(rd,t);
+   vec3 halo=textureLod(scene,uv,3.).rgb*.59+textureLod(scene,uv,5.).rgb*.41;
+   c=mix(c,halo,.045)+.29*max(halo-.46,vec3(0.));
+   c=mix(c,sqrt(cloud.rgb/max(.0001,cloud.a)),cloud.a);
+   c*=1.064-.145*dot(screen,screen);
+ }
+ color=vec4(c,1.);
+}`,
+fiberV:`layout(location=0) in vec2 param;
+layout(location=1) in vec4 sprout;
+layout(location=2) in vec4 graft;
+layout(location=3) in vec4 genes;
+out vec3 pos;
+out vec4 strand;
+out vec3 exterior;
+vec3 path(float u){
+ float t=genes.y;
+ vec3 c=mix(sprout.xyz,graft.xyz,u);
+ float bow=4.*u*(1.-u);
+ float twist=genes.z+u*genes.w;
+ c.y+=bow*(genes.x+1.7*cos(7.*u+t)+.52*sin(17.*u+t));
+ c.xz+=bow*(vec2(sin(t+8.*u),cos(10.*u+t))*2.2+graft.w*vec2(cos(twist),sin(twist)));
+ return c;
+}
+void main(){
+ float t=param.x,theta=param.y;
+ vec3 tangent=normalize(path(t+.003)-path(t-.003));
+ vec3 A=normalize(cross(tangent,vec3(.08,1.,.023)));
+ vec3 B=cross(tangent,A);
+ exterior=cos(theta)*A+sin(theta)*B;
+ float w=sprout.w*(.79+.32*sin(t*24.+genes.y)+.18*cos(3.*theta+genes.y+t*12.)+.15*sin(77.*t)+.14*cos(theta*6.));
+ pos=path(t)+w*exterior;
+ strand=vec4(t,theta,genes.y,sprout.w);
+ gl_Position=project(pos);
+}`,
+fiberF:`in vec4 strand;
+in vec3 exterior;
+void main(){
+ vec3 d=pos-eye;
+ float u=strand.x,a=strand.y+10.*u,id=strand.z;
+ float fibre=.5+.5*sin(a*7.+sin(a*11.+u*2.)*.9+id);
+ float line=.5+.5*cos(a*2.+id);
+ float detail=fb(vec2(u*12.+id,cos(a)*11.));
+ float beam=pow(max(0.,sin(13.*u+id-clock*.37)),8.);
+ vec3 n=normalize(exterior);
+ float down=smoothstep(0.,140.,-pos.y);
+ float pearl=pow(max(0.,sin(u*110.+id)),12.);
+ vec3 ivory=mix(vec3(.123,.066,.05),vec3(.79,.64,.51),line);
+ vec3 glow=mix(vec3(.012,.89,.83),vec3(1.,.32,.048),smoothstep(-.34,.26,cos(id*.78)));
+ vec3 l=normalize(mix(lamp,vec3(.3,-1.,.47),down));
+ vec3 c=ivory*(.18+.54*detail+.38*fibre)*(.19+.84*max(0.,dot(l,n)));
+ c*=mix(.68,.26,down)*(.55+.9*detail);
+ float young=1.-smoothstep(.16,.44,strand.w);
+ c+=glow*(.041+.56*beam+.77*pearl)*(.11+young*.88)*(.16+.85*fibre);
+ c+=glow*.075*pow(1.-abs(dot(n,normalize(d))),3.);
+ float fog=length(d)*mix(.0052,.0085,down);
+ c=mix(mix(mist(normalize(d)),vec3(.018,.09,.103),down),c,exp(-.5*fog*fog));
+ color=vec4(grade(c),1.);
+}`,
 fsCommon:`in vec3 pos;
 out vec4 color;
 vec3 mist(vec3 ray){
@@ -55,78 +179,12 @@ void finish(vec3 c){
   color=vec4(grade(c),1.);
 }
 `,
-seaV:`layout(location=0) in vec2 p;
+skyV:`out vec2 screen;
 out vec3 pos;
 void main(){
- vec4 f=sampleAt(p);float m=f.a;
- float wave=.19*sin(dot(p,vec2(.14,.29))+clock*.63)+.11*sin(dot(p,vec2(.43,-.1))+clock);
- pos=vec3(p.x,m*(3.5+12.*m)+wave*(1.-m)+m*(fb(p*.16)-.5)*2.,p.y);
- gl_Position=project(pos);
-}`,
-seaF:`uniform sampler2D shade;
-// Adjacent cells meet at a continuous, warped network of hyphae.
-float lace(vec2 p){
- vec2 i=floor(p),f=fract(p);
- float a=4.,b=4.;
- for(int k=-1;k<=1;k++)for(int j=-1;j<=1;j++){
-   vec2 g=vec2(float(j),float(k)),d=g+.12+.76*vec2(hash(g+i),hash(g+i+45.))-f;
-   float r=dot(d,d);b=min(b,max(a,r));a=min(a,r);
- }
- return sqrt(b)-sqrt(a);
-}
-float foam(vec2 p){
- return fb(p*vec2(.27,.84)+clock*vec2(.1,.3))+.39*fb(p*vec2(1.6,.72)-clock*.27);
-}
-void main(){
- vec2 p=pos.xz;
- vec4 f=sampleAt(p);
- vec2 vel=(f.rg-.5)*6.;
- float food=f.b,m=f.a;
- vec3 V=normalize(eye-pos);
- vec2 uv=p-.9*vel*sin(clock*.56);
- float cloud=fb(uv*.043+vel*.24);
- float grain=fb(uv*.56);
- float fine=fb(p*2.3);
- vec2 warp=vec2(cloud,fb(p*.044+18.))+grain*.17+fine*.046;
- float line=lace(.037*p+warp*1.17);
- float capillary=lace(.17*p+warp*2.);
- float veins=exp(-line*46.)+.35*exp(-line*11.);
- float silk=exp(-capillary*35.);
- float h=foam(uv);
- vec2 slope=vec2(h-foam(uv+vec2(.19,0)),h-foam(uv+vec2(0,.19)));
- slope*=1.6;
- float bank=smoothstep(.015,.17,m+(grain-.5)*.075);
- vec3 N=normalize(vec3(slope.x,1.,slope.y));
- float fres=pow(1.-clamp(dot(N,V),0.,1.),3.);
- vec3 R=reflect(-V,N);
- vec3 pool=mix(vec3(.001,.006,.024),vec3(.008,.125,.15),smoothstep(.29,.94,cloud)*food);
- pool+=mist(R)*(.04+.75*fres);
- pool+=vec3(.12,.31,.28)*pow(max(0.,dot(R,lamp)),78.)*2.3;
- vec3 glow=vec3(.02,.98,.81)*(.5+.5*sin(food*10.+cloud*4.)) + vec3(.035,.24,.46);
- float strand=(veins+silk*.46)*smoothstep(.32,.71,cloud+.13*food);
- float pulse=.7+.28*sin(dot(p,vel)*.12-clock*1.8+grain);
- pool+=glow*(strand*1.12+.19*cloud*cloud)*food*food*(1.-.68*fres)*pulse;
- vec3 dark=mix(vec3(.015,.014,.036),vec3(.24,.058,.046),cloud*cloud);
- dark*=.17+1.35*grain*grain+.65*fine*fine;
- dark+=mix(vec3(.06,.38,.43),vec3(.9,.31,.047),smoothstep(.35,.68,cloud))*
-       (strand+silk*.21)*(.32+1.34*fine)*(.2+.85*m);
- float shelf=exp(-abs(m-.065+(grain-.5)*.05)*24.);
- vec3 c=mix(pool,dark,bank)+glow*shelf*(.04+.68*strand+.3*grain*grain);
- c+=vec3(.11,.65,.76)*pow(max(0.,1.-abs(cloud-.47)*4.),6.)*.08;
- vec3 shadow=texture(shade,.5+(p+slope*6.)/(2.*halfWidth)).rgb;
- c=c*(1.-shadow.r*.76)+vec3(.92,.195,.04)*shadow.g*.24+vec3(.01,.37,.46)*shadow.b*.24;
- if(survey){
-   vec2 cell=floor(p/25.+.5)*25.,d=p-cell;
-   vec2 dir=normalize(sampleAt(cell).rg-.5);
-   vec2 s=vec2(dot(d,dir),dot(d,vec2(dir.y,-dir.x)));
-   float shaft=max(abs(s.x)-7.,abs(s.y)-.48);
-   float tip=max(abs(s.x-5.)-2.4,abs(abs(s.y)-abs(s.x-7.)*.84)-.6);
-   c=mix(vec3(.002,.023,.044),vec3(.012,.53,.48),food*food);
-   c=mix(c,vec3(1.,.36,.046),m);
-   c+=1.5*(1.-smoothstep(0.,max(.22,length(dFdx(p))),min(shaft,tip)));
-   color=vec4(grade(c),1.);return;
- }
- finish(c);
+ pos=vec3(0.);
+ screen=vec2((gl_VertexID<<1)&2,gl_VertexID&2)*2.-1.;
+ gl_Position=vec4(screen,.99999,1.);
 }`,
 capV:`layout(location=0) in vec4 ring;
 layout(location=1) in vec4 base;
@@ -184,28 +242,175 @@ void main(){
  c+=fluor*(rim*.12+pow(ridge,10.)*.053)*smoothstep(.14,.69,uv.z);
  finish(c);
 }`,
-skyV:`out vec2 screen;
-out vec3 pos;
+poreF:`in vec2 screen;
+uniform highp sampler3D brick;
+uniform sampler2D warmth;
+uniform vec4 dims; // size, slices, top, step
+uniform vec4 habitat; // pitch, phase, tier, depth
+uniform vec2 origin;
+uniform float life;
+float pore(vec3 p){
+ vec3 q=vec3(p.xz+halfWidth,dims.z-p.y)/dims.w;
+ return (textureLod(brick,(q+.5)/dims.xxy,0.).r*255.-128.)*.5;
+}
+vec2 bore(vec3 p){
+ float h=habitat.y;
+ vec2 shift=vec2(24.*sin(p.y*.009+h)+11.*cos(p.y*.021-h),29.*cos(p.y*.008+h)+9.*sin(p.y*.017));
+ vec2 c=p.xz+origin-shift;
+ return c-habitat.x*round(c/habitat.x);
+}
+float level(float y){return clamp(round(-y/habitat.z),0.,habitat.w);}
+float heat(vec2 p,float layer){
+ return min(1.,textureLod(warmth,.5+p/(dims.w*dims.x),0.).r+.034*layer)*life;
+}
+vec3 norm(vec3 p){
+ vec2 e=vec2(3.,0.);
+ return normalize(.0001+vec3(pore(p+e.xyy)-pore(p-e.xyy),pore(p+e.yxy)-pore(p-e.yxy),pore(p+e.yyx)-pore(p-e.yyx)));
+}
+float occlusion(vec3 p,vec3 n){
+ return clamp(.13+.36*pore(p+n*7.)/7.+.31*pore(p+n*19.)/19.+.24*pore(p+n*38.)/38.,.11,1.);
+}
+float castRay(vec3 ro,vec3 rd,out bool wet){
+ wet=false;
+ float t=ro.y>dims.z?(dims.z-ro.y)/min(rd.y,-.00001):0.;
+ if(ro.y>dims.z&&rd.y>=0.)return 3000.;
+ for(int i=0;i<156;i++){
+   vec3 p=ro+rd*t;
+   if(max(abs(p.x),abs(p.z))>=halfWidth||p.y>dims.z+1.||p.y<-habitat.z*habitat.w-56.||t>1850.)break;
+   float d=pore(p);
+   if(d<.12)return t;
+   float stepM=max(.26,d*.39);
+   float l=level(p.y),delta=(-l*habitat.z-p.y)/rd.y;
+   if(delta>=0.&&delta<=stepM&&abs(rd.y)>.0001&&(life>0.||l==0.)){
+     vec3 hit=p+rd*delta;
+     if((life==0.||length(bore(hit))>55.)&&pore(hit)>.05){
+       wet=true;
+       return t+delta;
+     }
+   }
+   t+=stepM;
+ }
+ return 3000.;
+}
+uniform sampler2D shade;
+// Adjacent cells meet at a continuous, warped network of hyphae.
+float lace(vec2 p){
+ vec2 i=floor(p),f=fract(p);
+ float a=4.,b=4.;
+ for(int k=-1;k<=1;k++)for(int j=-1;j<=1;j++){
+   vec2 g=vec2(float(j),float(k)),d=g+.12+.76*vec2(hash(g+i),hash(g+i+45.))-f;
+   float r=dot(d,d);b=min(b,max(a,r));a=min(a,r);
+ }
+ return sqrt(b)-sqrt(a);
+}
+vec3 depths(vec3 p,float l){
+ float a=fb(p.xz*.024+p.y*.003);
+ return mix(vec3(.006,.013,.036),vec3(.005,.135,.139),smoothstep(.23,.82,a));
+}
+vec3 water(vec3 p,vec3 rd,float l){
+ vec2 uv=p.xz;
+ vec4 f=sampleAt(uv);
+ float hot=heat(uv,l);
+ vec2 v=(f.rg-.5)*6.;
+ vec2 q=uv-v*.23*sin(clock*1.3);
+ float swell=fb(q*vec2(.34,1.3)+clock*.3);
+ vec2 h=vec2(.11,0.);
+ vec2 g=vec2(swell-fb((q+h.xy)*vec2(.34,1.3)+clock*.3),swell-fb((q+h.yx)*vec2(.34,1.3)+clock*.3));
+ vec3 N=normalize(vec3(g.x*1.5,1.,g.y*.93));
+ vec3 r=reflect(rd,N);
+ float fres=pow(1.-abs(dot(N,rd)),3.);
+ float fire=fb(uv*.085+1.46*fb(uv*.025)+.24*swell);
+ float cells=abs(fire-.52);
+ float web=exp(-cells*41.);
+ float shore=exp(-max(pore(p),0.)*.2);
+ vec3 glow=mix(vec3(.014,.36,.52),vec3(.025,.89,.55),hot);
+ vec3 c=vec3(.001,.011,.024)+glow*(.058*fire*fire+.036*web+.25*shore)*(.56+.55*hot);
+ vec3 refl=mist(r);
+ if(l>0.){
+   vec3 rp=p+24.*r;
+   float cavern=clamp(pore(rp)/26.,0.,1.);
+   refl=mix(vec3(.62,.19,.045)*pow(fb(rp.xz*.13),2.),vec3(.035,.17,.16),cavern);
+   refl+=vec3(1.2,.48,.12)*pow(max(0.,sin(12.*r.x+4.*r.z)),12.)*cavern;
+ }
+ c+=refl*(.03+.52*fres);
+ c+=vec3(.022,.32,.18)*pow(.5+.49*cos(31.*fire+.95*swell),11.)*fire;
+ c+=vec3(.64,.88,.69)*pow(max(dot(r,lamp),0.),93.)*(l>0.?.26:.88);
+ return c;
+}
+vec3 fungus(vec3 p,vec3 rd,float l){
+ vec3 N=norm(p);
+ float ao=occlusion(p,N);
+ vec2 xy=p.xz*.85+p.y*vec2(.43,.91)+vec2(sin(.21*p.y+p.x*.12),cos(p.z*.14-.16*p.y))*1.38;
+ float broad=fb(xy*.031);
+ float fine=fb(xy*.55);
+ float dust=fb(xy*2.6);
+ vec2 w=vec2(broad,fb(xy*.053+2.));
+ vec2 q=xy*.035+w*1.65+fine*.073;
+ float d=lace(q);
+ float e=lace(q*3.24+fine*.25+w*1.5);
+ float small=lace(q*10.+dust*.09);
+ float mainCord=exp(-d*17.);
+ float thread=exp(-e*25.);
+ float fuzz=exp(-small*36.);
+ float stria=.5+.5*sin(d*396.+fine*3.+1.27*sin(e*56.));
+ float clump=fb(p.xz*.008+p.y*.012);
+ vec3 skin=mix(vec3(.023,.013,.035),vec3(.19,.088,.042),broad);
+ skin+=vec3(.54,.39,.21)*(mainCord*(.62+.43*stria)+.32*thread+.2*fuzz);
+ float tuft=fb(p.zy*1.7+p.x*.64);
+ float twine=exp(-abs(tuft-.5)*90.);
+ skin*=(.04+.63*fine+.38*dust)*(.07+1.21*fb(xy*3.71)+.31*tuft);
+ skin+=vec3(.54,.38,.25)*twine*.41;
+ float s=.5+.5*dot(N,lamp);
+ vec3 tint=mix(vec3(.93,.31,.065),vec3(.012,.67,.59),smoothstep(.38,.61,clump));
+ float glint=pow(max(0.,dot(reflect(rd,N),lamp)),14.);
+ float hot=heat(p.xz,l);
+ float wet=exp(-abs(p.y+l*habitat.z)*.31);
+ float gleam=smoothstep(.32,.75,fb(xy*.056+11.));
+ vec3 emission=tint*(exp(-d*59.)+.32*thread+.07*fuzz)*(.15+1.36*gleam)*(.21+.79*hot);
+ vec3 c;
+ if(l>0.||p.y<-15.){
+   vec3 below=vec3(.016,.57,.59)*max(.13,-N.y)*exp(-abs(p.y+l*habitat.z)*.017);
+   float key=max(0.,dot(N,normalize(vec3(0.,38.-p.y-l*habitat.z,0.)-bore(p).xyx*vec3(1.,0.,1.))));
+   c=skin*(vec3(.068,.087,.16)*(.5+s)+below*1.29+vec3(1.,.36,.1)*key*.7)*ao;
+   c+=emission*(1.63+.8*wet)+below*.038;
+ }else{
+   float shade=smoothstep(-3.,23.,pore(p+lamp*32.));
+   c=skin*(.18+1.22*s*s*shade)*ao+emission*.73;
+ }
+ c+=vec3(.026,.54,.57)*wet*(.12+.56*thread+.38*mainCord)*hot;
+ c+=vec3(.5,.62,.65)*glint*(.04+.21*fine)*ao;
+ return c;
+}
 void main(){
- pos=vec3(0.);
- screen=vec2((gl_VertexID<<1)&2,gl_VertexID&2)*2.-1.;
- gl_Position=vec4(screen,.99999,1.);
-}`,
-skyF:`in vec2 screen;
-void main(){
- vec3 d=normalize(front*lens+side*screen.x*aspect+up*screen.y);
- vec2 cloud=d.xz/(.35+max(-.2,d.y));
- float n=fb(cloud*3.+clock*.007);
- float ray=fb((d.xz-lamp.xz*.54)*16./(1.+max(-.4,d.y)));
- vec3 c=mist(d);
- c*=1.+smoothstep(.012,.36,d.y)*(1.52*(n-.64)+.66*(ray-.4));
- c+=vec3(.04,.09,.087)*pow(ray,3.)*smoothstep(.0,.34,d.y);
+ vec3 rd=normalize(front*lens+side*screen.x*aspect+up*screen.y);
+ bool wet;
+ float t=castRay(eye,rd,wet);
+ vec3 p=eye+rd*t;
+ float l=level(p.y);
+ vec3 fog=eye.y < -80.?vec3(.007,.054,.066):mist(rd);
+ vec3 c=fog;
+ if(t<2000.){
+   c=wet?water(p,rd,l):fungus(p,rd,l);
+   if(survey){
+     vec4 f=sampleAt(p.xz);
+     c=mix(vec3(.002,.027,.045),vec3(.028,.72,.6),heat(p.xz,0.));
+     if(!wet)c=vec3(.142,.051,.029)*(.35+.76*norm(p).y)+f.b*vec3(.093,.053,.028);
+   }
+   float fade=1.-smoothstep(.77,1.,max(abs(p.x),abs(p.z))/halfWidth);
+   float haze=t*mix(eye.y< -80.?.0043:.0034,.00061,smoothstep(66.,445.,eye.y));
+   c=mix(fog,c,fade*exp(-haze*haze*.48));
+ }else if(rd.y>0.&&eye.y>-60.){
+   float n=fb(rd.xz*5./(.4+rd.y)+clock*.005);
+   c*=1.+smoothstep(.0,.45,rd.y)*(1.5*n-1.);
+ }
  color=vec4(grade(c),1.);
+ float w=max(.12,t*dot(rd,front));
+ gl_FragDepth=t>=2000.?.999999:min(.99999,1.00005-.12/w);
 }`
 }
 
-function explore({width,half,sites,field},ocean,shaders){
- const canvas=document.querySelector('canvas'),gl=canvas.getContext('webgl2',{antialias:true,alpha:false,preserveDrawingBuffer:true})
+async function explore({width,half,sites,field,volume},ocean,shaders){
+ const canvas=document.querySelector('canvas'),gl=canvas.getContext('webgl2',{antialias:false,alpha:false,preserveDrawingBuffer:true})
  if(!gl)throw Error('Open with WebGL2 enabled')
  const {sin,cos,PI}=Math
  function program(v,f){
@@ -221,8 +426,8 @@ function explore({width,half,sites,field},ocean,shaders){
    if(!gl.getProgramParameter(p,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(p))
    return p
  }
- const sky=program(shaders.skyV,shaders.fsCommon+shaders.skyF)
- const sea=program(shaders.seaV,shaders.fsCommon+shaders.seaF)
+ const sea=program(shaders.skyV,shaders.fsCommon+shaders.poreF)
+ const silk=program(shaders.fiberV,shaders.fsCommon+shaders.fiberF)
  const caps=program(shaders.capV,shaders.fsCommon+shaders.capF)
  const tex=gl.createTexture()
  gl.bindTexture(gl.TEXTURE_2D,tex)
@@ -254,50 +459,117 @@ function explore({width,half,sites,field},ocean,shaders){
    return {vao,count:index.length}
  }
  const n=width-1
- const sheet=grid(n,n,(x,z)=>[half*(2*x/n-1),half*(2*z/n-1)])
+ const {size,slices,top,step}=volume
+ const packed=Uint8Array.from(atob(volume.brick),c=>c.charCodeAt(0))
+ const raw=await new Response(new Blob([packed]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()
+ const data=new Uint8Array(raw)
+ if(data.length!==size*size*slices)throw Error('Invalid ocean brick')
+ gl.pixelStorei(gl.UNPACK_ALIGNMENT,1)
+ function allocation(target){
+   gl.bindTexture(target,gl.createTexture())
+   gl.texParameteri(target,gl.TEXTURE_MIN_FILTER,gl.LINEAR)
+   gl.texParameteri(target,gl.TEXTURE_MAG_FILTER,gl.LINEAR)
+   for(const axis of [gl.TEXTURE_WRAP_S,gl.TEXTURE_WRAP_T,gl.TEXTURE_WRAP_R])gl.texParameteri(target,axis,gl.CLAMP_TO_EDGE)
+ }
+ gl.activeTexture(gl.TEXTURE1)
+ allocation(gl.TEXTURE_3D)
+ gl.texImage3D(gl.TEXTURE_3D,0,gl.R8,size,size,slices,0,gl.RED,gl.UNSIGNED_BYTE,data)
+ gl.activeTexture(gl.TEXTURE2)
+ allocation(gl.TEXTURE_2D)
+ gl.texImage2D(gl.TEXTURE_2D,0,gl.R8,size,size,0,gl.RED,gl.UNSIGNED_BYTE,Uint8Array.from(atob(volume.heat),c=>c.charCodeAt(0)))
+ gl.activeTexture(gl.TEXTURE0)
+ const {tier,levels,pitch:spacing,offset,phase}=ocean.network
+ const [cx,cz]=ocean.centre
+ const mouth=ocean.mouth.map((a,i)=>a-ocean.centre[i])
+ const shaft=(h)=>[mouth[0]+24*sin(h*.009+phase)+11*cos(h*.021-phase)-24*sin(phase)-11*cos(phase),
+     mouth[1]+29*cos(h*.008+phase)+9*sin(h*.017)-29*cos(phase)]
  // Continuous stalk, underside, rolled lip and upper surface.
  const profile=[[.16,-.25,0],[.108,.16,.06],[.082,.49,.13],[.12,.64,.19],[.24,.73,.25],
     [.47,.77,.36],[.76,.75,.46],[.96,.72,.54],[1,.733,.57],[.96,.772,.6],
     [.81,.82,.66],[.64,.87,.73],[.39,.935,.81],[.2,.97,.89],[.08,.98,.95],[0,.975,1]]
- const shade=new Uint8Array(width*width*4)
- const bodies=[],[cx,cz]=ocean.centre
- for(const f of sites){
-   const x=f.x-cx,z=f.z-cz
-   // Bake soft contact and throw a partial shadow away from the shaft light.
-   const r=f.span
-   const pix=n/(2*half)
-   const centreX=n/2+x*pix,centreZ=n/2+z*pix
-   for(let j=Math.max(0,Math.floor(centreZ-r*pix*3));j<=Math.min(n,centreZ+r*pix*6);j++)
-    for(let i=Math.max(0,Math.floor(centreX-r*pix*4));i<=Math.min(n,centreX+r*pix*3);i++){
-     const a=(j*width+i)*4
-     const u=(i-centreX)/(pix*r),v=(j-centreZ)/(pix*r)
-     const shadeWeight=Math.exp(-.38*((u+.82)**2+(v-1.76)**2))+.83*Math.exp(-1.4*(u*u+v*v))
-     shade[a]=Math.min(255,shade[a]+213*shadeWeight)
-     const light=a+(f.hue>.51?2:1)
-     shade[light]=Math.min(255,shade[light]+86*Math.exp(-.7*(u*u+v*v)))
-    }
-   bodies.push(x,f.at-ocean.datum,z,f.span,f.rise,f.heading,f.hue,f.phase)
-   for(let j=0;j<5;j++){
-     const a=f.phase*9+j*2.39,r=f.span*(.45+j*.16),scale=.17+.36*(.5+.5*sin(a*17))
-     const X=x+r*cos(a),Z=z+r*sin(a)
-     const i=Math.round((X/half+1)*n/2),k=Math.round((Z/half+1)*n/2)
-     if(i<0||i>n||k<0||k>n)continue
-     const mat=samples[(k*width+i)*4+3]/255
-     if(mat<.09)continue
-     bodies.push(X,mat*(3.5+12*mat),Z,f.span*scale,f.rise*(.29+scale*.62),a,f.hue,f.phase+.1*j)
-   }
+ // Generate interwoven bundles between real surface intersections. The
+ // viewer holds a single tier at a time. Each strand starts and ends in mat.
+ function poreAt(x,y,z){
+   const u=(x+half)/step,v=(z+half)/step,w=(top-y)/step
+   const i=Math.floor(u),k=Math.floor(v),j=Math.floor(w)
+   if(i<0||i>=size-1||k<0||k>=size-1||j<0||j>=slices-1)return 60
+   const base=(j*size+k)*size+i
+   const line=r=>data[r]+(data[r+1]-data[r])*(u-i)
+   const plane=r=>line(r)*(1-v+k)+line(r+size)*(v-k)
+   return (plane(base)*(1-w+j)+plane(base+size*size)*(w-j)-128)*.5
  }
- gl.activeTexture(gl.TEXTURE1)
- gl.bindTexture(gl.TEXTURE_2D,gl.createTexture())
- gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,width,width,0,gl.RGBA,gl.UNSIGNED_BYTE,shade)
- gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR)
- gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR)
- gl.activeTexture(gl.TEXTURE0)
+ const hypha=grid(24,6,(i,j)=>[i/24,2*PI*j/6])
+ const bundle=gl.createBuffer()
+ gl.bindBuffer(gl.ARRAY_BUFFER,bundle)
+ attr(1,4,48);attr(2,4,48,16);attr(3,4,48,32)
+ let cached=-1
+ function weave(layer){
+   if(layer===cached)return
+   cached=layer
+   const rows=[],level=-layer*tier
+   bodies.length=layer?0:sites.length*8
+   lastEye=null
+   let state=(ocean.seed+layer*1821+1)>>>0
+   function random(){state=(Math.imul(1664525,state)+1013904223)>>>0;return state/4294967296}
+   function anchor(x,z,ceiling){
+     const dir=ceiling?1:-1
+     let h=level+(layer?31:75)
+     if(poreAt(x,h,z)<0)return null
+     for(let i=0;i<21;i++){
+       if(poreAt(x,h,z)<0){
+         for(let n=0;n<6;n++)h+=dir*(poreAt(x,h,z)>0?1:-1)*4/(2**n)
+         if(h<level+1||h>level+123)return null
+         return [x,h+dir*1.4,z]
+       }
+       h+=dir*7
+     }
+     return null
+   }
+   const extent=layer?425:600
+   for(let i=0;i<(layer?3550:12400);i++){
+     const x=(2*random()-1)*extent,z=(2*random()-1)*extent
+     const ceiling=layer&&random()<.61
+     const a=anchor(x,z,ceiling)
+     if(!a)continue
+     const t=4*sin(x*.018)+cos(z*.035)*2+random()*1.9
+     const span=8+random()*(layer?61:29)
+     const b=anchor(x+span*cos(t),z+span*sin(t),ceiling)
+     if(!b)continue
+     const weight=.085+random()**2.7*(ceiling?.91:1.51),wind=random()*6.28
+     const arch=ceiling?-Math.min(Math.min(a[1],b[1])-level-3,6+random()**2*37):.8+random()**3*4.5
+     for(let s=0;s<6;s++){
+       const w=s?weight*(.089+.27*random()):weight
+       rows.push(...a,w,...b,s?weight*(1.+random()*3.1):0,arch,wind+.88*s,1.57*s,5+random()*9)
+     }
+   }
+   // Small shelves follow damp faces of the same brick, even below sea level.
+   for(let i=0;i<4200;i++){
+     const x=(random()-.5)*830,z=(random()-.5)*830
+     const a=anchor(x,z,false)
+     if(!a||a[1]>level+25||random()>.82*ocean.maturity)continue
+     const hue=random(),scale=1.2+random()*3.8
+     for(let j=0;j<4;j++){
+       const t=random()*6.28
+       const u=x+j*1.2*cos(t),v=z+j*1.2*sin(t)
+       const p=anchor(u,v,false)
+       if(!p||p[1]<level)continue
+       const r=scale*(1-j*.17)
+       bodies.push(u,p[1],v,r,2.2+r*(1.1+random()),t,hue,random())
+     }
+   }
+   gl.bindBuffer(gl.ARRAY_BUFFER,bundle)
+   gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(rows),gl.DYNAMIC_DRAW)
+   hypha.size=rows.length/12
+ }
+ const bodies=[]
+ for(const f of sites){
+   bodies.push(f.x-cx,f.at-ocean.datum,f.z-cz,f.span,f.rise,f.heading,f.hue,f.phase)
+ }
  // Use full gills close to the eye. Keep the lip silhouette at a distance.
  const colonies=[56,24,12].map((sides,lod)=>{
    const rings=lod===0?profile:[0,2,4,7,8,10,12,15].map(j=>profile[j])
    const mesh=grid(sides,rings.length-1,(i,j)=>[i*2*PI/sides,...rings[j]])
-   const data=new Float32Array(bodies.length)
+   const data=new Float32Array(bodies.length+4200*4*8)
    buffer(data);attr(1,4,32);attr(2,4,32,16)
    return {...mesh,data,instances:gl.getParameter(gl.ARRAY_BUFFER_BINDING)}
  })
@@ -320,14 +592,35 @@ function explore({width,half,sites,field},ocean,shaders){
  gl.bindVertexArray(null)
  gl.enable(gl.DEPTH_TEST)
  let x,y,z,yaw,pitch,survey=false,paused=location.hash.includes('still'),clock=0
- const views=[[0,487,0,0,-PI/2],[-125,62,46,.36,-.27],[-76,6,-39,-.46,.142],[0,487,0,0,-PI/2]]
+ const views=[[0,432,114,0,-1.302],[119,17,166,.26,-.07],[28,-tier*Math.min(6,levels)+7,124,-.12,.132],[0,432,114,0,-1.302]]
  const buttons=[...document.querySelectorAll('button')]
  function view(i){
    ;[x,y,z,yaw,pitch]=views[i];survey=i===3
+   if(y<=top&&poreAt(x,y,z)<4){
+     ;[x,z]=shaft(y)
+     y+=19
+   }
    buttons.forEach((b,j)=>b.setAttribute('aria-pressed',String(i===j)))
  }
  buttons.forEach((b,i)=>b.onclick=()=>view(i))
- view(1)
+ view(0)
+ const composite=program(shaders.skyV,shaders.resolveF)
+ const target=gl.createFramebuffer(),scene=gl.createTexture(),depthMap=gl.createTexture()
+ function allocateView(w,h){
+   gl.bindFramebuffer(gl.FRAMEBUFFER,target)
+   gl.activeTexture(gl.TEXTURE3)
+   gl.bindTexture(gl.TEXTURE_2D,scene)
+   gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA8,w,h,0,gl.RGBA,gl.UNSIGNED_BYTE,null)
+   gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR)
+   gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,scene,0)
+   gl.activeTexture(gl.TEXTURE4)
+   gl.bindTexture(gl.TEXTURE_2D,depthMap)
+   gl.texImage2D(gl.TEXTURE_2D,0,gl.DEPTH_COMPONENT24,w,h,0,gl.DEPTH_COMPONENT,gl.UNSIGNED_INT,null)
+   for(const k of [gl.TEXTURE_MIN_FILTER,gl.TEXTURE_MAG_FILTER])gl.texParameteri(gl.TEXTURE_2D,k,gl.NEAREST)
+   gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.DEPTH_ATTACHMENT,gl.TEXTURE_2D,depthMap,0)
+   if(gl.checkFramebufferStatus(gl.FRAMEBUFFER)!==gl.FRAMEBUFFER_COMPLETE)throw Error('Ocean view attachment failed')
+ }
+ let allocated=false
  const keys=new Set()
  function hud(){document.body.classList.toggle('clean')}
  onkeydown=e=>{
@@ -343,26 +636,30 @@ function explore({width,half,sites,field},ocean,shaders){
  canvas.onpointermove=e=>{
    if(canvas.hasPointerCapture(e.pointerId)){
      yaw+=e.movementX*.004
-     pitch=Math.max(-PI/2,Math.min(.61,pitch-e.movementY*.004))
+     pitch=Math.max(-PI/2,Math.min(1.56,pitch-e.movementY*.004))
    }
  }
- canvas.onwheel=e=>{y=Math.min(620,Math.max(4,y*Math.exp(e.deltaY*.001)))}
+ let wheel=0
+ canvas.onwheel=e=>{wheel=-e.deltaY*.03}
  let last=performance.now()
  function draw(now){
    const dt=Math.min(.09,(now-last)/1000);last=now
    if(!paused)clock+=dt
    const scale=Math.min(window.devicePixelRatio,3840/innerWidth,2160/innerHeight)
    const w=Math.round(innerWidth*scale),h=Math.round(innerHeight*scale)
-   if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h;gl.viewport(0,0,w,h)}
-   const speed=dt*(22+y*.43)*(keys.has('ShiftLeft')?3:1)
+   if(!allocated||canvas.width!==w||canvas.height!==h){allocateView(w,h);allocated=true;canvas.width=w;canvas.height=h;gl.viewport(0,0,w,h)}
+   const speed=dt*(26+Math.max(0,y)*.43)*(keys.has('ShiftLeft')?3:1)
    const axis=(a,b)=>speed*(Number(keys.has('Key'+a))-Number(keys.has('Key'+b)))
    const dx=axis('D','A'),dz=axis('W','S')
    const clamp=v=>Math.max(-half*.67,Math.min(half*.67,v))
-   x=clamp(x+dx*cos(yaw)+dz*sin(yaw));z=clamp(z+dx*sin(yaw)-dz*cos(yaw))
-   y=Math.max(4,Math.min(620,y+axis('E','Q')))
-   const u=Math.round((x/half+1)*n/2),v=Math.round((z/half+1)*n/2)
-   const mat=samples[(v*width+u)*4+3]/255
-   y=Math.max(y,mat*(3.5+12*mat)+3)
+   const X=clamp(x+dx*cos(yaw)+dz*sin(yaw)),Z=clamp(z+dx*sin(yaw)-dz*cos(yaw))
+   const Y=Math.max(-tier*levels-18,Math.min(620,y+axis('E','Q')+Math.min(5,Math.max(-5,wheel))))
+   wheel=0
+   if(poreAt(X,Y,Z)>2.2){x=X;y=Y;z=Z}
+   if(keys.has('KeyG')){
+     y=Math.max(0-tier*levels+4,Math.min(620,y+axis('E','Q')*2))
+     ;[x,z]=shaft(y)
+   }
    function use(p){
      gl.useProgram(p)
      const loc=name=>gl.getUniformLocation(p,name)
@@ -370,23 +667,39 @@ function explore({width,half,sites,field},ocean,shaders){
      gl.uniform3f(loc('front'),sin(yaw)*cos(pitch),sin(pitch),-cos(yaw)*cos(pitch))
      gl.uniform3f(loc('side'),cos(yaw),0,sin(yaw))
      gl.uniform3f(loc('up'),-sin(yaw)*sin(pitch),cos(pitch),cos(yaw)*sin(pitch))
-     gl.uniform1i(loc('shade'),1)
+     gl.uniform1i(loc('scene'),3)
+     gl.uniform1i(loc('depthMap'),4)
+     gl.uniform1i(loc('brick'),1)
+     gl.uniform1i(loc('warmth'),2)
+     gl.uniform4f(loc('dims'),size,slices,top,step)
+     gl.uniform4f(loc('habitat'),spacing,phase,tier,levels)
+     gl.uniform1f(loc('life'),ocean.maturity*Math.min(ocean.supply,1))
+     gl.uniform2f(loc('origin'),cx,cz-offset)
      gl.uniform1f(loc('clock'),clock);gl.uniform1f(loc('aspect'),w/h)
      gl.uniform1f(loc('halfWidth'),half);gl.uniform1i(loc('survey'),survey)
    }
+   gl.bindFramebuffer(gl.FRAMEBUFFER,target);gl.enable(gl.DEPTH_TEST)
    gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT)
-   gl.bindVertexArray(null);use(sky);gl.drawArrays(gl.TRIANGLES,0,3)
-   gl.bindVertexArray(sheet.vao);use(sea);gl.drawElements(gl.TRIANGLES,sheet.count,gl.UNSIGNED_INT,0)
-   if(!survey){
+   gl.bindVertexArray(null);use(sea);gl.drawArrays(gl.TRIANGLES,0,3)
+   if(!survey&&ocean.maturity*ocean.supply>0){
+     weave(Math.max(0,Math.min(levels,Math.round(-y/tier))))
+     gl.bindVertexArray(hypha.vao);use(silk)
+     gl.drawElementsInstanced(gl.TRIANGLES,hypha.count,gl.UNSIGNED_INT,0,hypha.size)
+   }
+   if(!survey&&ocean.maturity*ocean.supply>0){
      select();use(caps)
      for(const colony of colonies){
        gl.bindVertexArray(colony.vao)
        gl.drawElementsInstanced(gl.TRIANGLES,colony.count,gl.UNSIGNED_INT,0,colony.size/8)
      }
    }
-   document.querySelector('output').textContent=survey?'Arrows   current     /     Teal   food     /     Amber   mat':Math.round(x+cx)+' X   /   '+Math.round(z+cz)+' Z   /   '+Math.round(y)+' m above datum'
+   gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.disable(gl.DEPTH_TEST)
+   gl.activeTexture(gl.TEXTURE3);gl.generateMipmap(gl.TEXTURE_2D)
+   gl.bindVertexArray(null);use(composite);gl.drawArrays(gl.TRIANGLES,0,3)
+   document.querySelector('output').textContent=survey?'Teal   hot water   /   Ochre   mycelium':Math.round(x+cx)+' X   /   '+Math.round(z+cz)+' Z   /   '+(y>=0?Math.round(y)+' m above datum':Math.round(-y)+' m deep')
    if(gl.isContextLost()||gl.getError())throw Error('GPU inspection failed')
    canvas.dataset.ready='true'
+   canvas.dataset.pose=JSON.stringify([x,y,z,yaw,pitch])
    requestAnimationFrame(draw)
  }
  requestAnimationFrame(draw)
@@ -412,8 +725,8 @@ button{cursor:pointer;border:0;border-radius:2em;background:none;font:inherit;co
 @media(max-width:680px){body{font-size:11px}button{padding:.5em .7em}}
 </style><canvas aria-label="Fungal ocean, drag to look around"></canvas>
 <header><div><small>01 &nbsp; / &nbsp; ACROSS THE CANOPY</small><h1>Fungal Ocean</h1>
-Seed ${ocean.seed} &nbsp; / &nbsp; ${patch.sites.length} colonies &nbsp; / &nbsp; ${-ocean.datum} m below zero</div>
-<nav><button>Above</button><button>Channel</button><button>Surface</button><button>Currents</button></nav></header>
-<footer><output></output><span>Drag to look &nbsp; WASD to fly &nbsp; Q/E altitude &nbsp; Space pause &nbsp; H hide</span></footer>
+Seed ${ocean.seed} &nbsp; / &nbsp; ${ocean.network.levels} levels &nbsp; / &nbsp; ${ocean.network.levels*ocean.network.tier} m deep</div>
+<nav><button>Above</button><button>Surface</button><button>Deep cave</button><button>Heat</button></nav></header>
+<footer><output></output><span>Drag to look &nbsp; WASD to fly &nbsp; Q/E altitude &nbsp; G + Q/E follow shaft &nbsp; Space pause &nbsp; H hide</span></footer>
 <script>(${explore})(${JSON.stringify(patch)},${JSON.stringify(ocean)},${JSON.stringify(shaders)})</script></html>`
 }
