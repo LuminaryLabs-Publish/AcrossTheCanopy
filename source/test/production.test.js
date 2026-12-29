@@ -16,7 +16,7 @@ test('the running Engine identity matches the package and lock',()=>{
 });
 test('preflight fails closed on missing or unregistered operations and invalid parameters',()=>{
   const docs=loadDocuments();
-  assert.equal(docs.size,50);
+  assert.equal(docs.size,51);
   const runner=worldFactory();
   assert.throws(()=>runner.preflight({address:[1,2]}));
   assert.throws(()=>runner.preflight({size:16384}));
@@ -37,6 +37,7 @@ test('all production layers replay from their seed and bind the bytes they publi
   assert.deepEqual(world.assets.FungalOcean,(await worldFactory().ocean({size:64})).ocean);
   assert.deepEqual(world.assets.Root,(await worldFactory().roots({size:64})).roots);
   assert.equal(world.assets.GiantTree.rootCount,world.assets.Root.paths.length);
+  assert.deepEqual(world.assets.Trunk,(await worldFactory().trunks({size:64})).trunks);
   assert.equal(world.region.id,'0:0:0');
   assert.equal(world.region.campaign.home,world.region.id);
   assert.equal(world.region.community.town,'Braidwood');

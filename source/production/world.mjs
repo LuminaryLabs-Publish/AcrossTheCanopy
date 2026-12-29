@@ -20,6 +20,7 @@ import {skywell,wind,fire} from '../src/living/weatherfront.js';
 import {encounter,gameState} from '../src/living/expedition.js';
 import {chartWorld,bindCampaign,currentRecipe} from '../src/living/foundations.js';
 import {fungalOcean,oceanControls,checkNetwork} from '../src/living/fungal-ocean.js';
+import {trunks,checkTrunk} from '../src/living/trunk.js';
 import {rootNetwork,validateRoot} from '../src/living/root-network.js';
 import {planet,succession,skyState} from '../src/living/planet.js';
 import {season} from '../src/living/seasons.js';
@@ -49,7 +50,7 @@ export function normalize(input={}) {
 const operationVersion=id=>id==='FungalOcean'?'3':id==='Root'?'2':'1';
 const ports={
   Planet:[],FungalOcean:['Planet'],Campaign:['Planet'],Skywell:['Planet'],Wind:['Skywell'],Fire:['Skywell','Wind'],Geometry:['Planet'],Variation:['Geometry'],PBRMaterials:['Variation'],TextureGeneration:['PBRMaterials'],LOD:['Geometry'],
-  Bark:['TextureGeneration'],Branch:['Variation','Skywell'],Root:['FungalOcean'],Leaf:['TextureGeneration','Variation'],
+  Bark:['TextureGeneration'],Branch:['Variation','Skywell'],Root:['FungalOcean'],Trunk:['Root','FungalOcean'],Leaf:['TextureGeneration','Variation'],
   Moss:['Variation','PBRMaterials'],Fungi:['Variation','LOD'],Timber:['TextureGeneration'],
   Rope:['PBRMaterials'],Fabric:['PBRMaterials'],Metalwork:['PBRMaterials'],Fasteners:['Metalwork','Timber'],
   GiantTree:['Bark','Branch','Root','LOD'],CanopyVolume:['Branch','Geometry','GiantTree'],
@@ -150,7 +151,7 @@ export function worldFactory(documents=loadDocuments()) {
       state.outskirts=state.config.living?horizon(Skywell.well):[];
       return {orchard:{count:state.orchard.length,hash:digest(JSON.stringify(state.orchard)),growth},seed:Variation.seed,limbs:state.terrain.stand.trees.flatMap(t=>t.branches.map(b=>({id:b.id,role:b.role,path:b.path})))};
     },
-    Root:rootNetwork,
+    Root:rootNetwork,Trunk:trunks,
     Leaf:({TextureGeneration,Variation})=>({...TextureGeneration.tiles[1],host:Variation.profile}),
     Moss:({PBRMaterials,Variation})=>({...pigment('moss'),coverage:PBRMaterials.humidity,host:Variation.profile}),
     Fungi:({LOD,Variation})=>({seed:Variation.seed,meshes:family('fungi',LOD.levels),caps:state.terrain.caps.length}),
@@ -257,36 +258,42 @@ export function worldFactory(documents=loadDocuments()) {
       validation:Validation,stream:Streaming,assets:{...state.assets}})
   };
   const root=documents.get('AcrossTheCanopy');
+  const validators={FungalOcean:checkNetwork,Root:validateRoot,Trunk:checkTrunk};
   const registered=Object.entries(implementations).map(([id,produce])=>{
     const doc=documents.get(id);
     if(!doc||!root.steps.some(s=>s.use===id))throw Error('Missing factory '+id);
     const inputs=Object.fromEntries(['job',...ports[id]].map(k=>[k,'object']));
     return {...provider('canopy.'+id,inputs,(args,run)=>{
-      const asset=(id==='FungalOcean'||id==='Root')?produce(args,run.config):produce(args);
+      const asset=validators[id]?produce(args,run.config):produce(args);
       state.assets[id]=asset;
       return {asset};
-    }),version:operationVersion(id),...(id==='FungalOcean'?{validateConfig:checkNetwork}:id==='Root'?{validateConfig:validateRoot}:{})};
+    }),version:operationVersion(id),...(validators[id]?{validateConfig:validators[id]}:{})};
   });
   // A stop is a projection of the authored graph, not a second scheduler.
   const stop={...root,id:'OceanCheckpoint',steps:root.steps.slice(0,2),
     outputs:{asset:'object'},publish:{asset:'FungalOcean.asset'}};
   const rooted={...root,id:'RootCheckpoint',steps:root.steps.slice(0,3),
     outputs:{asset:'object'},publish:{asset:'Root.asset'}};
-  const runner=installFactories(registered,new Map([...documents,[stop.id,stop],[rooted.id,rooted]]));
+  const trunk={...root,id:'TrunkCheckpoint',steps:root.steps.slice(0,4),
+    outputs:{asset:'object'},publish:{asset:'Trunk.asset'}};
+  const runner=installFactories(registered,new Map([...documents,[stop.id,stop],[rooted.id,rooted],[trunk.id,trunk]]));
   async function prefix(which,input) {
       if(active)throw Error('Use a separate factory instance for concurrent builds');
       checkGraph(root,documents);
-      if(stop.steps[1]?.id!=='FungalOcean'||rooted.steps[2]?.id!=='Root')throw Error('Expected Planet then FungalOcean then Root');
+      if(stop.steps[1]?.id!=='FungalOcean'||rooted.steps[2]?.id!=='Root'||trunk.steps[3]?.id!=='Trunk')
+        throw Error('Expected Planet then FungalOcean then Root then Trunk');
       active=true;
       try {
         const result=await runner.produce(which.id,normalize(input),()=>{state=null;blobs=null;});
-        return {ocean:state.assets.FungalOcean,...(which===rooted?{roots:result.outputs.asset}:{}),stages:Object.keys(state.assets),receipt:result.receipt,lock:result.lock};
+        return {ocean:state.assets.FungalOcean,...(which===stop?{}:{roots:state.assets.Root}),
+          ...(which===trunk?{trunks:result.outputs.asset}:{}),stages:Object.keys(state.assets),receipt:result.receipt,lock:result.lock};
       } finally {active=false;state=null;blobs=null;}
   }
   return {
     preflight(input) {checkGraph(root,documents);return runner.preflight(root.id,normalize(input));},
     ocean:(input={})=>prefix(stop,input),
     roots:(input={})=>prefix(rooted,input),
+    trunks:(input={})=>prefix(trunk,input),
     async build(input) {
       if(active)throw Error('Use a separate factory instance for concurrent builds');
       checkGraph(root,documents);

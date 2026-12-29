@@ -1,3 +1,6 @@
+import {mountTrunks,trunkV,trunkF,trunkStyle,trunkControls} from './trunk-view.mjs'
+import {trunkAt,trunkLine} from '../source/src/living/trunk-time.js'
+
 const shaders={
 common:`precision highp float;
 uniform vec3 eye,front,side,up;
@@ -107,6 +110,28 @@ void main(){
    vec3 halo=textureLod(scene,uv,3.).rgb*.59+textureLod(scene,uv,5.).rgb*.41;
    c=mix(c,halo,.045)+.14*max(halo-.46,vec3(0.));
    c=mix(c,sqrt(cloud.rgb/max(.0001,cloud.a)),cloud.a);
+#ifdef TRUNK_SURVEY
+   // Let the distant chart dissolve in cloud at the same distance for
+   // wood, water and substrate. Height keeps the front shafts readable.
+   if(eye.y>0.){
+     vec3 p=eye+rd*t;
+     float drift=clock*.005;
+     vec3 q=rd*vec3(4.8,6.7,4.8);
+     vec3 weights=rd*rd;
+     float detail=dot(weights,vec3(fb(q.zy*2.7+drift),fb(q.xz*3.2+drift),fb(q.xy*2.7+drift)));
+     vec2 bend=vec2(drift+.33*detail,detail);
+     float cloud=dot(weights,vec3(fb(q.zy+bend),fb(q.xz+bend),fb(q.xy+bend)));
+     float light=pow(max(dot(rd,lamp),0.),6.);
+     float raw=smoothstep(380.,820.,length(rd.xz*t));
+     float e=smoothstep(.59,.95,max(abs(p.x),abs(p.z))/halfWidth);
+     float amount=max(e,raw*(1.-smoothstep(35.,310.,p.y))*.78);
+     amount=max(amount,smoothstep(700.,1430.,t)*(1.-smoothstep(.05,.46,rd.y)));
+     float density=smoothstep(.06,.96,amount*(.86+.39*cloud));
+     vec3 farBank=mix(vec3(.382,.429,.435),vec3(.814,.762,.669),cloud+.34*light);
+     farBank*=.91+.16*detail;
+     c=mix(c,farBank,density*(1.-smoothstep(.09,.52,rd.y)));
+   }
+#endif
    c*=1.064-.145*dot(screen,screen);
  }
  color=vec4(c,1.);
@@ -230,6 +255,9 @@ float castRay(vec3 ro,vec3 rd,out bool wet){
  }
  return 3000.;
 }
+#ifdef TRUNK_SURVEY
+uniform sampler2D canopyShadow;
+#endif
 uniform sampler2D shade;
 // Adjacent cells meet at a continuous, warped network of hyphae.
 float lace(vec2 p){
@@ -332,6 +360,9 @@ void main(){
  vec3 c=fog;
  if(t<2000.){
    c=wet?water(p,rd,l):fungus(p,rd,l);
+#ifdef TRUNK_SURVEY
+   if(l==0.)c*=.48+.52*textureLod(canopyShadow,.5+p.xz/(2.*halfWidth),0.).r;
+#endif
    if(survey){
      vec4 f=sampleAt(p.xz);
      c=mix(vec3(.002,.027,.045),vec3(.028,.72,.6),heat(p.xz,0.));
@@ -428,7 +459,7 @@ void main(){
 }`
 }
 
-async function explore({width,half,field,volume},ocean,shaders,roots){
+async function explore({width,half,field,volume},ocean,shaders,roots,extension){
  const canvas=document.querySelector('canvas'),gl=canvas.getContext('webgl2',{antialias:false,alpha:false,preserveDrawingBuffer:true})
  if(!gl)throw Error('Open with WebGL2 enabled')
  const {sin,cos,PI}=Math
@@ -603,20 +634,20 @@ async function explore({width,half,field,volume},ocean,shaders,roots){
  gl.bindVertexArray(null)
  gl.enable(gl.DEPTH_TEST)
  let x,y,z,yaw,pitch,survey=false,paused=location.hash.includes('still'),clock=0
- const views=[[0,432,114,0,-1.302],[147,14,-171,-.17,.205],[-28,-tier*Math.min(6,levels)+8,-64,-1.43,.16],
+ const views=extension?[[-84,275,442,-0.08,0.025],[147,14,-171,-0.17,0.58],[10,853,178,-0.03,-1.355],[377,226,25,-1.77,-0.055],[-32,99,-45,-1.3,-0.13],[-55,134,303,-0.31,-0.38]]:[[0,432,114,0,-1.302],[147,14,-171,-.17,.205],[-28,-tier*Math.min(6,levels)+8,-64,-1.43,.16],
    [0,432,114,0,-1.302],[-32,99,-45,-1.3,-.53],[119,17,166,.26,-.07]]
  let visible=!!roots
  const toggle=document.querySelector('#roots')
  function showRoots(){
-   if(!roots)return
+   if(!roots||extension)return
    visible=!visible
    toggle.setAttribute('aria-pressed',String(visible))
    toggle.textContent=visible?'Roots on':'Roots off'
  }
  if(toggle)toggle.onclick=showRoots
- const buttons=[...document.querySelectorAll('button:not(#roots)')]
+ const buttons=[...document.querySelectorAll('nav button:not(#roots)')]
  function view(i){
-   ;[x,y,z,yaw,pitch]=views[i];survey=i===3
+   ;[x,y,z,yaw,pitch]=views[i];survey=!extension&&i===3
    if(y<=top&&poreAt(x,y,z)<4){
      ;[x,z]=shaft(y)
      y+=19
@@ -625,6 +656,7 @@ async function explore({width,half,field,volume},ocean,shaders,roots){
  }
  buttons.forEach((b,i)=>b.onclick=()=>view(i))
  view(0)
+ const forest=extension?.mount({gl,grid,attr,program,shaders,half,cx,cz,canvas,ocean},extension.stand,extension.sample,extension.line)
  const composite=program(shaders.skyV,shaders.resolveF)
  const target=gl.createFramebuffer(),scene=gl.createTexture(),depthMap=gl.createTexture()
  function allocateView(w,h){
@@ -645,11 +677,11 @@ async function explore({width,half,field,volume},ocean,shaders,roots){
  const keys=new Set()
  function hud(){document.body.classList.toggle('clean')}
  onkeydown=e=>{
-   if(e.repeat)return
+   if(e.repeat||e.target?.matches('input')&&e.code!=='KeyH')return
    if('123456'.includes(e.key))view(Number(e.key)-1)
    if(e.code==='KeyH')hud()
    if(e.code==='KeyR')showRoots()
-   if(e.code==='Space'){e.preventDefault();paused=!paused}
+   if(e.code==='Space'){e.preventDefault();paused=!paused;forest?.pause()}
    keys.add(e.code)
  }
  onkeyup=e=>keys.delete(e.code)
@@ -667,6 +699,7 @@ async function explore({width,half,field,volume},ocean,shaders,roots){
  function draw(now){
    const dt=Math.min(.09,(now-last)/1000);last=now
    if(!paused)clock+=dt
+   forest?.update(dt)
    const scale=Math.min(window.devicePixelRatio,3840/innerWidth,2160/innerHeight)
    const w=Math.round(innerWidth*scale),h=Math.round(innerHeight*scale)
    if(!allocated||canvas.width!==w||canvas.height!==h){allocateView(w,h);allocated=true;canvas.width=w;canvas.height=h;gl.viewport(0,0,w,h)}
@@ -675,7 +708,7 @@ async function explore({width,half,field,volume},ocean,shaders,roots){
    const dx=axis('D','A'),dz=axis('W','S')
    const clamp=v=>Math.max(-half*.67,Math.min(half*.67,v))
    const X=clamp(x+dx*cos(yaw)+dz*sin(yaw)),Z=clamp(z+dx*sin(yaw)-dz*cos(yaw))
-   const Y=Math.max(-tier*levels-18,Math.min(620,y+axis('E','Q')+Math.min(5,Math.max(-5,wheel))))
+   const Y=Math.max(-tier*levels-18,Math.min(extension?1400:620,y+axis('E','Q')+Math.min(5,Math.max(-5,wheel))))
    wheel=0
    if(poreAt(X,Y,Z)>2.2){x=X;y=Y;z=Z}
    if(keys.has('KeyG')){
@@ -690,6 +723,7 @@ async function explore({width,half,field,volume},ocean,shaders,roots){
      gl.uniform3f(loc('side'),cos(yaw),0,sin(yaw))
      gl.uniform3f(loc('up'),-sin(yaw)*sin(pitch),cos(pitch),cos(yaw)*sin(pitch))
      gl.uniform1i(loc('scene'),3)
+     gl.uniform1i(loc('canopyShadow'),5)
      gl.uniform1i(loc('depthMap'),4)
      gl.uniform1i(loc('brick'),1)
      gl.uniform1i(loc('warmth'),2)
@@ -717,6 +751,7 @@ async function explore({width,half,field,volume},ocean,shaders,roots){
        gl.drawElementsInstanced(gl.TRIANGLES,m.count,gl.UNSIGNED_INT,0,m.instances)
      }
    }
+   forest?.draw(use)
    gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.disable(gl.DEPTH_TEST)
    gl.activeTexture(gl.TEXTURE3);gl.generateMipmap(gl.TEXTURE_2D)
    gl.bindVertexArray(null);use(composite);gl.drawArrays(gl.TRIANGLES,0,3)
@@ -731,10 +766,13 @@ async function explore({width,half,field,volume},ocean,shaders,roots){
 }
 
 export function oceanPage(saved,patch){
- const {ocean}=saved.parent??saved,roots=saved.roots
+ const stand=saved.trunks,parent=stand?saved.parent:saved
+ const {ocean}=parent.parent??parent,roots=parent.roots
+ const active=stand?{...shaders,trunkV,trunkF,common:'#define TRUNK_SURVEY\n'+shaders.common}:shaders
+ const extension=stand?`{stand:${JSON.stringify(stand)},mount:${mountTrunks},sample:${trunkAt},line:${trunkLine}}`:'null'
  return `<!doctype html><html lang="en"><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Fungal Ocean | Across the Canopy</title>
+<title>${stand?'Trunks':'Fungal Ocean'} | Across the Canopy</title>
 <style>
 *{box-sizing:border-box}body{background:#001523;margin:0;color:#faf7ec;font:14px system-ui}
 canvas{display:block;width:100vw;height:100dvh;touch-action:none;cursor:grab}
@@ -749,10 +787,12 @@ button{cursor:pointer;border:0;border-radius:2em;background:none;font:inherit;co
 [aria-pressed=true]{color:#082926;background:#c4f3db}
 .clean :is(header,footer){display:none}
 @media(max-width:680px){body{font-size:11px}button{padding:.56em .67em}nav{border-radius:12px;max-width:95vw}footer span{max-width:88vw}}
+${stand?trunkStyle:''}
 </style><canvas aria-label="Fungal ocean, drag to look around"></canvas>
-<header><div><small>${roots?'02':'01'} &nbsp; / &nbsp; ACROSS THE CANOPY</small><h1>Fungal Ocean${roots?' + Roots':''}</h1>
-Seed ${ocean.seed} &nbsp; / &nbsp; ${ocean.network.levels} levels &nbsp; / &nbsp; ${ocean.network.levels*ocean.network.tier} m deep</div>
-<nav><button>Above</button><button>Surface</button><button>Deep cave</button><button>Heat</button><button>Bank</button><button>Channel</button>${roots?'<button id="roots" aria-pressed="true">Roots on</button>':''}</nav></header>
-<footer><output></output><span>Drag to look &nbsp; WASD to fly &nbsp; Q/E altitude &nbsp; G + Q/E follow shaft &nbsp; Space pause ${roots?'&nbsp; R roots ':''}&nbsp; H hide</span></footer>
-<script>(${explore})(${JSON.stringify(patch)},${JSON.stringify(ocean)},${JSON.stringify(shaders)},${JSON.stringify(roots??null)})</script></html>`
+<header><div><small>${stand?'03':roots?'02':'01'} &nbsp; / &nbsp; ACROSS THE CANOPY</small><h1>${stand?'The life of a trunk':roots?'Fungal Ocean + Roots':'Fungal Ocean'}</h1>
+Seed ${ocean.seed} &nbsp; / &nbsp; ${ocean.network.levels} levels &nbsp; / &nbsp; ${ocean.network.levels*ocean.network.tier} m deep${stand?'<span id="state"></span>':''}</div>
+<nav>${stand?'<button>Grove</button><button>Surface</button><button>Above</button><button>Fall</button><button>Bank</button><button>Pile</button>':'<button>Above</button><button>Surface</button><button>Deep cave</button><button>Heat</button><button>Bank</button><button>Channel</button>'}${roots&&!stand?'<button id="roots" aria-pressed="true">Roots on</button>':''}</nav></header>
+${stand?trunkControls:''}
+<footer><output></output><span>Drag to look &nbsp; WASD to fly &nbsp; Q/E altitude &nbsp; G + Q/E follow shaft &nbsp; Space pause ${roots&&!stand?'&nbsp; R roots ':''}&nbsp; H hide</span></footer>
+<script>(${explore})(${JSON.stringify(patch)},${JSON.stringify(ocean)},${JSON.stringify(active)},${JSON.stringify(roots??null)},${extension})</script></html>`
 }

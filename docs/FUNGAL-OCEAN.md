@@ -97,3 +97,46 @@ and compares the raw WebGL pixels of every roots-off view to the independently r
 the same machine. Paused frames can vary on the GPU. The harness records eight
 reads and requires at least two exact reproductions for every view. The Kit returns a small summary for Root. The full paths
 remain in the local checkpoint. Still captures do not measure frame rate.
+
+## Stage 03 / Bare trunks and fallen timber
+
+Trunk.nexus consumes Root and the same FungalOcean. Reproduce this isolated
+pass with the Node 22 runtime and the existing dependencies. From the project
+root, reuse a saved Root checkpoint or run the first two commands above.
+
+```sh
+node scripts/trunk.mjs evidence/trunks evidence/roots/checkpoint.json
+node scripts/trunk.mjs evidence/replay evidence/trunks/checkpoint.json
+node scripts/inspect-trunk.mjs evidence/trunks 3840
+node .agent/app/runtime.mjs factory '{"factory":"Trunk","run":true}'
+node .agent/tests/trunk.mjs
+```
+
+Open Trunks.html in a WebGL2 browser. Play advances one cohort. Scrub in
+either direction, or pick Roots, Mature, Collapse, Stack, Fallen or Reclaimed.
+Use 1 for Grove, 2 for Surface, 3 for Above, 4 for Fall, 5 for Bank and 6 for
+Pile. The Stack and Reclaimed marks with camera 6 show the same crossing on
+the default chart. The exported JSON embeds the complete original parent.
+Loading it verifies the field, root network and trunk history by replay.
+
+### What controls growth
+
+- Each viable trunk inherits a stable host ID and starts inside the top of its
+  taproot. Effective brace area, balance, mat strength, food, heat, water
+  access and actual submerged feeder terminals constrain its dimensions.
+  Zero usable braces or feeder contacts prevent growth.
+- Trunk.nexus sets the height ceiling in metres, model years to maturity,
+  lifetime factor and mycelium spread in metres per model year. These are
+  art-direction controls. This is a stylized growth model.
+- Every trunk retains its original tapered centreline through death and fall.
+  Fall direction uses root imbalance, a shared disturbance and nearby standing
+  stems. For clarity the time-lapse expands each fall to 2.4 timeline units.
+  The path between standing and resting is an animated rotation. The rest
+  pose uses sampled contacts with the mat, water level and older logs.
+- Wood in contact with the mat, broken ends and already colonised wood
+  seed the fungal front. Travel along the log takes time. The viewer adds
+  raised filaments over the bark as each point becomes covered. Height and
+  contact checks refer to the underlying tapered stems, excluding shader detail.
+- The model covers one inspection patch and one generation. The isolated run
+  stops before Branch, Leaf, GiantTree or any world renderer. No gameplay
+  collision, player save, engine pin or deployment is changed.

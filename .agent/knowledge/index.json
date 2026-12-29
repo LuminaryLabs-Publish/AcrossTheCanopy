@@ -95,5 +95,13 @@
     "taproot",
     "buttress",
     "feeder"
+  ],
+  "trunks": [
+    "trunk.nexus",
+    "trunks",
+    "log pile",
+    "snag",
+    "fallen timber",
+    "reclamation"
   ]
 }

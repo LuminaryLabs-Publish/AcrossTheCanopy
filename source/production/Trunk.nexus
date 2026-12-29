@@ -1,0 +1,33 @@
+{
+  "id": "Trunk",
+  "version": "1",
+  "inputs": {
+    "job": "object",
+    "Root": "object",
+    "FungalOcean": "object"
+  },
+  "outputs": {
+    "asset": "object"
+  },
+  "steps": [
+    {
+      "id": "make",
+      "version": "1",
+      "use": "canopy.Trunk",
+      "bind": {
+        "job": "input.job",
+        "Root": "input.Root",
+        "FungalOcean": "input.FungalOcean"
+      },
+      "config": {
+        "heightLimit": 620,
+        "maturity": 85,
+        "life": 275,
+        "spread": 6
+      }
+    }
+  ],
+  "publish": {
+    "asset": "make.asset"
+  }
+}

@@ -35,6 +35,16 @@
       }
     },
     {
+      "id": "Trunk",
+      "use": "Trunk",
+      "version": "1",
+      "bind": {
+        "job": "input.job",
+        "Root": "Root.asset",
+        "FungalOcean": "FungalOcean.asset"
+      }
+    },
+    {
       "id": "Campaign",
       "use": "Campaign",
       "version": "1",

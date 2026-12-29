@@ -116,7 +116,7 @@ async function run(job){
 }
 export async function call(task,args={}){
  if(!args||typeof args!=='object'||Array.isArray(args)||!spec.tools.includes(task))throw Error('Unknown tool')
- const {query=({profile:'performance',capture:'skywell',compare:'skywell',references:'skywell',factory:args.factory==='FungalOcean'?'ocean':args.factory==='Root'?'roots':'forest',release:'performance'})[task]??task,factory,entry,log,run:perform=false,mode}=args
+ const {query=({profile:'performance',capture:'skywell',compare:'skywell',references:'skywell',factory:args.factory==='FungalOcean'?'ocean':args.factory==='Root'?'roots':args.factory==='Trunk'?'trunks':'forest',release:'performance'})[task]??task,factory,entry,log,run:perform=false,mode}=args
  if(typeof query!=='string'||query.length>1500||typeof perform!=='boolean'||(log!==undefined&&(typeof log!=='string'||log.length>4000)))throw Error('Invalid request')
  if(factory!==undefined&&(typeof factory!=='string'||!/^[A-Za-z0-9]+$/.test(factory)))throw Error('Invalid factory')
  if(entry!==undefined&&(task!=='reconcile'||!entry||spec.required.some(k=>typeof entry[k]!=='string'||!entry[k].trim()||entry[k].length>1500)||Object.keys(entry).length!==spec.required.length))throw Error('Invalid decision')
@@ -132,6 +132,13 @@ export async function call(task,args={}){
      if(id==='FungalOcean'){
        const {checkpoint}=await import('../../scripts/ocean.mjs')
        result={passed:true,id,...await checkpoint()}
+     }else if(id==='Trunk'){
+       const {rootCheckpoint}=await import('../../scripts/ocean.mjs')
+       const {trunkCheckpoint}=await import('../../scripts/trunk.mjs')
+       const root=await rootCheckpoint(local('evidence/ocean-checkpoint.json'))
+       if(root.output!==local('evidence/ocean.json').roots.output)throw Error('Root evidence drift')
+       const {stages,trunks,output}=await trunkCheckpoint(root)
+       result={passed:true,id,stages,output,root:root.output,trees:trunks.trees.length,years:trunks.years}
      }else if(id==='Root'){
        const {rootCheckpoint}=await import('../../scripts/ocean.mjs')
        const {parent,stages,roots,output}=await rootCheckpoint(local('evidence/ocean-checkpoint.json'))

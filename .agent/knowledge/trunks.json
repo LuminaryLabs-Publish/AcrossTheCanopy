@@ -1,0 +1,23 @@
+{
+  "version": 1,
+  "id": "trunks",
+  "intent": "Grow one bare trunk per viable root base, preserve its identity through death, settle the log against the local surface and older logs, then let mycelium cover it.",
+  "gap": "Authoring only. One local generation with time-lapse falls and sampled contacts. No canopy, player collision or global forest integration.",
+  "action": "Replay a Root checkpoint, run the four-step Trunk stop and scrub the saved timeline. Verify attachment, strength, timing, supports and fungal spread. Compare the same camera before and after reclamation.",
+  "source": "docs/FUNGAL-OCEAN.md",
+  "basis": "Stage 03, Trunk/1",
+  "factories": [
+    "Planet",
+    "FungalOcean",
+    "Root",
+    "Trunk"
+  ],
+  "files": [
+    "source/src/living/trunk.js",
+    "source/src/living/trunk-time.js",
+    "scripts/trunk.mjs",
+    "scripts/trunk-view.mjs",
+    "scripts/inspect-trunk.mjs"
+  ],
+  "test": "test/trunk.test.js"
+}
