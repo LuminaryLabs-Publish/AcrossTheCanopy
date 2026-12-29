@@ -61,9 +61,9 @@ function gear(p, book) {
 }
 
 // Windborne catkins follow the same uplift as the sail. Turquoise tips mark lift.
-function weather(s, origin) {
-  const { site, p, air, book } = s,
-    out = new Joinery();
+function weather(s,origin,out) {
+  const {site,p,air,book}=s;
+  out.used=0;
   const lift = airAt(site, site.x, site.y, site.z - 26, book.clock).y;
   const t = book.clock,
     x = site.x - origin[0],
@@ -137,7 +137,7 @@ function weather(s, origin) {
         [point[0]-.013*air.x,point[1]+.27,point[2]-.013*air.z],tint(0x94baba));
     }
   }
-  return out.finish();
+  return out.data.subarray(0,out.used);
 }
 
 import { chase } from './chase.js';
@@ -177,6 +177,9 @@ export function openView(canvas, s, safeMode=false) {
     report = {},
     last = 0;
   const boom = {};
+  // Leave the preceding render packet untouched until the next submission.
+  // The two workspaces belong to this view and survive camera teleports.
+  const workspaces=[{particles:new Joinery()},{particles:new Joinery()}];
   const drift=[0,0,0];
   const pools=s.config.living&&s.config.wilds?poolVapour(s.config.seed):null;
   const expansive=s.config.wilds?longView(s.config,cells,scenery):null;
@@ -231,6 +234,7 @@ export function openView(canvas, s, safeMode=false) {
     const built = performance.now();
     const player = positions.map((v, i) => v - origin[i]);
     const local = { ...p, x: player[0], y: player[1], z: player[2] };
+    const slot=workspaces[frame&1];
     const actors = [];
     if(byFire(s)){
       openingMesh??=new Joinery(24000);
@@ -263,7 +267,7 @@ export function openView(canvas, s, safeMode=false) {
     const crowd=market.update(places,book,p,camera.position,origin);
     if (!first) {
       const flying = book.rig === 'glider' && !s.ride && !p.grounded;
-      actors.push(regionalPilot(local, s.phase, flying, flying && book.tool));
+      actors.push(regionalPilot(local,s.phase,flying,flying&&book.tool,slot));
       if (!flying) actors.push(gear(local, book));
     }
     if (s.ride) actors.push(cabin(local));
@@ -276,9 +280,13 @@ export function openView(canvas, s, safeMode=false) {
       openingMesh.data.set(part,openingMesh.used);
       openingMesh.used+=part.length;
     }
+    // A solo glider is already in render space. Avoid duplicating the
+    // entire articulated mesh just to concatenate a single array.
+    const crew=openingMesh?openingMesh.data.subarray(0,openingMesh.used):
+      actors.length===1?actors[0]:assemble(actors);
     const dynamic = [
-      ['crew', openingMesh?openingMesh.data.subarray(0,openingMesh.used):assemble(actors)],
-      ['thermal', weather(s, origin)],
+      ['crew',crew],
+      ['thermal',weather(s,origin,slot.particles)],
       ...(crowd?[['market',crowd]]:[]),
     ];
     const habitat = biomeAt(s.config,p.x,p.y,p.z);

@@ -85,14 +85,17 @@ function rigging(m, side, map, span) {
   m.rod(elbow,map([],0,1.8,1.85,.38),.012,brass,4);
 }
 
-export function regionalPilot(p, phase, flying, tool) {
+// A view may pass a private scratch slot that is no longer being displayed.
+// Standalone callers continue to own independent pose arrays.
+export function regionalPilot(p, phase, flying, tool, slot={}) {
   if (!flying) return flyer({p:{...p,wings:0,gliding:false}, phase, pack:{equipment}});
   const span = unit(p.wings || 0), bank = p.bank || 0;
   const brace = unit(p.brace || 0), harness = unit(p.harness ?? Number(p.gliding));
   const speed = unit(((p.airspeed || 0)-10)/24);
   const dive = harness*(1-span), fall = (1-harness)*unit(-p.vy/12);
   const lean = -.34*harness - .24*dive + .28*brace - .36*fall;
-  const hardware = new Joinery(220);
+  const hardware = slot.hardware ??= new Joinery(440);
+  hardware.used=0;
   const deployed = span > .012;
   const panels = [];
   if (deployed) {
@@ -106,7 +109,9 @@ export function regionalPilot(p, phase, flying, tool) {
     hardware.rod([.34,.68,0],[.45,.99,.06],.034,ink);
     for (const w of [-1,1]) hardware.rod([.45,.99,.06],[.46+w*.07,1.08,0],.026,brass);
   }
-  const mesh = new Float32Array(bodySize + (deployed ? wing.length : 0) + hardware.used);
+  const size=bodySize+(deployed?wing.length:0)+hardware.used;
+  if(!slot.pose||slot.pose.length<size)slot.pose=new Float32Array(size);
+  const mesh=slot.pose.subarray(0,size);
   let offset = 0;
   for (const {name,data,side} of bodyParts) {
     const end = offset + data.length;

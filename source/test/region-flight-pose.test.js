@@ -71,3 +71,22 @@ test('A prone dive carries both folded tips behind the harness instead of overhe
     assert.ok(mesh[base+i+1]<2.3);
   }
 });
+
+test('flight scratch buffers preserve every pose, the previous packet and view isolation',()=>{
+  const slots=[{},{}];
+  let previous,copy;
+  for(const [i,wings] of [1,1,.2,0,.013,.7,1,1].entries()){
+    const p={...origin,wings,x:i*27,bank:.21*i-.8,tilt:-.28};
+    const slot=slots[i&1],expected=regionalPilot(p,0,true,i<2);
+    const out=regionalPilot(p,0,true,i<2,slot);
+    assert.equal(out.byteLength,expected.byteLength);
+    assert.equal(Buffer.compare(Buffer.from(out.buffer,0,out.byteLength),Buffer.from(expected.buffer)),0);
+    if(previous){
+      assert.ok(out.buffer!==previous.buffer);
+      assert.equal(Buffer.compare(Buffer.from(previous.buffer,0,previous.byteLength),copy),0);
+    }
+    if(i<2)slot.first=out.buffer;
+    else assert.ok(slot.first===out.buffer);
+    previous=out;copy=Buffer.from(new Uint8Array(out.buffer,0,out.byteLength));
+  }
+});
