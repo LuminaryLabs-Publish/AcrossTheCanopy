@@ -1,0 +1,33 @@
+{
+  "version": 1,
+  "id": "menu",
+  "intent": "Open a wide animated isometric storybook before starting a journey. Keep old saves readable and each new campaign independent.",
+  "gap": "Check the book, resume position and rendered pixels in a production browser. A deterministic menu receipt does not measure frame pacing.",
+  "action": "Run the MainMenu factory, test its save and geometry contracts, then run node .agent/tests/main-menu.mjs against the current production build.",
+  "source": "source/production/menu/MainMenu.nexus",
+  "basis": "Main menu integration, Monarch 0.0.9",
+  "factories": [
+    "Planet",
+    "Skywell",
+    "Wind",
+    "MenuLandscape",
+    "MenuCivilization",
+    "IsometricCamera",
+    "StorybookMaterials",
+    "LivingAnimation",
+    "MenuInterface",
+    "GameplayTransition",
+    "MainMenu"
+  ],
+  "files": [
+    "source/src/main.js",
+    "source/src/menu/boot.js",
+    "source/src/menu/sequence.js",
+    "source/src/menu/renderer.js",
+    "source/src/menu/slots.js",
+    "source/src/menu/shelf.js",
+    "source/src/regions/play.js",
+    ".agent/tests/main-menu.mjs"
+  ],
+  "test": "test/main-menu.test.js"
+}

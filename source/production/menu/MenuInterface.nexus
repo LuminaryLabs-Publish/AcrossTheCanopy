@@ -1,0 +1,46 @@
+{
+  "id": "MenuInterface",
+  "version": "1",
+  "inputs": {
+    "job": "object",
+    "MenuCivilization": "object"
+  },
+  "outputs": {
+    "asset": "object"
+  },
+  "steps": [
+    {
+      "id": "make",
+      "version": "1",
+      "use": "canopy.MenuInterface",
+      "bind": {
+        "job": "input.job",
+        "MenuCivilization": "input.MenuCivilization"
+      },
+      "config": {
+        "title": "Across the Canopy",
+        "actions": [
+          [
+            "continue",
+            "Continue"
+          ],
+          [
+            "new",
+            "New Journey"
+          ],
+          [
+            "load",
+            "Load Game"
+          ],
+          [
+            "settings",
+            "Settings"
+          ]
+        ]
+      }
+    }
+  ],
+  "publish": {
+    "asset": "make.asset"
+  }
+}

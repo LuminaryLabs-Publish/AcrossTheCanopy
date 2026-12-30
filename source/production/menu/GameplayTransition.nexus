@@ -1,0 +1,32 @@
+{
+  "id": "GameplayTransition",
+  "version": "1",
+  "inputs": {
+    "job": "object",
+    "IsometricCamera": "object",
+    "MenuInterface": "object"
+  },
+  "outputs": {
+    "asset": "object"
+  },
+  "steps": [
+    {
+      "id": "make",
+      "version": "1",
+      "use": "canopy.GameplayTransition",
+      "bind": {
+        "job": "input.job",
+        "IsometricCamera": "input.IsometricCamera",
+        "MenuInterface": "input.MenuInterface"
+      },
+      "config": {
+        "approachMs": 1150,
+        "dissolveMs": 620,
+        "zoom": 1.9
+      }
+    }
+  ],
+  "publish": {
+    "asset": "make.asset"
+  }
+}

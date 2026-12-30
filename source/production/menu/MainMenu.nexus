@@ -1,0 +1,120 @@
+{
+  "id": "MainMenu",
+  "version": "1",
+  "inputs": {
+    "job": "object"
+  },
+  "outputs": {
+    "MenuLandscape": "object",
+    "MenuCivilization": "object",
+    "IsometricCamera": "object",
+    "StorybookMaterials": "object",
+    "LivingAnimation": "object",
+    "MenuInterface": "object",
+    "GameplayTransition": "object"
+  },
+  "steps": [
+    {
+      "id": "Planet",
+      "use": "Planet",
+      "version": "1",
+      "bind": {
+        "job": "input.job"
+      }
+    },
+    {
+      "id": "Skywell",
+      "use": "Skywell",
+      "version": "1",
+      "bind": {
+        "job": "input.job",
+        "Planet": "Planet.asset",
+        "PlanetHistory": "Planet.asset"
+      }
+    },
+    {
+      "id": "Wind",
+      "use": "Wind",
+      "version": "1",
+      "bind": {
+        "job": "input.job",
+        "Skywell": "Skywell.asset"
+      }
+    },
+    {
+      "id": "MenuLandscape",
+      "use": "MenuLandscape",
+      "version": "1",
+      "bind": {
+        "job": "input.job",
+        "Skywell": "Skywell.asset"
+      }
+    },
+    {
+      "id": "MenuCivilization",
+      "use": "MenuCivilization",
+      "version": "1",
+      "bind": {
+        "job": "input.job",
+        "MenuLandscape": "MenuLandscape.asset",
+        "Skywell": "Skywell.asset"
+      }
+    },
+    {
+      "id": "IsometricCamera",
+      "use": "IsometricCamera",
+      "version": "1",
+      "bind": {
+        "job": "input.job",
+        "MenuLandscape": "MenuLandscape.asset"
+      }
+    },
+    {
+      "id": "StorybookMaterials",
+      "use": "StorybookMaterials",
+      "version": "1",
+      "bind": {
+        "job": "input.job",
+        "MenuLandscape": "MenuLandscape.asset"
+      }
+    },
+    {
+      "id": "LivingAnimation",
+      "use": "LivingAnimation",
+      "version": "1",
+      "bind": {
+        "job": "input.job",
+        "Wind": "Wind.asset",
+        "MenuCivilization": "MenuCivilization.asset"
+      }
+    },
+    {
+      "id": "MenuInterface",
+      "use": "MenuInterface",
+      "version": "1",
+      "bind": {
+        "job": "input.job",
+        "MenuCivilization": "MenuCivilization.asset"
+      }
+    },
+    {
+      "id": "GameplayTransition",
+      "use": "GameplayTransition",
+      "version": "1",
+      "bind": {
+        "job": "input.job",
+        "IsometricCamera": "IsometricCamera.asset",
+        "MenuInterface": "MenuInterface.asset"
+      }
+    }
+  ],
+  "publish": {
+    "MenuLandscape": "MenuLandscape.asset",
+    "MenuCivilization": "MenuCivilization.asset",
+    "IsometricCamera": "IsometricCamera.asset",
+    "StorybookMaterials": "StorybookMaterials.asset",
+    "LivingAnimation": "LivingAnimation.asset",
+    "MenuInterface": "MenuInterface.asset",
+    "GameplayTransition": "GameplayTransition.asset"
+  }
+}

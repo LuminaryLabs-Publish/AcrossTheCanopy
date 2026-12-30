@@ -1,0 +1,31 @@
+{
+  "id": "IsometricCamera",
+  "version": "1",
+  "inputs": {
+    "job": "object",
+    "MenuLandscape": "object"
+  },
+  "outputs": {
+    "asset": "object"
+  },
+  "steps": [
+    {
+      "id": "make",
+      "version": "1",
+      "use": "canopy.IsometricCamera",
+      "bind": {
+        "job": "input.job",
+        "MenuLandscape": "input.MenuLandscape"
+      },
+      "config": {
+        "azimuth": 45,
+        "elevation": 35.26439,
+        "width": 180,
+        "drift": 0.007
+      }
+    }
+  ],
+  "publish": {
+    "asset": "make.asset"
+  }
+}

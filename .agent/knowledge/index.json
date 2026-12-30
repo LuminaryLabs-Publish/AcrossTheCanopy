@@ -1,4 +1,19 @@
 {
+  "menu": [
+    "menu",
+    "main menu",
+    "mainmenu",
+    "storybook",
+    "load game",
+    "menuinterface",
+    "menu scene",
+    "isometriccamera",
+    "gameplaytransition",
+    "menucivilization",
+    "menulandscape",
+    "livinganimation",
+    "storybookmaterials"
+  ],
   "world": [
     "skywell",
     "rimwatch",

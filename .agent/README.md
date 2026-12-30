@@ -73,6 +73,22 @@ node .agent/app/runtime.mjs inspect '{"query":"Explain the Skywell"}'
 
 Start a fresh Codex session in the repository. If the MCP process starts elsewhere, set CANOPY_ROOT to the absolute checkout path before starting Codex. Register this trusted local marketplace once. Reinstall the plugin after updating its cached skill files. The server runs the checked-out Kit and reads the active project spine. No game startup hook is needed.
 
+## Animated main menu
+
+Use the existing factory tool for the book. It loads the seven title outputs and the Planet, Skywell and Wind operations. The game starts on selection. Explicit chapter, capture, seed and benchmark routes continue to open directly.
+
+```sh
+node .agent/app/runtime.mjs inspect '{"query":"main menu"}'
+node .agent/app/runtime.mjs factory '{"factory":"MainMenu","run":true}'
+node .agent/app/runtime.mjs validate '{"query":"main menu","run":true}'
+(cd source && npm run validate)
+node .agent/tests/main-menu.mjs
+```
+
+The last command uses the production build on port 4281 and an empty Chrome profile. Use the same Playwright and hardware setup as VisualLab. Run captures and profiles sequentially. Check `evidence/main-menu/verification.json` and the full-size PNGs. The tracked run summary is `.agent/evidence/main-menu.json`. Compare its build with the current source before reusing it. Menu frame timing is independent of the physical display gate for gameplay.
+
+The first journey uses the existing regional save. Each subsequent campaign keeps the same seed and opening with a separate storage key. Selection checks the saved bytes again after world generation. Broken saves are skipped and kept intact. From gameplay, press Escape and choose Main menu. Reduced motion freezes the illustration and skips camera travel.
+
 ## Operating the Kit
 
 1. Call canopy.bootstrap and canopy.inspect with the goal as query. The Router matches project vocabulary and reads up to three topic records. Search returns related recent decisions. Read the referenced source and historical spines when details matter.

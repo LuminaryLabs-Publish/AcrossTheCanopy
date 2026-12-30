@@ -28,7 +28,7 @@ import '../living/journal.css';
 
 const $ = (selector) => document.querySelector(selector);
 const dead = () => ({ x: 0, y: 0 });
-export async function play(params) {
+export async function play(params,entry) {
   const canvas = $('#world'),
     host = $('#app');
   document.title = 'Across the Canopy · Open world';
@@ -44,42 +44,49 @@ export async function play(params) {
     /* Private session */
   }
   let config;
-  try {
-    config = recipeFor(params, store, { currentEdition: !params.has('world') });
-  } catch {
-    config = recipeFor(new URLSearchParams(), store);
-  }
-  if(config.version===2 && !params.has('world') && !params.has('classic')) {
-    config=makeConfig(config.seed,{...config,cities:true});
-  }
-  if(params.has('classic')&&config.cities)config=makeConfig(config.seed,{...config,cities:false});
-  if(params.get('caverns')==='1'){
-    config=makeConfig(params.has('seed')?config.seed:41731,{version:2,cities:true,caverns:true});
-    store=undefined;
-  }
-  if(params.get('wilds')==='1'){
-    config=makeConfig(params.has('seed')?config.seed:41731,{version:2,cities:true,wilds:true,volumetric:true,layout:params.has('layout')?config.layout:0});
-    store=undefined;
-  }
   const flightPreview=params.get('wilds')==='1';
-  // Returning players keep their original terrain and world key.
-  if(config.cities&&!config.caverns&&!flightPreview&&!params.has('world')){
-    let existing=false;
-    try{existing=!!store?.getItem(worldKey(config));}catch{existing=true;}
-    if(!existing||params.get('canopy')==='1'){
-      const prior=makeConfig(config.seed,{...config,wilds:true});
-      let preserve=true;
-      try{preserve=!!store?.getItem(worldKey(prior));}catch{}
-      config=preserve?prior:makeConfig(config.seed,{...prior,volumetric:true});
+  if(entry){
+    config=entry.config;
+    store=entry.storage;
+  }else{
+    try {
+      config = recipeFor(params, store, { currentEdition: !params.has('world') });
+    } catch {
+      config = recipeFor(new URLSearchParams(), store);
     }
-  }
-  if(config.volumetric&&!config.living&&!params.has('world')){
-    let existing=false;
-    try{existing=!!store?.getItem(worldKey(config));}catch{existing=true;}
-    if(!existing||params.get('living')==='1')config=makeConfig(config.seed,{...config,living:1});
+    if(config.version===2 && !params.has('world') && !params.has('classic')) {
+      config=makeConfig(config.seed,{...config,cities:true});
+    }
+    if(params.has('classic')&&config.cities)config=makeConfig(config.seed,{...config,cities:false});
+    if(params.get('caverns')==='1'){
+      config=makeConfig(params.has('seed')?config.seed:41731,{version:2,cities:true,caverns:true});
+      store=undefined;
+    }
+    if(params.get('wilds')==='1'){
+      config=makeConfig(params.has('seed')?config.seed:41731,{version:2,cities:true,wilds:true,volumetric:true,layout:params.has('layout')?config.layout:0});
+      store=undefined;
+    }
+    // Returning players keep their original terrain and world key.
+    if(config.cities&&!config.caverns&&!flightPreview&&!params.has('world')){
+      let existing=false;
+      try{existing=!!store?.getItem(worldKey(config));}catch{existing=true;}
+      if(!existing||params.get('canopy')==='1'){
+        const prior=makeConfig(config.seed,{...config,wilds:true});
+        let preserve=true;
+        try{preserve=!!store?.getItem(worldKey(prior));}catch{}
+        config=preserve?prior:makeConfig(config.seed,{...prior,volumetric:true});
+      }
+    }
+    if(config.volumetric&&!config.living&&!params.has('world')){
+      let existing=false;
+      try{existing=!!store?.getItem(worldKey(config));}catch{existing=true;}
+      if(!existing||params.get('living')==='1')config=makeConfig(config.seed,{...config,living:1});
+    }
   }
   const production=config.living?await openWorld(config):null;
   if(production)config=production.config;
+  // A second tab can change the selected slot during asynchronous world generation.
+  entry?.verify?.();
   const game = journey(config, store, {persistentCanopy:!flightPreview,
       start:production?.start,opening:!params.has('world')&&!params.has('seed')&&params.get('training')!=='1'&&config.seed===41731}),
     { s } = game;
@@ -143,11 +150,11 @@ export async function play(params) {
     });
     layer.addEventListener('webglcontextrestored',rebuild,{once:true});
   }
-  const prefs = { ambient: true, effects: true, mute: false };
+  const prefs = { ambient: true, effects: true, mute: entry?.prefs.mute??false };
   const music = sound(prefs, { launch: [392, 587, 784], land: [392, 294], bell: [587, 880], close: [330] });
   music.prepare();
   let first = false,
-    still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    still = entry?.prefs.still??matchMedia('(prefers-reduced-motion: reduce)').matches;
   let panel = '',
     draft = config,
     history = [],
@@ -247,7 +254,10 @@ export async function play(params) {
     const scroll = keep ? body.scrollTop : 0;
     let title = site.name,
       html = '';
-    if(s.chronicle&&page==='logbook'){
+    if(s.fall&&page==='help'){
+      title='Journey paused';
+      html=button('close','Resume')+button('main-menu','Main menu');
+    }else if(s.chronicle&&page==='logbook'){
       [title,html]=fieldJournal(game);
     }else if(desk&&['atlas','visit','journal','book'].includes(page)){
       [title,html]=desk.page(page);
@@ -335,6 +345,7 @@ export async function play(params) {
         button('motion', still ? 'Enable camera motion' : 'Reduce motion') +
         button('sound', prefs.mute ? 'Sound on' : 'Mute') +
         button('recall', 'Return to deck') +
+        button('main-menu', 'Main menu') +
         (s.chronicle&&!flightPreview?'<article>'+button('logbook','Adventures and backups')+'</article>':
           '<article><a href="?world=lift">The Common Lift ↗</a><a href="?story=signal">The Upward Signal ↗</a></article>');
     }
@@ -375,7 +386,12 @@ export async function play(params) {
   }
   function choose(cmd) {
     if(lost)return;
+    if(cmd==='main-menu'){
+      if(!game.save()&&!confirm('Progress cannot be saved. Leave this world anyway?'))return;
+      location.assign('./');return;
+    }
     if(s.fall){
+      if(cmd==='close'||cmd==='help')return show(cmd==='help'?'help':'');
       if(cmd==='glide'){
         clear();opening.hidden=true;ui.classList.remove('arrival','escape');
         return game.command('glide');
@@ -575,7 +591,12 @@ export async function play(params) {
   addEventListener('keydown', (e) => {
     endIntro();
     if (e.altKey || e.ctrlKey || e.metaKey || e.repeat || lost) return;
+    if(e.code==='Escape'&&!panel){
+      e.preventDefault();
+      return choose('help');
+    }
     if(s.fall){
+      if(panel)return;
       if(['Space','Enter','KeyG'].includes(e.code)){e.preventDefault();choose('glide');}
       return;
     }
@@ -597,7 +618,6 @@ export async function play(params) {
       KeyM: 'atlas',
       KeyR: 'recall',
       KeyV: 'camera',
-      Escape: 'help',
       KeyG: 'glide', KeyH:'gather',
     }[e.code];
     if (cmd) choose(cmd);
@@ -791,6 +811,12 @@ export async function play(params) {
   const section=config.caverns?inspector(config,ui):null;
   let autosave = 0;
   function paint(now) {
+    // The book owns input and the clock until the world is visible.
+    if(entry&&host.inert){
+      if(!lost){view.draw(first,still,now);hud()}
+      requestAnimationFrame(paint);
+      return;
+    }
     if (!lost && !panel && !document.hidden) {
       // Use the shared fixed-step debt accumulator. Alternating 16.6/16.7 ms
       // refresh intervals should not bunch two collision updates into one draw.

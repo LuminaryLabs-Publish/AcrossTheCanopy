@@ -1,0 +1,200 @@
+{
+  "build": "bdeef09ee1603b4efa30d0edb6735c3cf82564adf58576f810894fdad3410c4d",
+  "engine": "c4820cd95900292ed1a704b8fbbc41e8580e0e51",
+  "test": "Production Vite preview, Chrome headless, device scale 1, native WebGL2 offscreen. No display certification.",
+  "checks": [
+    "Fresh menu before game startup",
+    "Keyboard controls and persisted options",
+    "Forced context loss and restore",
+    "New Journey, jump, pause and save",
+    "Separate campaign slots, Load Game and airborne Continue",
+    "Direct seed entry",
+    "Portrait, landscape, touch and reduced motion"
+  ],
+  "frames": [
+    {
+      "width": 3840,
+      "height": 2160,
+      "renderer": "ANGLE (NVIDIA, NVIDIA GeForce RTX 4070 SUPER (0x00002783) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+      "lost": false,
+      "error": 0,
+      "scale": 1,
+      "name": "01-Rimwatch",
+      "sha": "6392f6ad57f6576b68f772c63d0e2fcf2c6a53a8a437a8548b4ebe37aa1423a1",
+      "bytes": 10370298
+    },
+    {
+      "width": 3840,
+      "height": 2160,
+      "renderer": "ANGLE (NVIDIA, NVIDIA GeForce RTX 4070 SUPER (0x00002783) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+      "lost": false,
+      "error": 0,
+      "scale": 1,
+      "name": "02-Settings",
+      "sha": "8da0bc345296f633539d64e2c036cd791adbb28351ed234d71a358deb2905be2",
+      "bytes": 10436091
+    },
+    {
+      "width": 3840,
+      "height": 2160,
+      "renderer": "ANGLE (NVIDIA, NVIDIA GeForce RTX 4070 SUPER (0x00002783) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+      "lost": false,
+      "error": 0,
+      "scale": 1,
+      "name": "03-Skywell",
+      "sha": "229f1843df8c0dbf70879b85a79f02d50384dbc383d2fab591873386978ab6b7",
+      "bytes": 6477272
+    },
+    {
+      "width": 3840,
+      "height": 2160,
+      "renderer": "ANGLE (NVIDIA, NVIDIA GeForce RTX 4070 SUPER (0x00002783) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+      "lost": false,
+      "error": 0,
+      "scale": 1,
+      "name": "04-Journeys",
+      "sha": "3d215db8fc09837694f1cd867858b53677f08e4ec651cd0f709c1f7a13448510",
+      "bytes": 10424601
+    },
+    {
+      "width": 3840,
+      "height": 2160,
+      "renderer": "ANGLE (NVIDIA, NVIDIA GeForce RTX 4070 SUPER (0x00002783) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+      "lost": false,
+      "error": 0,
+      "scale": 1,
+      "name": "05-Continue",
+      "sha": "2d01ee13964ad2d7267b964e081cb19f5c7de525fc3b9982d33d18fd51701861",
+      "bytes": 10373589
+    }
+  ],
+  "errors": [],
+  "menu": {
+    "frames": 510,
+    "ms": 8500.1,
+    "fps": 60,
+    "p50": 16.7,
+    "p95": 16.8,
+    "p99": 16.8,
+    "worst": 19,
+    "over25ms": 0
+  },
+  "opening": {
+    "seed": 41731,
+    "opening": true,
+    "gliding": false,
+    "y": 214,
+    "t": 0,
+    "still": false
+  },
+  "loaded": {
+    "seed": 41731,
+    "opening": false,
+    "gliding": true,
+    "y": 214.16158034975,
+    "t": 12,
+    "still": false
+  },
+  "continued": {
+    "seed": 41731,
+    "opening": false,
+    "gliding": true,
+    "y": 214.16158034975,
+    "t": 12,
+    "still": false
+  },
+  "complete": true,
+  "kit": {
+    "checkpoint": "319549c1ff50a7f50682a3415161b091ad9736e30a793a505fd23de2e47e6d4c",
+    "menu": {
+      "passed": true,
+      "id": "MainMenu",
+      "keys": [
+        "MenuLandscape",
+        "MenuCivilization",
+        "IsometricCamera",
+        "StorybookMaterials",
+        "LivingAnimation",
+        "MenuInterface",
+        "GameplayTransition"
+      ],
+      "place": "Rimwatch",
+      "digest": "a9d89db084eb5326b34de80427cb5a54e79efb25d2abb6e50467ee976aee069c"
+    },
+    "gameTests": 384,
+    "failed": 0,
+    "workflows": 5,
+    "nodes": 13,
+    "worldResources": 36,
+    "visualCaptures": [
+      {
+        "name": "overhead",
+        "sha": "a67ced5ea74b2668a764351e734ea03101c7109a3b906952ed8e8c5ddc38fcd9"
+      },
+      {
+        "name": "oblique",
+        "sha": "7e56411a949ea364fbd7faabdad1b03ca1d99816af86e9c2c6c1cdafc097faf4"
+      },
+      {
+        "name": "flight",
+        "sha": "45105254239328baef225d2919e3224ca9cb4d9038d1d4996d166f8509273a9e"
+      },
+      {
+        "name": "stacking",
+        "sha": "64b8bb6ab400352bea1c5630dfe566d4f8282aa743917119e2f296fd6fe7cb70"
+      },
+      {
+        "name": "fungalOcean",
+        "sha": "8376c2242df4ae77570425a50175eb0b5fb268039d8c811483cc1ff6b515c109"
+      }
+    ],
+    "open": [
+      {
+        "node": "visual",
+        "status": "unverified",
+        "reason": "Awaiting human review of f2dd00845eb1b82ce13e3ef4fa2584732229bf2ae8fee3d52d69cd3f7fd70a99"
+      },
+      {
+        "node": "hardware",
+        "status": "unverified",
+        "reason": "Diagnostic only. Physical display and endurance still required."
+      }
+    ]
+  },
+  "skywellDiagnostics": [
+    {
+      "isolated": false,
+      "seconds": 18,
+      "frames": 1082,
+      "fps": 60.01621159438298,
+      "onePercentLow": 51.98487715008348,
+      "failures": [
+        "1% low below 55 FPS"
+      ],
+      "frameP99": 18.399999976158142,
+      "streamStalls": 0,
+      "gpuP99": 9.069568
+    },
+    {
+      "isolated": true,
+      "seconds": 18,
+      "frames": 1082,
+      "fps": 60.01521199669797,
+      "onePercentLow": 48.097944845820145,
+      "failures": [
+        "1% low below 55 FPS"
+      ],
+      "frameP99": 19.600000023841858,
+      "streamStalls": 0,
+      "gpuP99": 9.511936
+    }
+  ],
+  "display": {
+    "attached": [
+      2560,
+      1440
+    ],
+    "qualified": false
+  },
+  "notes": "Chrome captured native WebGL2 and compositor buffers at 3840 by 2160. Frame intervals use requestAnimationFrame. Controlled captures and menu timing do not qualify sustained gameplay on a physical display."
+}

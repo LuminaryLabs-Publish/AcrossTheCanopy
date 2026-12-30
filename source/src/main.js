@@ -111,6 +111,12 @@ async function bootstrap() {
 async function start(){
  document.documentElement.dataset.build=typeof __ATC_BUILD__==='string'?__ATC_BUILD__:''
  const params=new URLSearchParams(location.search)
+ // Only player entry opens the book. Explicit routes, benchmarks, captures,
+ // training and authored checkpoints keep their direct startup path.
+ if([...params.keys()].every(k=>k==='quality'||k.startsWith('utm_'))){
+   const {showMenu}=await import('./menu/shelf.js')
+   return showMenu(params)
+ }
  if(!params.has('story')&&!params.has('capture')&&params.get('renderer')!=='wasm'&&document.createElement('canvas').getContext('webgl2')){
    if (params.get('world') !== 'lift') {
      const {play}=await import('./regions/play.js')

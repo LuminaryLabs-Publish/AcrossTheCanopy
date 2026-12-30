@@ -14,7 +14,7 @@ const version = '1';
 const revision = digest(JSON.stringify([NEXUS_COMMIT,...paths.map(p=>[p,digest(readFileSync(resolve(base,p)))])]));
 
 export function loadDocuments() {
-  return new Map(paths.filter(p=>p.endsWith('.nexus')).map(path=>{
+  return new Map(paths.filter(p=>p.endsWith('.nexus')&&!p.startsWith('production/menu/')).map(path=>{
     const doc=JSON.parse(readFileSync(resolve(base,path),'utf8'));
     if ('production/'+doc.id+'.nexus'!==path) throw Error('Incorrect factory identity in '+path);
     return [doc.id,doc];

@@ -1,0 +1,34 @@
+{
+  "id": "LivingAnimation",
+  "version": "1",
+  "inputs": {
+    "job": "object",
+    "Wind": "object",
+    "MenuCivilization": "object"
+  },
+  "outputs": {
+    "asset": "object"
+  },
+  "steps": [
+    {
+      "id": "make",
+      "version": "1",
+      "use": "canopy.LivingAnimation",
+      "bind": {
+        "job": "input.job",
+        "Wind": "input.Wind",
+        "MenuCivilization": "input.MenuCivilization"
+      },
+      "config": {
+        "sailSeconds": 18,
+        "glideSeconds": 42,
+        "flock": 13,
+        "leaves": 46,
+        "smoke": 9
+      }
+    }
+  ],
+  "publish": {
+    "asset": "make.asset"
+  }
+}

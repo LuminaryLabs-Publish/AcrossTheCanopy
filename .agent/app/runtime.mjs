@@ -52,10 +52,34 @@ function graph(){
  }
  return {edges,errors}
 }
+// The title consumes Planet, Skywell and Wind without pulling a campaign
+// into the menu. Keep its Sequence boundary distinct from the world graph.
+const menuNames=new Set(['MainMenu',...Object.keys(json('source/production/menu/MainMenu.nexus').outputs)])
+const productPath=id=>'source/production/'+(menuNames.has(id)?'menu/':'')+id+'.nexus'
+function inspectMenu(edges,errors){
+ const root=json(productPath('MainMenu')),seen=new Set()
+ for(const {id,use,bind} of root.steps){
+   if(id!==use||seen.has(id)||(!menuNames.has(id)&&!edges.has(id)))throw Error('Invalid title producer '+id)
+   const doc=json(productPath(id))
+   const deps=[]
+   for(const [port,link]of Object.entries(bind)){
+     const [from,key]=link.split('.')
+     if(!doc.inputs[port]||doc.steps[0].bind[port]!=='input.'+port||
+       (port==='job'?link!=='input.job':!seen.has(from)||key!=='asset'))errors.push('Broken title port '+id+'.'+port)
+     if(port!=='job')deps.push(from)
+   }
+   if(doc.id!==id||doc.steps[0].use!=='canopy.'+id||
+     Object.keys(doc.inputs).length!==Object.keys(bind).length)errors.push('Title producer drift '+id)
+   seen.add(id)
+   if(menuNames.has(id))edges.set(id,[...new Set(deps)])
+ }
+ edges.set('MainMenu',Object.keys(root.outputs))
+}
 function inspect(selected,extra){
  const {edges,errors}=graph()
  const wanted=new Set(selected.flatMap(k=>k.factories))
  if(extra)wanted.add(extra)
+ if([...wanted].some(id=>menuNames.has(id)))inspectMenu(edges,errors)
  for(const id of wanted)if(!edges.has(id))errors.push('Unbound '+id)
  const files=[...new Set(selected.flatMap(k=>[k.source,...k.files]))]
  for(const file of files)if(!existsSync(path(file)))errors.push('Missing '+file)
@@ -80,7 +104,7 @@ const steps={
  Reference:s=>({reference:s.route.topics.some(t=>['world','rendering','ecology'].includes(t))||s.task==='references'?local('references/canopy.json'):null}),
  Requirements:s=>({goals:s.knowledge.map(k=>k.intent)}),
  Planning:s=>({plan:s.knowledge.map(k=>k.action)}),
- Implementation:s=>({work:s.dependencies.producers.map(p=>'source/production/'+p.id+'.nexus'),checks:[...new Set(s.knowledge.map(k=>k.test))]}),
+ Implementation:s=>({work:s.dependencies.producers.map(p=>productPath(p.id)),checks:[...new Set(s.knowledge.map(k=>k.test))]}),
  Validation:s=>({drift:[...s.dependencies.errors,...s.checks.filter(p=>!existsSync(path('source/'+p))).map(p=>'Missing '+p),
    ...(s.revision===s.baseline?[]:['Game changed since Rimwatch evidence']),
    ...s.knowledge.filter(k=>k.version!==1||!k.intent||!k.action).map(k=>'Invalid knowledge '+k.id)]}),
@@ -129,7 +153,7 @@ export async function call(task,args={}){
    return audit(auditEnvironment(),task,args)
  }
  if(args.mode!==undefined&&!['readback','probe'].includes(args.mode))throw Error('Display qualification requires a checkpoint')
- const {query=({profile:'performance',capture:'skywell',compare:'skywell',references:'skywell',factory:args.factory==='PlanetHistory'?'planetary':args.factory?.startsWith('Wood')?'wood':args.factory==='FungalOcean'?'ocean':args.factory==='Root'?'roots':args.factory==='Trunk'?'trunks':'forest',release:'performance'})[task]??task,factory,entry,log,run:perform=false,mode}=args
+ const {query=({profile:'performance',capture:'skywell',compare:'skywell',references:'skywell',factory:menuNames.has(args.factory)?'mainmenu':args.factory==='PlanetHistory'?'planetary':args.factory?.startsWith('Wood')?'wood':args.factory==='FungalOcean'?'ocean':args.factory==='Root'?'roots':args.factory==='Trunk'?'trunks':'forest',release:'performance'})[task]??task,factory,entry,log,run:perform=false,mode}=args
  if(typeof query!=='string'||query.length>1500||typeof perform!=='boolean'||(log!==undefined&&(typeof log!=='string'||log.length>4000)))throw Error('Invalid request')
  if(factory!==undefined&&(typeof factory!=='string'||!/^[A-Za-z0-9]+$/.test(factory)))throw Error('Invalid factory')
  if(entry!==undefined&&(task!=='reconcile'||!entry||spec.required.some(k=>typeof entry[k]!=='string'||!entry[k].trim()||entry[k].length>1500)||Object.keys(entry).length!==spec.required.length))throw Error('Invalid decision')
@@ -142,7 +166,13 @@ export async function call(task,args={}){
    if(task==='validate')result=execute(['--test',...s.checks])
    else if(task==='factory'){
      const id=factory??'Forest'
-     if(id==='PlanetHistory'){
+     if(menuNames.has(id)){
+       const {replayMenu}=await import('../../source/production/menu/index.mjs')
+       const scene=await replayMenu()
+       const target=id==='MainMenu'?scene:scene[id]
+       if(!target)throw Error('Missing menu output '+id)
+       result={passed:true,id,keys:Object.keys(target),place:scene.MenuInterface.place,digest:sha(JSON.stringify(target))}
+     }else if(id==='PlanetHistory'){
        const {producePass}=await import('../../scripts/planet.mjs')
        const step=Number(args.step??json('source/production/PlanetHistory.nexus').steps[0].config.stop)
        const result0=await producePass(step,args.output===true)

@@ -1,0 +1,35 @@
+{
+  "id": "MenuCivilization",
+  "version": "1",
+  "inputs": {
+    "job": "object",
+    "MenuLandscape": "object",
+    "Skywell": "object"
+  },
+  "outputs": {
+    "asset": "object"
+  },
+  "steps": [
+    {
+      "id": "make",
+      "version": "1",
+      "use": "canopy.MenuCivilization",
+      "bind": {
+        "job": "input.job",
+        "MenuLandscape": "input.MenuLandscape",
+        "Skywell": "input.Skywell"
+      },
+      "config": {
+        "village": 0,
+        "watch": 1,
+        "observatory": 2,
+        "landing": 4,
+        "bridgeSag": 5.6,
+        "beacons": 7
+      }
+    }
+  ],
+  "publish": {
+    "asset": "make.asset"
+  }
+}
