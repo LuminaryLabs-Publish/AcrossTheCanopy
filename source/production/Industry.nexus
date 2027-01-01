@@ -1,0 +1,35 @@
+{
+  "id": "Industry",
+  "version": "1",
+  "inputs": {
+    "job": "object",
+    "CityLayout": "object"
+  },
+  "outputs": {
+    "asset": "object"
+  },
+  "steps": [
+    {
+      "id": "make",
+      "version": "1",
+      "use": "canopy.Industry",
+      "bind": {
+        "job": "input.job",
+        "CityLayout": "input.CityLayout"
+      },
+      "config": {
+        "trades": [
+          "timber",
+          "glass",
+          "steel",
+          "cable"
+        ],
+        "stacks": 3,
+        "heat": 5
+      }
+    }
+  ],
+  "publish": {
+    "asset": "make.asset"
+  }
+}

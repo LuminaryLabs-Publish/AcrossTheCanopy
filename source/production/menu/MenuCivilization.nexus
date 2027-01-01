@@ -20,12 +20,8 @@
         "Skywell": "input.Skywell"
       },
       "config": {
-        "village": 0,
-        "watch": 1,
-        "observatory": 2,
-        "landing": 4,
-        "bridgeSag": 5.6,
-        "beacons": 7
+        "foundry": 8,
+        "landing": 0
       }
     }
   ],

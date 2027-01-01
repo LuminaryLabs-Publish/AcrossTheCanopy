@@ -6,8 +6,8 @@ import {menuSequence} from '../src/menu/sequence.js';
 test('MainMenu replays registered world and menu operations without starting gameplay',async()=>{
   const scene=await menuSequence(docs())({record:true,width:3840,height:2160});
   assert.equal(scene.MenuInterface.place,'Rimwatch');
-  assert.equal(scene.IsometricCamera.projection,'orthographic');
-  assert.ok(Math.abs(scene.IsometricCamera.width-180)<1e-5);
+  assert.equal(scene.IsometricCamera.projection,'perspective');
+  assert.equal(scene.IsometricCamera.track.length,5);
   assert.equal(scene.MenuLandscape.world,41731);
   assert.equal(scene.MenuCivilization.decks.length,24);
   assert.equal(Object.keys(scene).length,7);
@@ -15,45 +15,100 @@ test('MainMenu replays registered world and menu operations without starting gam
 test('menu rejects missing providers, invalid geometry and broken links',async()=>{
   for(const change of [
     m=>m.delete('Wind'),
+    m=>m.get('CityLayout').steps[0].config.layers=71,
+    m=>m.get('Industry').steps[0].config.stacks=-1,
+    m=>m.get('Transit').steps[0].config.sag=500,
     m=>m.get('MenuCivilization').steps[0].config.landing=12,
-    m=>m.get('LivingAnimation').steps[0].config.flock=.5,
-    m=>m.get('MenuLandscape').steps[0].config.trees.splice(0),
+    m=>m.get('LivingAnimation').steps[0].config.flightSeconds=.5,
+    m=>m.get('MenuLandscape').steps[0].config.far=0,
     m=>m.get('IsometricCamera').steps[0].use='canopy.Missing',
-    m=>m.get('MainMenu').steps[3].bind.Skywell='unknown.asset'
+    m=>m.get('MainMenu').steps[2].bind.Skywell='unknown.asset'
   ]){
     const m=docs();change(m);
     await assert.rejects(async()=>menuSequence(m)({}));
   }
 });
 
-import {mesh} from '../src/menu/mesh.js';
-import {paintLandscape} from '../src/menu/landscape.js';
-import {paintVillage} from '../src/menu/village.js';
-import {animate} from '../src/menu/animation.js';
 import {worldKey,prefix,journey} from '../src/regions/journey.js';
 import {makeConfig} from '../src/regions/atlas.js';
 import {openJourney,listJourneys} from '../src/menu/slots.js';
 
-test('static and articulated illustration remain finite, deterministic and separate',async()=>{
-  const scene=await menuSequence(docs())({width:390,height:844});
-  const backing=mesh(),moving=mesh(),vapour=mesh();
-  paintLandscape(scene,backing);
-  const village=paintVillage(backing,scene);
-  const fixed=backing.vertices();
-  assert.ok(fixed.every(Number.isFinite)&&fixed.length%21===0);
-  assert.ok(fixed.byteLength<24*1024**2);
-  function frame(t){
-    moving.reset();vapour.reset();animate(scene,village,t,moving,vapour);
-    const a=moving.vertices(),b=vapour.vertices();
-    assert.ok(a.every(Number.isFinite)&&b.every(Number.isFinite));
-    assert.ok(a.length&&b.length&&(a.length+b.length)<6000*21);
-    return a.slice();
+import {cityBatch,schedule} from '../src/city/stream.js';
+import {template} from '../src/city/templates.js';
+import {flight} from '../src/menu/flight.js';
+import {district,cityFloor,houses,cityWind,alarm,civicState} from '../src/living/metro.js';
+import {bands,axis} from '../src/living/rimwatch.js';
+import {fallCamera} from '../src/living/fall.js';
+
+test('title sightlines and handoff use the real opening camera, including reduced motion',async()=>{
+  const s=await menuSequence(docs())({});
+  for(let k=0;k<=120;k++){
+    const shot=flight(s,s.LivingAnimation.flightSeconds*k/120);
+    assert.ok(shot.position.every(Number.isFinite)&&shot.yaw<Math.PI/2&&shot.yaw>-Math.PI/2);
+    assert.ok(shot.pitch<0);
   }
-  const first=frame(0);
-  assert.notDeepEqual(first,frame(3));
-  for(let i=0;i<64;i++)frame(i*.61);
-  assert.deepEqual(first,frame(0));
-  assert.equal(backing.vertices().length,fixed.length);
+  assert.equal(flight(s,0).stage,'forest');
+  assert.equal(flight(s,0,0,true).stage,'rimwatch');
+  const start={};fallCamera(start,{from:s.MenuCivilization.home,seconds:0},false);
+  const landing=flight(s,5,1);
+  for(const key of ['yaw','pitch','fov','position'])assert.deepEqual(landing[key],start[key]);
+});
+
+test('shared 72-layer city maintains connected supports, clear airflow lanes and reachable decks',async()=>{
+  const {MenuLandscape:{city:c,profile:w}}=await menuSequence(docs())({});
+  const ids=new Set(),rim={well:w,wind:{city:c},fire:{fronts:alarm(w,c)}};
+  let min=Infinity;
+  for(let j=0;j<c.layers;j++){
+    const row=district(w,c,j);
+    const sockets=new Set(row.decks.map(d=>d.id));
+    for(const span of row.spans)assert.ok(span.hosts.every(id=>sockets.has(id)));
+    for(const d of row.decks){
+      assert.deepEqual(d.pin,axis(w,d.n,d.pin[1]));
+      const [x,y,z]=d.at;
+      assert.equal(cityFloor(rim,x,z,y,0),y);
+      for(const b of houses(c,d)){
+        ids.add(b.id);min=Math.min(min,Math.abs(b.p[2]-w.z)-Math.hypot(b.w,b.l)/2);
+      }
+    }
+    if(j>0){
+      const prev=district(w,c,j-1);
+      for(let i=0;i<row.lifts.length;i++)assert.deepEqual(row.lifts[i].a,prev.lifts[i].b);
+    }
+    const {nursery,near}=bands(w).rows[j];
+    for(const t of nursery.trees){
+      const p=t.stem[0];assert.ok(near(p[0],p[2]).some(edge=>edge[0]===p));
+    }
+    assert.equal(cityFloor(rim,w.x,w.z,w.top-j*w.height,0),-Infinity);
+  }
+  assert.ok(min>45);assert.equal(ids.size,c.buildings);
+  assert.equal(c.layers,72);
+  for(const f of c.freight)assert.equal(c.industry.works.find(d=>d.n===f.from).trade,f.load);
+  const mill=district(w,c,0).decks.find(d=>d.mill);
+  const [x,y,z]=mill.at;
+  assert.ok(cityWind(w,c,x,y+150,z).heat>0);
+  assert.equal(cityWind(w,c,x,y+150,z,120).heat,0);
+  assert.equal(cityFloor(rim,x,z,y,mill.ignition-1),y);
+  assert.ok(cityFloor(rim,x,z,y,mill.ignition)<y);
+  assert.equal(civicState(rim,0).openFreight,c.freight.length);
+  assert.ok(civicState(rim,20).departing.length);
+  assert.equal(civicState(rim,120).openFreight,0);
+});
+
+test('Rimwatch residence stays bounded, finite and deterministic through reversal and deep descent',async()=>{
+  const {MenuLandscape:{city:c,profile:w}}=await menuSequence(docs())({});
+  for(let i=0;i<w.sections;i++){
+    const eye=[0,w.top-i*w.height-42,w.z];
+    for(const v of [80,-80]){
+      const rows=schedule(w,c,eye,v,false);
+      assert.ok(rows.length<=8&&rows.some(r=>r.j===i));
+    }
+  }
+  const first=cityBatch(w,c,0,0,true);
+  assert.deepEqual(first,cityBatch(w,c,0,0,true));
+  for(const [name,data]of first){
+    assert.equal(data.length%20,0);assert.ok(data.every(Number.isFinite));
+    assert.ok(template(name).every(Number.isFinite));
+  }
 });
 function memory(){
   const data=new Map();

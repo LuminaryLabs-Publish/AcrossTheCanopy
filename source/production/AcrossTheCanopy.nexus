@@ -135,12 +135,41 @@
       }
     },
     {
+      "id": "CityLayout",
+      "use": "CityLayout",
+      "version": "1",
+      "bind": {
+        "job": "input.job",
+        "Skywell": "Skywell.asset"
+      }
+    },
+    {
+      "id": "Industry",
+      "use": "Industry",
+      "version": "1",
+      "bind": {
+        "job": "input.job",
+        "CityLayout": "CityLayout.asset"
+      }
+    },
+    {
+      "id": "Transit",
+      "use": "Transit",
+      "version": "1",
+      "bind": {
+        "job": "input.job",
+        "CityLayout": "CityLayout.asset",
+        "Industry": "Industry.asset"
+      }
+    },
+    {
       "id": "Wind",
       "use": "Wind",
       "version": "1",
       "bind": {
         "job": "input.job",
-        "Skywell": "Skywell.asset"
+        "Skywell": "Skywell.asset",
+        "Transit": "Transit.asset"
       }
     },
     {
@@ -432,7 +461,8 @@
         "Characters": "Characters.asset",
         "Glider": "Glider.asset",
         "Skywell": "Skywell.asset",
-        "Forest": "Forest.asset"
+        "Forest": "Forest.asset",
+        "Transit": "Transit.asset"
       }
     },
     {

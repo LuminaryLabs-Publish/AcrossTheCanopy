@@ -1,3 +1,4 @@
+import {cityFloor} from './metro.js';
 import {sillGarden} from './rimwood.js';
 import spec from '../../data/expedition.json' with {type:'json'};
 import {nearestSite} from '../regions/atlas.js';
@@ -70,12 +71,12 @@ export function stepFire(s,dt){
 
 // A lost floor stops supporting feet on the same tick its bolts give way.
 export function districtFloor(s,x,z,y){
-  let h=-Infinity;
-  if(!s.rim)return h;
+  if(!s.rim)return -Infinity;
+  let h=cityFloor(s.rim,x,z,y,s.fire?.seconds??0);
   const {rooms,fire}=s.rim;
   const [X,Y,Z]=rooms.from;
   if(Math.abs(x-X)>160||z>Z+8||z<Z-200)return h;
-  if(Math.abs(x-X)<=3&&Math.abs(z-Z-1)<=3.5&&y>=Y)h=Y;
+  if(Math.abs(x-X)<=3&&Math.abs(z-Z-1)<=3.5&&y>=Y)h=Math.max(h,Y);
   const [u,v,w]=rooms.refuge.at;
   if(y>=v&&Math.abs(x-u)<=14&&Math.abs(z-w)<=14)h=Math.max(h,v);
   for(const {start,at:[a,b,c]} of fire.ignitions){

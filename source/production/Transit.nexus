@@ -1,0 +1,33 @@
+{
+  "id": "Transit",
+  "version": "1",
+  "inputs": {
+    "job": "object",
+    "CityLayout": "object",
+    "Industry": "object"
+  },
+  "outputs": {
+    "asset": "object"
+  },
+  "steps": [
+    {
+      "id": "make",
+      "version": "1",
+      "use": "canopy.Transit",
+      "bind": {
+        "job": "input.job",
+        "CityLayout": "input.CityLayout",
+        "Industry": "input.Industry"
+      },
+      "config": {
+        "spanEvery": 1,
+        "liftSeconds": 32,
+        "tramSeconds": 45,
+        "sag": 31
+      }
+    }
+  ],
+  "publish": {
+    "asset": "make.asset"
+  }
+}

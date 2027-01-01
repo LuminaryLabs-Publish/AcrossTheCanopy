@@ -17,6 +17,7 @@
     linear-gradient(90deg,#041e26ef 0%,#041e27df 24%,#04202ab8 34%,#0c2e3622 49%,transparent 62%);
 }
 #folio .frame{
+  display:none;
   position:absolute;inset:var(--edge);border:1px solid #efd09863;
   color:var(--gold);pointer-events:none;
 }
@@ -24,9 +25,9 @@
 #folio .frame svg:nth-child(even){right:-1px;left:auto;transform:scaleX(-1)}
 #folio .frame svg:nth-child(n+3){bottom:-1px;top:auto;scale:1 -1}
 #folio .page{
-  position:absolute;top:48%;left:22%;transform:translate(-50%,-50%);
-  width:min(33vw,64vh);display:grid;justify-items:center;
-  font-size:min(1vw,1.8vh);text-shadow:0 .13em .35em #04191a;
+  position:absolute;top:48%;left:19%;transform:translate(-50%,-50%);
+  width:min(31vw,60vh);display:grid;justify-items:center;
+  font-size:min(.93vw,1.67vh);text-shadow:0 .13em .35em #04191a;
 }
 #folio h1,#folio h2,#folio p,#folio nav{margin:0;padding:0;color:inherit;font:inherit;max-width:none;letter-spacing:normal}
 #folio h1{width:100%;display:grid;justify-items:center;line-height:1}
@@ -98,7 +99,7 @@
 #folio .veil strong{font:inherit}
 #folio .veil strong:before{content:'✦';display:block;margin:auto auto .5em;color:var(--gold)}
 #folio.busy :is(.page,.frame,footer,.wash){opacity:0;transition:opacity .36s}
-#folio.busy .veil{opacity:1;transition:opacity var(--travel) ease-in}
+#folio.busy .veil{opacity:1;transition:opacity calc(.18 * var(--travel)) ease-in calc(.82 * var(--travel))}
 #folio.still *,#folio.still{transition:none!important}
 @media(max-aspect-ratio:6/5),(max-width:720px) and (orientation:portrait){
   #folio .wash{background:linear-gradient(0deg,#031b22,#07262cde 30%,#06242b7d 55%,transparent 78%)}

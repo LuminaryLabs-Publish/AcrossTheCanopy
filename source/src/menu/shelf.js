@@ -48,7 +48,7 @@ export async function showMenu(params){
   app.inert=true;
   let painting,problem='';
   try{painting=illustrate(find('canvas'),scene,prefs.still)}
-  catch(err){console.warn('Storybook background unavailable',err);problem='Scene unavailable. Check WebGL2.'}
+  catch(err){console.warn('Rimwatch unavailable',err);problem='Scene unavailable. Check WebGL2.'}
   const listeners=new AbortController(),events={signal:listeners.signal};
   let busy=false,leaf='home',chosen,journeys;
   function mark(button,focus=false){

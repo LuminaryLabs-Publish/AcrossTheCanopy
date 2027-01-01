@@ -1,3 +1,4 @@
+import {alarm,cityWind} from './metro.js';
 import {rimwatch,anchors,axis} from './rimwatch.js';
 import spec from '../../data/expedition.json' with {type:'json'};
 import {makeConfig,siteAt} from '../regions/atlas.js';
@@ -24,20 +25,23 @@ export function windPlan(w){
     lift:2.2+2*w.support,eddy:.6+w.regrowth,throat:105,thermal:5+w.regrowth*3}));
   return winds.get(w);
 }
-export function wind({Skywell}){
-  return windPlan(Skywell.well);
+export function wind({Skywell,Transit}){
+  const base=windPlan(Skywell.well);
+  if(!Transit)return base;
+  if(Transit.seed!==base.seed||Transit.history!==Skywell.history.hash)throw Error('Wrong capital history');
+  return {...base,city:Transit};
 }
 export function fire({Skywell,Wind}){
   const {well,rooms}=Skywell;
   if(well.seed!==Wind.seed)throw Error('Mismatched Skywell wind');
   return {id:'fire/'+well.world+'/'+well.id,seed:well.seed,from:rooms.from,
-    ...spec.fire,ignitions:rooms.decks.map(({id,at},i)=>({id,at,
+    ...spec.fire,...(Wind.city?{fronts:alarm(well,Wind.city)}:{}),ignitions:rooms.decks.map(({id,at},i)=>({id,at,
       start:spec.fire.ignition+i*spec.fire.interval+Math.abs(at[0]-rooms.from[0])/Wind.thermal}))};
 }
 
 // Continuous geometry-driven modifier for the existing Monarch wind sample.
 // Work is bounded by the nearest two stem axes, independent of draw distance.
-export function rimWind(w,x,y,z,t,air,plan=windPlan(w)){
+export function rimWind(w,x,y,z,t,air,plan=windPlan(w),seconds=0){
   const X=x-w.x,Z=z-w.z,r=Math.hypot(X,Z);
   if(r>w.maxReach||r<1||y<w.bottom-120||y>w.top+400)return air;
   const edge=boundary(w,x,y,z),gap=r-edge;
@@ -52,7 +56,8 @@ export function rimWind(w,x,y,z,t,air,plan=windPlan(w)){
   const eddy=Math.sin(w.phase+y*.038+t*.82+X*.021)*plan.eddy;
   const plume=unit(1-Math.abs(gap)/plan.throat);
   const drift=blend*(.75+eddy)*(1-lee);
-  const speed=1-.54*blend*lee;
+  const district=plan.city?cityWind(w,plan.city,x,y,z,seconds):null;
+  const speed=(1-.54*blend*lee)*(1-.46*(district?.shelter??0));
   return {x:air.x*speed+drift*Z/r,z:air.z*speed-drift*X/r,
-    y:air.y+blend*(plume*plan.lift+eddy-1.3*lee)};
+    y:air.y+(district?.heat??0)+blend*(plume*plan.lift+eddy-1.3*lee)};
 }

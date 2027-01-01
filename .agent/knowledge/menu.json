@@ -1,14 +1,17 @@
 {
   "version": 1,
   "id": "menu",
-  "intent": "Open a wide animated isometric storybook before starting a journey. Keep old saves readable and each new campaign independent.",
-  "gap": "Check the book, resume position and rendered pixels in a production browser. A deterministic menu receipt does not measure frame pacing.",
+  "intent": "Fly through the living canopy into industrial Rimwatch on the playable Skywell seed. New Journey descends to the rented room. Keep saves independent.",
+  "gap": "Compare the wild host grove and inhabited reveal against their separate art references. Confirm gameplay frame pacing separately from the title.",
   "action": "Run the MainMenu factory, test its save and geometry contracts, then run node .agent/tests/main-menu.mjs against the current production build.",
   "source": "source/production/menu/MainMenu.nexus",
-  "basis": "Main menu integration, Monarch 0.0.9",
+  "basis": "Rimwatch flight and city integration on pinned Monarch 0.0.9",
   "factories": [
     "Planet",
     "Skywell",
+    "CityLayout",
+    "Industry",
+    "Transit",
     "Wind",
     "MenuLandscape",
     "MenuCivilization",
@@ -27,7 +30,17 @@
     "source/src/menu/slots.js",
     "source/src/menu/shelf.js",
     "source/src/regions/play.js",
-    ".agent/tests/main-menu.mjs"
+    ".agent/tests/main-menu.mjs",
+    "source/src/living/metro.js",
+    "source/src/living/succession.js",
+    "source/src/city/terraces.js",
+    "source/src/city/grove.js",
+    "source/src/city/stream.js",
+    "source/src/city/stream-worker.js",
+    "source/src/city/sections.js",
+    "source/src/city/shading.js",
+    "source/src/city/templates.js",
+    "source/src/menu/flight.js"
   ],
   "test": "test/main-menu.test.js"
 }

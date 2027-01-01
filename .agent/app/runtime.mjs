@@ -52,7 +52,7 @@ function graph(){
  }
  return {edges,errors}
 }
-// The title consumes Planet, Skywell and Wind without pulling a campaign
+// The title consumes the shared planet, capital and wind without pulling a campaign
 // into the menu. Keep its Sequence boundary distinct from the world graph.
 const menuNames=new Set(['MainMenu',...Object.keys(json('source/production/menu/MainMenu.nexus').outputs)])
 const productPath=id=>'source/production/'+(menuNames.has(id)?'menu/':'')+id+'.nexus'

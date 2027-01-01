@@ -1,0 +1,32 @@
+{
+  "id": "CityLayout",
+  "version": "1",
+  "inputs": {
+    "job": "object",
+    "Skywell": "object"
+  },
+  "outputs": {
+    "asset": "object"
+  },
+  "steps": [
+    {
+      "id": "make",
+      "version": "1",
+      "use": "canopy.CityLayout",
+      "bind": {
+        "job": "input.job",
+        "Skywell": "input.Skywell"
+      },
+      "config": {
+        "capital": "Rimwatch",
+        "layers": 72,
+        "terraces": 4,
+        "frontage": 7,
+        "offset": 113
+      }
+    }
+  ],
+  "publish": {
+    "asset": "make.asset"
+  }
+}

@@ -1,3 +1,4 @@
+import {civicState} from '../living/metro.js';
 import {displayClock} from '../game/display-clock.js';
 import {byFire,incident} from '../living/fall.js';
 import spec from '../../data/expedition.json' with {type:'json'};
@@ -861,6 +862,7 @@ export async function play(params,entry) {
       structuredClone({
         config,
         production,chronicle:s.chronicle,fall:s.fall??null,
+        rimwatch:s.rim?.wind.city?civicState(s.rim,s.fire?.seconds??0):null,
         incident:s.fire?{...s.fire,...incident(s.rim,s.fire.seconds)}:null,
         conditions:config.living?skyState(s.site,s.book.clock):null,
         grove:config.living?succession(s.site,s.book.day):null,

@@ -3,7 +3,8 @@
   "version": "1",
   "inputs": {
     "job": "object",
-    "Skywell": "object"
+    "Skywell": "object",
+    "Transit": "object"
   },
   "outputs": {
     "asset": "object"
@@ -15,7 +16,8 @@
       "use": "canopy.Wind",
       "bind": {
         "job": "input.job",
-        "Skywell": "input.Skywell"
+        "Skywell": "input.Skywell",
+        "Transit": "input.Transit"
       }
     }
   ],

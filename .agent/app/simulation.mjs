@@ -10,18 +10,20 @@ export function wind(d,c){
     values.push(v)
   }
   return {metrics:{samples:values.length,minLift:Math.min(...values.map(v=>v.y)),maxLift:Math.max(...values.map(v=>v.y))},
-    checks:{history:same(plan,windPlan(w)),finite:[...values,d.rim].every(v=>[v.x,v.y,v.z].every(Number.isFinite)),
+    checks:{history:same(plan,{...windPlan(w),city:d.transit})&&d.transit.seed===w.seed&&
+      d.transit.id===w.id&&d.transit.history===d.history,finite:[...values,d.rim].every(v=>[v.x,v.y,v.z].every(Number.isFinite)),
       lift:values.some(v=>v.y>d.deck.y),variation:new Set(values.map(v=>v.y)).size>1}}
 }
 export function fire(d){
   const {fire:f,rooms,wind}=d
-  const expected=ignite({Skywell:{well:{id:d.well,seed:d.seed,world:d.world},rooms},Wind:wind})
-  const delayed=ignite({Skywell:{well:{id:d.well,seed:d.seed,world:d.world},rooms},Wind:{...wind,thermal:wind.thermal*.5}})
+  const expected=ignite({Skywell:{well:d.profile,rooms},Wind:wind})
+  const delayed=ignite({Skywell:{well:d.profile,rooms},Wind:{...wind,thermal:wind.thermal*.5}})
   const n=f.ignitions.length
   const times=[0,...f.ignitions.map(x=>x.start+f.fallTime+.001),Math.max(...f.ignitions.map(x=>x.start))+f.fallTime+f.evacuationSeconds+6].sort((a,b)=>a-b)
   const frames=times.map(t=>incident({fire:f},t)),end=frames.at(-1)
   return {metrics:{ignitions:n,lost:end.lost,evacuated:end.evacuated,seconds:times.at(-1)},
-    checks:{anchors:n>0&&n===rooms.decks.length&&f.seed===d.seed&&same(expected.ignitions,f.ignitions),
+    checks:{fronts:f.fronts.length===2*wind.city.stems.length*wind.city.terraces&&same(expected.fronts,f.fronts),
+      anchors:n>0&&n===rooms.decks.length&&f.seed===d.seed&&same(expected.ignitions,f.ignitions),
       thermalCoupling:delayed.ignitions.some((v,i)=>v.start>f.ignitions[i].start),
       monotonic:frames[0].lost===0&&frames.every((v,i)=>!i||v.lost>=frames[i-1].lost&&v.evacuated>=frames[i-1].evacuated),
       evacuated:end.lost===n&&end.evacuated===n&&!end.active}}

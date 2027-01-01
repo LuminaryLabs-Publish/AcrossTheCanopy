@@ -18,19 +18,7 @@
         "MenuLandscape": "input.MenuLandscape"
       },
       "config": {
-        "ink": "#0a222a",
-        "bark": "#684433",
-        "amber": "#ffcb62",
-        "cedar": "#15514c",
-        "pine": "#157668",
-        "canopy": "#87a844",
-        "sunlit": "#dfcf67",
-        "roof": "#d94c29",
-        "litRoof": "#ff8743",
-        "plaster": "#f7d28d",
-        "mist": "#ffc88e",
-        "paper": "#fff0bf",
-        "grain": 0.041
+        "mist": "#183b42"
       }
     }
   ],

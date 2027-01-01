@@ -3,7 +3,8 @@
   "version": "1",
   "inputs": {
     "job": "object",
-    "Skywell": "object"
+    "Skywell": "object",
+    "Transit": "object"
   },
   "outputs": {
     "asset": "object"
@@ -15,57 +16,11 @@
       "use": "canopy.MenuLandscape",
       "bind": {
         "job": "input.job",
-        "Skywell": "input.Skywell"
+        "Skywell": "input.Skywell",
+        "Transit": "input.Transit"
       },
       "config": {
-        "farRows": 5,
-        "skywellOffset": 5,
-        "farDensity": 26,
-        "understory": 18,
-        "trees": [
-          [
-            37,
-            1,
-            0,
-            1
-          ],
-          [
-            74,
-            -16,
-            -9,
-            0.75
-          ],
-          [
-            2,
-            16,
-            -33,
-            0.45
-          ],
-          [
-            59,
-            28,
-            -46,
-            0.45
-          ],
-          [
-            -24,
-            -12,
-            7,
-            0.69
-          ],
-          [
-            10,
-            -36,
-            23,
-            0.46
-          ],
-          [
-            94,
-            28,
-            -56,
-            0.7
-          ]
-        ]
+        "far": 3900
       }
     }
   ],

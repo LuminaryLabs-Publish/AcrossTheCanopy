@@ -75,7 +75,7 @@ Start a fresh Codex session in the repository. If the MCP process starts elsewhe
 
 ## Animated main menu
 
-Use the existing factory tool for the book. It loads the seven title outputs and the Planet, Skywell and Wind operations. The game starts on selection. Explicit chapter, capture, seed and benchmark routes continue to open directly.
+Use the factory tool for the Rimwatch flight. Planet and Skywell feed CityLayout, Industry, Transit and Wind in both the title and the playable world. The seven title outputs retain their IDs. IsometricCamera now controls a perspective flight. Reduced motion holds the city view. The game starts on selection. Explicit chapter, capture, seed and benchmark routes continue to open directly.
 
 ```sh
 node .agent/app/runtime.mjs inspect '{"query":"main menu"}'
@@ -85,7 +85,7 @@ node .agent/app/runtime.mjs validate '{"query":"main menu","run":true}'
 node .agent/tests/main-menu.mjs
 ```
 
-The last command uses the production build on port 4281 and an empty Chrome profile. Use the same Playwright and hardware setup as VisualLab. Run captures and profiles sequentially. Check `evidence/main-menu/verification.json` and the full-size PNGs. The tracked run summary is `.agent/evidence/main-menu.json`. Compare its build with the current source before reusing it. Menu frame timing is independent of the physical display gate for gameplay.
+The last command uses the production build on port 4281 and an empty Chrome profile. Use the same Playwright and hardware setup as VisualLab. Run captures and profiles sequentially. Check `evidence/city/verification.json` and the full-size PNGs. The tracked run summary is `.agent/evidence/rimwatch-flight.json`. Compare its build with the current source before reusing it. Menu frame timing is independent of the physical display gate for gameplay.
 
 The first journey uses the existing regional save. Each subsequent campaign keeps the same seed and opening with a separate storage key. Selection checks the saved bytes again after world generation. Broken saves are skipped and kept intact. From gameplay, press Escape and choose Main menu. Reduced motion freezes the illustration and skips camera travel.
 

@@ -1,0 +1,346 @@
+{
+  "build": "9ac3667394e012ab370ddfc9e899a69c0873413ca6d409d1b48977df65a90814",
+  "engine": "c4820cd95900292ed1a704b8fbbc41e8580e0e51",
+  "test": "Production Vite preview, Chrome headless, device scale 1, native WebGL2 offscreen. No display certification.",
+  "checks": [
+    "Fresh menu before game startup",
+    "Keyboard controls and persisted options",
+    "Forced context loss and restore",
+    "New Journey, jump, pause and save",
+    "Separate campaign slots, Load Game and airborne Continue",
+    "Direct seed entry",
+    "Portrait, landscape, touch and reduced motion"
+  ],
+  "frames": [
+    {
+      "width": 3840,
+      "height": 2160,
+      "renderer": "ANGLE (NVIDIA, NVIDIA GeForce RTX 4070 SUPER (0x00002783) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+      "lost": false,
+      "error": 0,
+      "scale": 1,
+      "name": "01-Forest",
+      "sha": "97ccfa2c7354cb76bf44b55ba97594c8987b4b7edf74cf4aa53b100415593f57",
+      "bytes": 10127818
+    },
+    {
+      "width": 3840,
+      "height": 2160,
+      "renderer": "ANGLE (NVIDIA, NVIDIA GeForce RTX 4070 SUPER (0x00002783) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+      "lost": false,
+      "error": 0,
+      "scale": 1,
+      "name": "02-Rim",
+      "sha": "602b5d222765ca01612193b0b7e82252cf97abf456b0658b2f50a884ed8e9ef5",
+      "bytes": 9947539
+    },
+    {
+      "width": 3840,
+      "height": 2160,
+      "renderer": "ANGLE (NVIDIA, NVIDIA GeForce RTX 4070 SUPER (0x00002783) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+      "lost": false,
+      "error": 0,
+      "scale": 1,
+      "name": "03-Rimwatch",
+      "sha": "929523a5848197d81a8e10016e7947ee17013cc0b56d53de449800430f634e37",
+      "bytes": 8669747
+    },
+    {
+      "width": 3840,
+      "height": 2160,
+      "renderer": "ANGLE (NVIDIA, NVIDIA GeForce RTX 4070 SUPER (0x00002783) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+      "lost": false,
+      "error": 0,
+      "scale": 1,
+      "name": "04-Settings",
+      "sha": "aab090e99d0d8c286cb56b2ded0496ce276fe683c1cef9c02884702a689f0727",
+      "bytes": 8710464
+    },
+    {
+      "width": 3840,
+      "height": 2160,
+      "renderer": "ANGLE (NVIDIA, NVIDIA GeForce RTX 4070 SUPER (0x00002783) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+      "lost": false,
+      "error": 0,
+      "scale": 1,
+      "name": "05-Skywell",
+      "sha": "ddd722d72661f67859ab6911c9daa0bc1a374e8aeb8bd313613487212a8906e1",
+      "bytes": 6878161
+    },
+    {
+      "width": 3840,
+      "height": 2160,
+      "renderer": "ANGLE (NVIDIA, NVIDIA GeForce RTX 4070 SUPER (0x00002783) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+      "lost": false,
+      "error": 0,
+      "scale": 1,
+      "name": "06-Flight",
+      "sha": "110377a2144e2cda04c7039bc6e19d5c27c15ad33604950d951df5130768ca2e",
+      "bytes": 7381693
+    },
+    {
+      "width": 3840,
+      "height": 2160,
+      "renderer": "ANGLE (NVIDIA, NVIDIA GeForce RTX 4070 SUPER (0x00002783) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+      "lost": false,
+      "error": 0,
+      "scale": 1,
+      "name": "07-Journeys",
+      "sha": "4963f5c405062b6585c26dc8f862dd3d23251a405d6a8014a67c04d757908c48",
+      "bytes": 10115413
+    },
+    {
+      "width": 3840,
+      "height": 2160,
+      "renderer": "ANGLE (NVIDIA, NVIDIA GeForce RTX 4070 SUPER (0x00002783) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+      "lost": false,
+      "error": 0,
+      "scale": 1,
+      "name": "08-Continue",
+      "sha": "e4de82a57e58a222b2ae56b5a337cdbe068c964741ac0caeec625f7facbbf46e",
+      "bytes": 9923759
+    }
+  ],
+  "errors": [],
+  "menu": {
+    "frames": 511,
+    "ms": 8516.6,
+    "fps": 60,
+    "p50": 16.7,
+    "p95": 17.2,
+    "p99": 17.8,
+    "worst": 18.6,
+    "over25ms": 0
+  },
+  "flight": {
+    "frames": 870,
+    "ms": 14500.5,
+    "fps": 60,
+    "p50": 16.7,
+    "p95": 17.3,
+    "p99": 17.8,
+    "worst": 20,
+    "over25ms": 0
+  },
+  "opening": {
+    "seed": 41731,
+    "opening": true,
+    "gliding": false,
+    "y": 214,
+    "t": 0,
+    "still": false
+  },
+  "loaded": {
+    "seed": 41731,
+    "opening": false,
+    "gliding": true,
+    "y": 229.59527414350282,
+    "t": 15.900000000000194,
+    "still": false
+  },
+  "continued": {
+    "seed": 41731,
+    "opening": false,
+    "gliding": true,
+    "y": 229.59527414350282,
+    "t": 15.900000000000194,
+    "still": false
+  },
+  "complete": true,
+  "checkpoint": "bbfa3235842729cad93309f30415c5d2c4aa4eabc246ae13967df14a015c41cc",
+  "seed": 41731,
+  "title": {
+    "passed": true,
+    "id": "MainMenu",
+    "keys": [
+      "MenuLandscape",
+      "MenuCivilization",
+      "IsometricCamera",
+      "StorybookMaterials",
+      "LivingAnimation",
+      "MenuInterface",
+      "GameplayTransition"
+    ],
+    "place": "Rimwatch",
+    "digest": "d0fce70abfc99fca61a7f3460b5064efe1ad64fb1afcabd04e4b6da258039575"
+  },
+  "operations": 59,
+  "geometry": {
+    "layers": 72,
+    "addresses": 6336,
+    "frontageBuildings": 44352,
+    "spans": 1512,
+    "industrialHalls": 216,
+    "fallen": 1584,
+    "secondaryTrees": 5200,
+    "minHouseClearance": 54.25470888448574
+  },
+  "summaries": {
+    "checkpoint": "passed",
+    "collapse": "passed",
+    "ecology": "passed",
+    "economy": "passed",
+    "fire": "passed",
+    "foliage": "passed",
+    "hardware": "unverified",
+    "replay": "passed",
+    "shading": "passed",
+    "streaming": "passed",
+    "structure": "passed",
+    "visual": "unverified",
+    "wind": "passed"
+  },
+  "performance": {
+    "route": {
+      "name": "skywell",
+      "index": 0,
+      "seconds": 18,
+      "device": {
+        "build": "9ac3667394e012ab370ddfc9e899a69c0873413ca6d409d1b48977df65a90814",
+        "gpu": "ANGLE (NVIDIA, NVIDIA GeForce RTX 4070 SUPER (0x00002783) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+        "screen": [
+          3840,
+          2160
+        ],
+        "dpr": 1,
+        "resolution": [
+          3840,
+          2160
+        ],
+        "vendor": "WebKit"
+      },
+      "firstFrameMs": 6340,
+      "pass": false,
+      "failures": [
+        "Below 60 FPS",
+        "1% low below 55 FPS"
+      ],
+      "native": true,
+      "frames": 1082,
+      "elapsed": 18017.399999976158,
+      "fps": 59.99755791631592,
+      "onePercentLow": 45.19309776372248,
+      "missed": 1,
+      "overBudget": 352,
+      "streamStalls": 0,
+      "flight": 0.9990757855822551,
+      "sites": 15,
+      "maxBuildMs": 1,
+      "maxCellBytes": 2097120,
+      "frameP99": 20,
+      "longest": 26.299999952316284,
+      "cpuSubmitP99": 1.7999999523162842,
+      "gpuSamples": 1073,
+      "gpuP99": 7.723008,
+      "heapGrowthBytes": -65077829,
+      "peakGeometryBytes": 155887480,
+      "maxUploadBytes": 0,
+      "peakSections": 0,
+      "peakSectionBytes": 0,
+      "sectionWorker": true,
+      "errors": [],
+      "timingPassed": false
+    },
+    "workerFrames": 1082,
+    "maxActiveBands": 7,
+    "uploads": 6
+  },
+  "gates": {
+    "visual": "Human comparison with the two art targets remains open.",
+    "hardware": "The recorded buffers are native. A 4K display, repeat routes and an endurance run are required for qualification."
+  },
+  "earlier": [
+    {
+      "build": "f21dc84f6cee0f577c2ea68f5bb90c6af52b6a931fcc8f68b3c15a78e524ff0e",
+      "fps": 59.956032243259855,
+      "low": 41.04477611940298,
+      "maxMs": 34.40000009536743,
+      "stalls": 0,
+      "missed": 3
+    },
+    {
+      "build": "f0f316eb564a3147a4b04e291a3da46262cb3477dc0aa9ca6efaad48a8fb4f27",
+      "fps": 60.00555092978074,
+      "low": 46.78860059074638,
+      "maxMs": 22.799999952316284,
+      "stalls": 0,
+      "missed": 0
+    }
+  ],
+  "streaming": {
+    "cases": 648,
+    "missed": 0,
+    "atlasBytes": 251658228,
+    "sections": 188,
+    "upload": 4194304,
+    "textureBytes": 268435456
+  },
+  "tests": {
+    "passed": 386,
+    "failed": 0,
+    "skills": 19,
+    "tools": 15,
+    "isolatedEngine": true
+  },
+  "artReview": {
+    "views": [
+      "overhead",
+      "oblique",
+      "flight",
+      "stacking",
+      "fungalOcean"
+    ],
+    "capture": "0fbc78ef953c7093a6a2bc140fc55ffe6c99d6e164b87005cbab36ad71738f8b",
+    "reference": "256715da871b4b4db59e3fc82f50dc23243b30a1db8a9b22672c4a66ff29bf57",
+    "approved": false,
+    "accepted": []
+  },
+  "referencePoses": [
+    {
+      "name": "overhead",
+      "sha": "55e9ac3f51da85c59a2eddd3f9f751705187446091b8fa775577969ec0826012",
+      "position": [
+        -85,
+        1170,
+        -1630
+      ]
+    },
+    {
+      "name": "oblique",
+      "sha": "cb0abc62eda185f2e7b9fb28423edb610f63d7a8ef88ea6bc2de179c69a0974f",
+      "position": [
+        -105,
+        375,
+        -1660
+      ]
+    },
+    {
+      "name": "flight",
+      "sha": "f5ace8d1503d5329fe04c9aa94b8b399291cccaf540ea8a4a7e8edecd0321ce8",
+      "position": [
+        1130,
+        -38,
+        -2016
+      ]
+    },
+    {
+      "name": "stacking",
+      "sha": "39b5b0ab7a040791ebd22830039df578eade440b231844974da356c695372a65",
+      "position": [
+        244,
+        -19973,
+        -2324
+      ]
+    },
+    {
+      "name": "fungalOcean",
+      "sha": "c5fabfc86152445dfea4d2c1e00e7a1f292f72a9273507f04d7cd8fabee8e10b",
+      "position": [
+        -50,
+        -22725,
+        -2057
+      ]
+    }
+  ],
+  "scope": "Local production verification on a hardware GPU, 3840 by 2160 offscreen. The opening fire propagates over the top two city sections. Freight and evacuation track district state. Individual citizens and a physical display endurance run are outside this evidence."
+}

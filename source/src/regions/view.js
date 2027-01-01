@@ -454,6 +454,7 @@ export function openView(canvas, s, safeMode=false) {
     renderer.executePass({
       packet: {
         regions,groves,retained,
+        capital:s.rim?.wind.city?{well:s.rim.well,city:s.rim.wind.city,seconds:s.fire?.seconds??0,origin,vy:p.vy}:null,
         // Section distances include zoom, bank, speed and wind forecasts.
         // A cell or a wood surface can be present before its details arrive.
         prewarmAtlas:!!p.gliding||byFire(s),

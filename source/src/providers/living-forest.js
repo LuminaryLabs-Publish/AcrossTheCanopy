@@ -1,3 +1,4 @@
+import {streamCity} from '../city/stream.js';
 import {storyActor,storyPilot,storyStatic,storyBatchCache} from '../forest/story-art.js';
 import {barkStream} from './texture-stream.js';
 import {skyProbe} from './probe.js';
@@ -74,6 +75,7 @@ export function createLivingForest(canvas, graphics, expedition = null) {
   const gl = world.getContext('webgl2', { alpha: false, antialias: false, preserveDrawingBuffer: true, powerPreference: 'high-performance' });
   if (!gl) return null;
   let captures=null;
+  const capital=expedition?.caverns?streamCity(gl):null;
   const wood=expedition?.caverns?program(gl,woodVertex,woodFragment):null;
   const leaves=wood?program(gl,frondVertex,frondFragment):null;
   const botanicalMap=wood?frondMap(gl):null;
@@ -602,6 +604,8 @@ export function createLivingForest(canvas, graphics, expedition = null) {
     }
     // Put the rider, settlements and local cells in depth first. The
     // dense grove behind them can then skip occluded fragment work.
+    const city=capital&&next.capital?capital.draw(next.capital,vp,c.position,next.elapsed):null;
+    if(city)draws+=city.calls;
     if(wood){
       use(wood);
       solarData(wood,next);
@@ -658,7 +662,7 @@ export function createLivingForest(canvas, graphics, expedition = null) {
       bakedPopulation,
       software,
       cardCount: cards.length / 6+(fades?.size??0),groveAtlas:captures?.stats(),
-      drawCount: draws + 1,
+      drawCount: draws + 1,city,
       textureUpload,bark:bark?.state??null,
       shadowCascades:mode?2:1,gpuMs,gpuSample,pipeline:pipeline?.info??null,
       drawingBuffer:[gl.drawingBufferWidth,gl.drawingBufferHeight],
@@ -711,7 +715,7 @@ export function createLivingForest(canvas, graphics, expedition = null) {
       const [w,h]=stats.drawingBuffer;
       window.__CANOPY_FRAME__={
         time:completed.presentedAt, cpu:completed.submissionMs, revision:next.revision,
-        ...next.streamFrame, transfers, atlasCaptures:captures?.stats().captures, camera:[...c.position], yaw:c.yaw, material:bark?.state.status,
+        ...next.streamFrame, city, transfers, atlasCaptures:captures?.stats().captures, camera:[...c.position], yaw:c.yaw, material:bark?.state.status,
         availableBark:bark?.state.available,desiredTier:bark?.state.desired,barkSize:bark?.state.size,leafSize:bark?.state.leaf,
         textureBytes:bark?.state.estimatedBytes,texturePending:bark?.state.pending,
         format:pipeline?.info.format, history:pipeline?.info.history, buffer:[w,h],
@@ -720,7 +724,7 @@ export function createLivingForest(canvas, graphics, expedition = null) {
           pipeline.info.width===w && pipeline.info.height===h &&
           Math.round(bounds.width*devicePixelRatio)===w && Math.round(bounds.height*devicePixelRatio)===h &&
           document.visibilityState==='visible' && !gl.isContextLost(),
-        software, gpu:gpuMs, sample:gpuSample, geometry, upload:textureUpload,
+        software, gpu:gpuMs, sample:gpuSample, geometry:geometry+(city?.instances??0)*80, upload:textureUpload,
         resident:bark?.state.status==='resident', triangles,draws
       };
     }
@@ -767,6 +771,7 @@ export function createLivingForest(canvas, graphics, expedition = null) {
     dispose() {
       if(benchmarking){delete window.__CANOPY_FRAME__;delete window.__CANOPY_BUILD__;}
       for(const q of queries)gl.deleteQuery(q);
+      capital?.dispose();
       pipeline?.dispose();
       bark?.dispose();
       maps();

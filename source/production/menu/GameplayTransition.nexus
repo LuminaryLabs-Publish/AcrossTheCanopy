@@ -20,9 +20,8 @@
         "MenuInterface": "input.MenuInterface"
       },
       "config": {
-        "approachMs": 1150,
-        "dissolveMs": 620,
-        "zoom": 1.9
+        "approachMs": 2350,
+        "dissolveMs": 450
       }
     }
   ],

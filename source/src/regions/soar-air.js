@@ -75,7 +75,7 @@ function sample(values, f) {
  * Bright exposed north rims feed the main convection column, smaller openings
  * lift on the other three routes. Living groves also convect above heated vents.
  */
-export function airAt(site, x, y, z, t = 0, rim) {
+export function airAt(site, x, y, z, t = 0, rim, seconds=0) {
   if (!site || ![x, y, z, t, site.x, site.y, site.z].every(Number.isFinite))
     throw new TypeError('airAt needs a site, world coordinates and simulation time.');
   if (![site.wind ?? 0.5, site.light ?? 0.5].every(Number.isFinite))
@@ -135,5 +135,5 @@ export function airAt(site, x, y, z, t = 0, rim) {
   air.y+=ventLift(sea(site.config.seed),x,y,z);
   air.y+=local*convection(vent(site),x,y,z,t);
   const bent=bendWind(site.config,x,y,z,air);
-  return rimWind(rim?.well??rimwatch(site.config.seed),x,y,z,t,bent,rim?.wind);
+  return rimWind(rim?.well??rimwatch(site.config.seed),x,y,z,t,bent,rim?.wind,seconds);
 }

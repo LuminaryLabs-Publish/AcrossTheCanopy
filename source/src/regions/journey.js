@@ -226,7 +226,7 @@ export function journey(config, storage, {persistentCanopy=false,opening=false,s
     if(s.fall)return;
     s.yaw = wrap(s.yaw - ((input.turn || 0) * 1.75 + (p.gliding ? (input.right || 0) * 1.45 : 0)) * dt);
     s.pitch = Math.max(-1.37, Math.min(1.32, s.pitch + (input.look || 0) * dt));
-    s.air = airAt(site,p.x,p.y,p.z,book.clock,s.rim);
+    s.air = airAt(site,p.x,p.y,p.z,book.clock,s.rim,s.fire?.seconds);
     if(byFire(s)&&s.fire?.seconds<55){
       for(const {at:[x,y,z],start} of s.rim.fire.ignitions){
         const age=s.fire.seconds-start,h=p.y-y;

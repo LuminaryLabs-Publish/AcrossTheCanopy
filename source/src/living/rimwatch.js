@@ -1,5 +1,6 @@
 // Signed world metres. A section is a view of the same seeded tree axes at
 // every LOD. It owns its lower branches, never its neighbour's caps.
+import {succession} from './succession.js';
 import {failureMap,weathering} from './faults.js';
 import {fallenBeds} from './legacy-wood.js';
 import {bearingsFor,propRoots} from './bearings.js';
@@ -95,8 +96,8 @@ export function growBand(w,j){
   if(!Number.isInteger(j)||j<0||j>=w.sections)throw RangeError('Outside Rimwatch');
   const top=w.top-j*w.height,low=top-w.height;
   const paths=[],foliage=[],sprigs=[],shoots=[],grid=new Map();
-  const add=path=>{
-    paths.push(path);
+  const add=(path,instanced=false)=>{
+    if(!instanced)paths.push(path);
     for(let q=1;q<path.length;q++){
       const a=path[q-1],b=path[q],pad=Math.max(a[3],b[3])*1.17+18;
       const edge=[a,b];
@@ -161,7 +162,10 @@ export function growBand(w,j){
   const roots=j===w.sections-1&&w.bases?propRoots(w,w.bases,paths):[];
   for(const root of roots)add(root.path);
   const falls=fallenBeds(w,low,top,paths,add);
-  return {top,falls,roots,paths,foliage,sprigs,trees,near:(x,z)=>grid.get(Math.floor(x/128)+':'+Math.floor(z/128))??[]};
+  // Instanced timber shares the contact grid without duplicating the
+  // worker triangle sweep or exceeding the turn reserve.
+  const nursery=succession(w,j,axis,path=>add(path,true));
+  return {top,falls,nursery,roots,paths,foliage,sprigs,trees,near:(x,z)=>grid.get(Math.floor(x/128)+':'+Math.floor(z/128))??[]};
 }
 const resident=new WeakMap();
 export function bands(w){

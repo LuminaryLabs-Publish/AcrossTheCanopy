@@ -8,7 +8,7 @@ import {base,sha} from '../app/store.mjs';
 import {buildId} from '../../source/build-id.mjs';
 
 const {chromium}=await import(process.env.PLAYWRIGHT_MODULE??'playwright');
-const out=join(base,'../evidence/main-menu');
+const out=join(base,'../evidence/city');
 mkdirSync(out,{recursive:true});
 const report={build:buildId(),engine:'c4820cd95900292ed1a704b8fbbc41e8580e0e51',
   test:'Production Vite preview, Chrome headless, device scale 1, native WebGL2 offscreen. No display certification.',
@@ -63,14 +63,22 @@ await withPreview(async url=>{
     assert.equal(await page.locator('[data-action=load]').isDisabled(),true);
     assert.equal(await page.evaluate(()=>document.activeElement.dataset.action),'new');
     pass('Fresh menu before game startup');
-    await snap('01-Rimwatch');
+    await page.waitForFunction(()=>document.querySelector('#folio canvas').dataset.shot==='forest');
+    await page.waitForTimeout(860);
+    assert.equal(await page.locator('#folio canvas').getAttribute('data-bands'),'6');
+    await snap('01-Forest');
+    await page.waitForFunction(()=>document.querySelector('#folio canvas').dataset.shot==='rim');
+    await page.waitForTimeout(1300);
+    await snap('02-Rim');
+    await page.waitForFunction(()=>document.querySelector('#folio canvas').dataset.shot==='rimwatch');
+    await snap('03-Rimwatch');
     await page.waitForTimeout(1000);
-    report.menu=await page.evaluate(async()=>{
+    const measure=msLimit=>page.evaluate(async limit=>{
       const times=[];
       await new Promise(resolve=>{
         const sample=t=>{
           times.push(t);
-          if(t-times[0]<8500)requestAnimationFrame(sample);else resolve();
+          if(t-times[0]<limit)requestAnimationFrame(sample);else resolve();
         };
         requestAnimationFrame(sample);
       });
@@ -80,14 +88,21 @@ await withPreview(async url=>{
       const percentile=p=>rnd(dt[Math.ceil(dt.length*p)-1]);
       return {frames:dt.length,ms:rnd(ms),fps:rnd(1000*dt.length/ms),p50:percentile(.5),p95:percentile(.95),
         p99:percentile(.99),worst:percentile(1),over25ms:dt.filter(t=>t>25).length};
-    });
+    },msLimit);
+    report.menu=await measure(8500);
     console.log(report.menu);
+    // Keep PNG encoding and forced recovery outside the full route trace.
+    await page.reload({waitUntil:'domcontentloaded'});
+    await menu();
+    report.flight=await measure(14500);
+    console.log('Forest into Rimwatch',report.flight);
+    assert.equal(await page.locator('#folio canvas').getAttribute('data-shot'),'rimwatch');
     await press('ArrowDown');await press('Enter');
     await page.locator('[data-action=motion]').waitFor();
     await click('quality');await click('quality');
     await click('sound');
     await page.mouse.move(2560,680);
-    await snap('02-Settings');
+    await snap('04-Settings');
     await click('motion');
     await page.reload({waitUntil:'domcontentloaded'});await menu();await click('settings');
     assert.match(await page.locator('[data-action=motion]').innerText(),/reduced/i);
@@ -113,9 +128,11 @@ await withPreview(async url=>{
     report.opening=await game();
     assert.equal(report.opening.seed,41731);assert.equal(report.opening.opening,true);
     assert.equal(await old.evaluate(el=>!el.isConnected),true);
-    await snap('03-Skywell','.forest-layer');
+    await snap('05-Skywell','.forest-layer');
     await press('Space');
     await page.waitForFunction(()=>window.__REGIONS__.snapshot().p.gliding);
+    await page.waitForTimeout(1450);
+    await snap('06-Flight','.forest-layer');
     await press('Escape');
     await page.locator('dialog [data-do=main-menu]').click();
     await menu();
@@ -136,12 +153,12 @@ await withPreview(async url=>{
     await page.waitForTimeout(400);
     assert.match(await page.locator('#folio nav').innerText(),/journey 2/i);
     assert.match(await page.locator('#folio nav').innerText(),/in flight/i);
-    await snap('04-Journeys');
+    await snap('07-Journeys');
     await page.locator('[data-action=slot]').filter({hasText:'Original'}).click();
     report.loaded=await game();
     assert.equal(report.loaded.gliding,true);
     await press('Escape');await page.locator('dialog [data-do=main-menu]').click();await menu();
-    await snap('05-Continue');
+    await snap('08-Continue');
     await click('continue');
     report.continued=await game();
     assert.equal(report.continued.gliding,true);

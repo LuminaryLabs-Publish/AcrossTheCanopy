@@ -20,11 +20,7 @@
         "MenuCivilization": "input.MenuCivilization"
       },
       "config": {
-        "sailSeconds": 18,
-        "glideSeconds": 42,
-        "flock": 13,
-        "leaves": 46,
-        "smoke": 9
+        "flightSeconds": 13
       }
     }
   ],

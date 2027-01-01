@@ -9,7 +9,8 @@
     "Characters": "object",
     "Glider": "object",
     "Skywell": "object",
-    "Forest": "object"
+    "Forest": "object",
+    "Transit": "object"
   },
   "outputs": {
     "asset": "object"
@@ -27,7 +28,8 @@
         "Characters": "input.Characters",
         "Glider": "input.Glider",
         "Skywell": "input.Skywell",
-        "Forest": "input.Forest"
+        "Forest": "input.Forest",
+        "Transit": "input.Transit"
       }
     }
   ],
