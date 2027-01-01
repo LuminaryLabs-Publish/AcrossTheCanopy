@@ -1,3 +1,4 @@
+import {instancedGroups} from './instance-groups.js';
 import {district} from '../living/metro.js';
 import {batch,blocks,machines} from './terraces.js';
 import {grove} from './grove.js';
@@ -11,5 +12,5 @@ export function cityBatch(w,c,j,lod,menu){
 }
 
 export function pack(w,c,j,lod,menu){
-  return Array.from(cityBatch(w,c,j,lod,menu),([k,data])=>[k,new Float32Array(data)]);
+  return Array.from(cityBatch(w,c,j,lod,menu),([shape,data])=>instancedGroups(shape,data)).flat();
 }

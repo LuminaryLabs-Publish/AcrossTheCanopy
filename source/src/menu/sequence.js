@@ -1,3 +1,5 @@
+import {worldHorizon} from '../providers/world-horizon.js';
+import {checks} from '../forest/physical.js';
 import {cityPorts,cityChecks,cityFactories} from '../living/metro.js';
 import {createEngine,defineRuntimeKit} from 'nexusengine';
 import {chartWorld,currentRecipe} from '../living/foundations.js';
@@ -27,8 +29,9 @@ const producers={
   Skywell:[['Planet','PlanetHistory'],skywell],
   ...Object.fromEntries(Object.entries(cityPorts).map(([id,deps])=>[id,[deps,cityFactories[id]]])),
   Wind:[['Skywell','Transit'],wind],
-  MenuLandscape:[['Skywell','Transit'],({Skywell:{well},Transit},c)=>
-    ({...c,profile:well,city:Transit,seed:well.seed,world:well.world,well:well.name})],
+  WorldHorizon:[['Skywell','Transit'],worldHorizon],
+  MenuLandscape:[['Skywell','Transit','WorldHorizon'],({Skywell:{well},Transit,WorldHorizon},c)=>
+    ({...c,horizon:WorldHorizon,profile:well,city:Transit,seed:well.seed,world:well.world,well:well.name})],
   MenuCivilization:[['MenuLandscape','Skywell'],({MenuLandscape:a,Skywell:w},c)=>{
     if(c.landing!==w.rooms.tree||!a.city.stems.includes(c.foundry)||a.city.seed!==w.well.seed)
       throw Error('Invalid host trees');
@@ -51,6 +54,7 @@ export function menuSequence(documents){
   const operations=Object.entries(producers).map(([id,[deps,produce]])=>({
     id:'canopy.'+id,version:'1',revision:'1',
     inputs:Object.fromEntries(['job',...deps].map(k=>[k,'object'])),outputs:{asset:'object'},
+    ...(checks[id]?{validateConfig:checks[id]}:{}),
     ...(cityChecks[id]?{validateConfig:cityChecks[id]}:{}),
     ...(id in limits||id==='MenuInterface'?{validateConfig:c=>check(id,c)}:{}),
     execute:(args,run)=>({asset:produce(args,run.config)})

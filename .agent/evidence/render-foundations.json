@@ -1,0 +1,36 @@
+{
+  "baseline": "9c509b9c5c47913a71e3660e275b0d6ecb0af35c",
+  "build": "7b5e402e00fc3572f49372648e74961c83ad9e045ad069d8ce49010480605ea3",
+  "engine": "c4820cd95900292ed1a704b8fbbc41e8580e0e51",
+  "checkpoints": ["bbfa3235842729cad93309f30415c5d2c4aa4eabc246ae13967df14a015c41cc","611cf17bf838bdcd6f88b7af446ef06de4ea1f680e654775584ab6d025f54384"],
+  "setup": "Seed 41731. Chrome WebGL2 hardware offscreen at 3840x2160, DPR 1. Matched title times and gameplay locations. Separate real-time traces, one per route per build.",
+  "gpu": "ANGLE (NVIDIA, NVIDIA GeForce RTX 4070 SUPER (0x00002783) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+  "display": "2560x1440 at 60 Hz. No display certification.",
+  "menuSource": "Baseline .agent/evidence/rimwatch-flight.json and current real-time production preview. [FPS, p99 ms, frames >25 ms].",
+  "menu": [{"flight":[60,17.8,0],"menu":[60,17.8,0]},{"flight":[60,16.9,0],"menu":[60,16.9,0]}],
+  "metrics": ["fps","onePercentLow","frameP99","gpuP99","streamStalls","missed"],
+  "routes": [
+    {"name":"settlement","seconds":18,"before":[60,45.74,20.6,7.32,0,0],"after":[59.96,39.63,21.1,9.92,0,5],"open":["Below 60 FPS","1% low below 55 FPS"]},
+    {"name":"flight","seconds":30,"before":[60,45.97,20.1,7.98,0,1],"after":[60,46.9,20,8.74,0,1],"open":["1% low below 55 FPS"]},
+    {"name":"cavern","seconds":18,"before":[59.94,45.68,19,6.13,0,2],"after":[60,48.89,19,6.12,0,0],"open":["Below 60 FPS","1% low below 55 FPS"]},
+    {"name":"lift","seconds":18,"before":[60.03,40.13,21.1,6.93,0,5],"after":[60.05,37.16,21.8,6.91,0,7],"open":["1% low below 55 FPS"]},
+    {"name":"storyNormal","seconds":18,"before":[59.9,36.67,21.5,6.24,0,6],"after":[60,44.99,19.7,6.19,0,1],"open":["Below 60 FPS","1% low below 55 FPS"]},
+    {"name":"signal","seconds":18,"before":[59.94,41.4,21.1,6.68,0,5],"after":[59.9,43.79,21.2,6.76,0,2],"open":["Below 60 FPS","1% low below 55 FPS"]},
+    {"name":"skywell","seconds":18,"before":[59.94,44.7,20.1,8.14,0,1],"after":[60,40,21.8,8.9,0,2],"open":["Below 60 FPS","1% low below 55 FPS"]}
+  ],
+  "poses": "Menu frame at 50 ms intervals, then game XYZ metres. SHA-256 prefixes before/after.",
+  "frames": [
+    ["forest",33,"cda1174e033f","d9f82096818e"],
+    ["rim",147,"a81b72fb92e1","3bee0df3db61"],
+    ["rimwatch",288,"e74b3c504d3a","8750600b1502"],
+    ["overhead",[-85,1170,-1630],"55f4ce83063b","328d6bd62e62"],
+    ["oblique",[-105,375,-1660],"6558ebd174df","f891f4109864"],
+    ["flight",[1130,-38,-2016],"a63bb66d2c11","5ac91cb9ce28"],
+    ["stacking",[244,-19973,-2324],"9322bcad0c8f","e6caf1bf1782"],
+    ["fungalOcean",[-50,-22725,-2057],"bd6e3021ae4d","4235456eb752"]
+  ],
+  "gates": {"testsPassed":393,"kitSuites":["check","workflows"],"menu":7,"visual":"Human review pending","hardware":"1% lows and display protocol open","passed":["checkpoint","streaming","ecology","shading","foliage","replay","structure","economy","wind","fire","collapse"],"capture":"6e4ad5bfbfb5f1f840181deb982b20ae5a2fc78beb3dd1ca2758be725e22af69"},
+  "streaming": {"cases":648,"missed":0,"atlasBytes":251658228,"sections":188,"upload":4194304,"textureBytes":268435456},
+  "totals": [{"frames":8289,"over25ms":20,"streamStalls":0,"worstMs":47.4},{"frames":8292,"over25ms":18,"streamStalls":0,"worstMs":41.6}],
+  "observations": "The title has a cooler, hazier horizon. Distant forest shapes and repeated building silhouettes remain visible. 1% lows regressed in settlement, lift and Skywell. Single runs per route do not establish repeatability."
+}

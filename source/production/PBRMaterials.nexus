@@ -16,6 +16,11 @@
       "bind": {
         "job": "input.job",
         "Variation": "input.Variation"
+      },
+      "config": {
+        "sunStrength": 2.7,
+        "indirect": 0.78,
+        "normalGain": 0.64
       }
     }
   ],

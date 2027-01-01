@@ -22,6 +22,11 @@
         "PBRMaterials": "input.PBRMaterials",
         "Airflow": "input.Airflow",
         "FungalOcean": "input.FungalOcean"
+      },
+      "config": {
+        "exteriorEV": 0.12,
+        "interiorEV": 0.67,
+        "adaptSeconds": 1.35
       }
     }
   ],

@@ -1,12 +1,12 @@
 import {hash,local,sha} from './store.mjs'
 
-export function shading({surfaces,size,tiles},c){
+export function shading({surfaces,size,tiles,city},c){
   const missing=c.surfaces.filter(k=>{
     const s=surfaces[k]
     return !s||!(s.roughness>0&&s.roughness<=1&&s.metallic>=0&&s.metallic<=1&&s.repeat>0)
   })
-  return {metrics:{samplePixels:size,materials:Object.keys(surfaces).length,maps:tiles.length*2,missing},
-    checks:{materials:!missing.length,transmission:surfaces.leaf?.transmission>0,
+  return {metrics:{samplePixels:size,materials:Object.keys(surfaces).length,maps:tiles.length*2+(city?.verified?2:0),missing},
+    checks:{architecture:!!city?.verified&&city.albedo.sha256!==city.normal.sha256&&city.normal.bytes===city.resolution**2*4&&city.albedo.bytes===city.normal.bytes,materials:!missing.length,transmission:surfaces.leaf?.transmission>0,
       tilePairs:['bark','leaf'].every(k=>tiles.some(t=>t.name===k+'-srgb'&&t.normal.id===k+'-normal-ao'&&
         t.verified&&t.albedo.sha256!==t.normal.sha256&&t.albedo.bytes===size*size*4&&t.normal.bytes===size*size*4))}}
 }

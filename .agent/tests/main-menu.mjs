@@ -8,7 +8,7 @@ import {base,sha} from '../app/store.mjs';
 import {buildId} from '../../source/build-id.mjs';
 
 const {chromium}=await import(process.env.PLAYWRIGHT_MODULE??'playwright');
-const out=join(base,'../evidence/city');
+const out=process.env.CANOPY_MENU_OUT??join(base,'../evidence/city');
 mkdirSync(out,{recursive:true});
 const report={build:buildId(),engine:'c4820cd95900292ed1a704b8fbbc41e8580e0e51',
   test:'Production Vite preview, Chrome headless, device scale 1, native WebGL2 offscreen. No display certification.',
@@ -66,6 +66,8 @@ await withPreview(async url=>{
     await page.waitForFunction(()=>document.querySelector('#folio canvas').dataset.shot==='forest');
     await page.waitForTimeout(860);
     assert.equal(await page.locator('#folio canvas').getAttribute('data-bands'),'6');
+    assert.equal(await page.locator('#folio canvas').getAttribute('data-format'),'RGBA16F');
+    assert.ok(Number(await page.locator('#folio canvas').getAttribute('data-horizon'))>=128);
     await snap('01-Forest');
     await page.waitForFunction(()=>document.querySelector('#folio canvas').dataset.shot==='rim');
     await page.waitForTimeout(1300);

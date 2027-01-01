@@ -1,0 +1,33 @@
+{
+  "id": "WorldHorizon",
+  "version": "1",
+  "inputs": {
+    "job": "object",
+    "Skywell": "object",
+    "Transit": "object"
+  },
+  "outputs": {
+    "asset": "object"
+  },
+  "steps": [
+    {
+      "id": "make",
+      "version": "1",
+      "use": "canopy.WorldHorizon",
+      "bind": {
+        "job": "input.job",
+        "Skywell": "input.Skywell",
+        "Transit": "input.Transit"
+      },
+      "config": {
+        "near": 1000,
+        "blend": 240,
+        "faceSize": 512,
+        "recenter": 144
+      }
+    }
+  ],
+  "publish": {
+    "asset": "make.asset"
+  }
+}

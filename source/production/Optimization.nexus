@@ -18,6 +18,10 @@
         "job": "input.job",
         "Region": "input.Region",
         "LOD": "input.LOD"
+      },
+      "config": {
+        "clusterMetres": 160,
+        "minInstances": 24
       }
     }
   ],

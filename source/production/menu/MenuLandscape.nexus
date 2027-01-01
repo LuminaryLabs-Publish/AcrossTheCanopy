@@ -4,7 +4,8 @@
   "inputs": {
     "job": "object",
     "Skywell": "object",
-    "Transit": "object"
+    "Transit": "object",
+    "WorldHorizon": "object"
   },
   "outputs": {
     "asset": "object"
@@ -17,7 +18,8 @@
       "bind": {
         "job": "input.job",
         "Skywell": "input.Skywell",
-        "Transit": "input.Transit"
+        "Transit": "input.Transit",
+        "WorldHorizon": "input.WorldHorizon"
       },
       "config": {
         "far": 3900

@@ -102,7 +102,7 @@ vec3 heavens(vec3 ray){
  float upward=smoothstep(-.16,.44,ray.y);
  float daylight=(1.-darkness)*upward;
  vec3 haze=mistColor(depth);
- vec3 air=mix(haze,vec3(.098,.412,.66),smoothstep(.02,1.,ray.y));
+ vec3 air=mix(haze,vec3(.176,.415,.579),smoothstep(.02,1.,ray.y));
  vec2 cell=ray.xz/max(.095,ray.y+.09)*3.5+vec2(.005*weather.w,solarCenter.z);
  float clouds=noiseSky(cell)*.56+noiseSky(cell*2.1)*.27+noiseSky(cell*5.3)*.12+noiseSky(cell*10.7)*.05;
  float vapor=smoothstep(.48,.73,clouds+(weather.x-.5)*.55)*smoothstep(.01,.2,ray.y);
@@ -113,6 +113,7 @@ vec3 heavens(vec3 ray){
  float bank=noiseSky(7.*ray.xz+ray.y*vec2(3.,6.)+solarCenter.z);
  result+=vec3(.023,.103,.112)*smoothstep(.16,.93,bank)*max(darkness,smoothstep(.0,.56,-ray.y));
  result+=vec3(.04,.07,.14)*darkness*smoothstep(.32,.92,clouds)*upward;
+   result+=vec3(.29,.116,.032)*exp(-abs(ray.y-.045)*4.7)*upward*(1.-darkness);
  float disc=smoothstep(.99972,.99979,angle);
  result+=vec3(1.,.80,.44)*(1.-vapor*.79)*beam*(disc*2.+.57*pow(angle,270.)+.24*pow(angle,18.));
  result+=vec3(.38,.28,.148)*shafts(ray,70.);

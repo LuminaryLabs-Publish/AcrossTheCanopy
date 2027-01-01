@@ -18,16 +18,19 @@ export function clusterMesh(data, step=96) {
   return {boxes,indices:new Uint32Array(count),count:0};
 }
 // Column-major clip coordinates after converting the depth range for WebGL.
-export function selectClusters(set,vp) {
-  let changed=false;
-  for(const box of set.boxes){
-    let active=true;
-    for(let plane=0;plane<6;plane++){
+export function visibleBox(box,vp,ox=0,oy=0,oz=0){
+  for(let plane=0;plane<6;plane++){
       const sign=plane%2?1:-1,i=plane>>1;
       const a=vp[3]+sign*vp[i],b=vp[7]+sign*vp[4+i],c=vp[11]+sign*vp[8+i];
       const upper=a*(a>0?box.X:box.x)+b*(b>0?box.Y:box.y)+c*(c>0?box.Z:box.z);
-      if(upper+vp[15]+sign*vp[12+i]<-.001){active=false;break;}
+      if(upper-a*ox-b*oy-c*oz+vp[15]+sign*vp[12+i]<-.001){return false;}
     }
+  return true;
+}
+export function selectClusters(set,vp) {
+  let changed=false;
+  for(const box of set.boxes){
+    const active=visibleBox(box,vp);
     if(active!==box.active){changed=true;box.active=active;}
   }
   if(changed){

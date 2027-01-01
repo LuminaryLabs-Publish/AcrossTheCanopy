@@ -1,3 +1,6 @@
+import {worldHorizon} from '../src/providers/world-horizon.js';
+import {finishMaps} from '../src/city/finish-maps.js';
+import {checks as renderChecks} from '../src/forest/physical.js';
 import {cityPorts,cityChecks,cityFactories} from '../src/living/metro.js';
 import {bands} from '../src/living/rimwatch.js';
 import {crowns,growth,horizon} from '../src/living/orchard.js';
@@ -71,7 +74,8 @@ const ports={
   Atmosphere:['Biome','PBRMaterials','Airflow','FungalOcean'],Region:['Atmosphere','Settlement','Forest','Biome','Cohort','Community','Campaign'],
   Optimization:['Region','LOD'],TreeBlueprint:['Branch','Geometry'],TreeSection:['TreeBlueprint','LOD','FoliageCluster'],
   Entity:['TreeBlueprint','Community'],Encounter:['Campaign','Skywell','Wind','Fire'],GameState:['Campaign','Encounter'],
-  Streaming:['Optimization','TreeSection','Entity','GameState','Forest','TextureGeneration'],Validation:['Streaming','Region'],
+  WorldHorizon:['Skywell','Transit'],
+  Streaming:['Optimization','TreeSection','Entity','GameState','Forest','TextureGeneration','WorldHorizon'],Validation:['Streaming','Region'],
   WorldBuild:['Validation','Streaming','Region']
 };
 function checkGraph(root,documents){
@@ -144,17 +148,22 @@ export function worldFactory(documents=loadDocuments()) {
       return {history:PlanetHistory.history,substrate:site.history??null,address,origin:[site.x,site.y,site.z],stride:10,units:'metres',site:site.id};
     },
     Variation:({Geometry})=>({seed:state.site.seed,profile:state.site.name,at:Geometry.origin}),
-    PBRMaterials:({Variation})=>({library:finishes,humidity:state.site.moisture,region:Variation.profile}),
-    TextureGeneration({job,PBRMaterials}) {
+    PBRMaterials:({Variation},lighting)=>({lighting,library:finishes,humidity:state.site.moisture,region:Variation.profile}),
+    TextureGeneration({job,PBRMaterials},detail) {
       const size=job.size;
       if(size*size*16>budget.textureBytes)throw RangeError('Map budget exceeded');
-      return {size,atlas:{policy,bark:mipSizes(policy.bark),leaf:mipSizes(policy.leaf),
+      const resolution=Math.min(detail.detailSize,size);
+      const maps=finishMaps(resolution);
+      const peak=Math.ceil((detail.detailSize**2+detail.coarseSize**2)*8*4/3);
+      const city={...detail,peak,resolution,albedo:bytes('city-srgb-rough',maps.albedo),
+        normal:bytes('city-normal-ao',maps.normalAO)};
+      return {size,atlas:{policy,city,bark:mipSizes(policy.bark),leaf:mipSizes(policy.leaf),
         rgba:residencyPlan(false),bc1:residencyPlan(true)},tiles:['bark','leaf'].map((id,k)=>{
         const {data,normal}=makeTextureData(k,size);
         return {finish:PBRMaterials.library[id],albedo:bytes(id+'-srgb',data),normalAO:bytes(id+'-normal-ao',normal)};
       })};
     },
-    LOD:({Geometry})=>({stride:Geometry.stride,levels,impostor:'grove-atlas'}),
+    LOD:({Geometry},screen)=>({screen,stride:Geometry.stride,levels,impostor:'grove-atlas'}),
     Bark:({TextureGeneration})=>TextureGeneration.tiles[0],
     Branch:({Variation,Skywell})=>{
       const crown=state.config.living?bands(Skywell.well).rows[0]:null;
@@ -227,9 +236,9 @@ export function worldFactory(documents=loadDocuments()) {
         harvest:Cohort.supply,nursery:{...Campaign.definition.garden,geometry:mesh('nursery',hangingNursery(4,{x:0,z:1},0))},
         project:{...project,geometry:mesh('signal-mast',signalMast({x:0,z:1},0))}};
     },
-    Atmosphere({Biome,PBRMaterials,Airflow,FungalOcean}) {
+    Atmosphere({Biome,PBRMaterials,Airflow,FungalOcean},exposure) {
       const tile=lightTile(state.config,state.site);
-      return {profile:Biome.name,wind:Airflow,
+      return {exposure,profile:Biome.name,wind:Airflow,
         pools:{datum:FungalOcean.datum,tier:FungalOcean.network.tier,levels:FungalOcean.network.levels,
           fogDensity:FungalOcean.style.fogDensity,wet:PBRMaterials.library.mycelium.wet},
         moisture:PBRMaterials.humidity,mask:bytes('sun',tile.mask),width:tile.width,size:tile.size};
@@ -237,7 +246,7 @@ export function worldFactory(documents=loadDocuments()) {
     Region:({Forest,Settlement,Atmosphere,Biome,Cohort,Community,Campaign})=>({id:state.site.id,profile:Biome.name,sky:Atmosphere,
       life:Cohort,community:Community,campaign:Campaign,
       meshes:[...Forest.wood,...Forest.understory,...Settlement.geometry],dynamics:[Forest.pollinators,...Settlement.actors]}),
-    Optimization:({Region,LOD})=>({levels:LOD.levels.map(lod=>{
+    Optimization:({Region,LOD},instancing)=>({instancing,screen:LOD.screen,levels:LOD.levels.map(lod=>{
       const visible=Region.meshes.filter(m=>m.id.endsWith('-'+lod));
       return {lod,triangles:visible.reduce((n,m)=>n+m.triangles,0),resources:visible.map(m=>m.sha256)};
     })}),
@@ -257,10 +266,11 @@ export function worldFactory(documents=loadDocuments()) {
       return {site:TreeBlueprint.site,town:Community.town??null,nodes:resources(state.site,state.terrain.stand)};
     },
     Encounter:encounter,GameState:gameState,
-    Streaming:({Optimization,TreeSection,Entity,GameState,Forest,TextureGeneration})=>({atlas:TextureGeneration.atlas,orchard:Forest.orchard,aligned:TreeSection.orchard===Forest.orchard.hash,budget,levels:Optimization.levels,
+    WorldHorizon:worldHorizon,
+    Streaming:({WorldHorizon,Optimization,TreeSection,Entity,GameState,Forest,TextureGeneration},forecast)=>({horizon:WorldHorizon,forecast,instancing:Optimization.instancing,screen:Optimization.screen,atlas:TextureGeneration.atlas,orchard:Forest.orchard,aligned:TreeSection.orchard===Forest.orchard.hash,budget,levels:Optimization.levels,
       sections:TreeSection.count,nodes:Entity.nodes.length,scenario:GameState.mode,uniqueBytes:[...blobs.values()].reduce((n,v)=>n+v.byteLength,0)}),
     Validation({Streaming,Region}) {
-      if(Streaming.atlas.rgba.peak>budget.textureBytes)throw Error('Texture residency exceeds the game budget');
+      if(Streaming.atlas.rgba.peak+Streaming.atlas.city.peak>budget.textureBytes)throw Error('Texture residency exceeds the game budget');
       if(!Streaming.aligned)throw Error('Mismatched canopy sections');
       const {Skywell,Settlement,Fire,Forest}=state.assets;
       if(Settlement.city.history!==Skywell.history.hash||Settlement.city.layers!==Forest.rim.sections||
@@ -277,7 +287,7 @@ export function worldFactory(documents=loadDocuments()) {
       validation:Validation,stream:Streaming,assets:{...state.assets}})
   };
   const root=documents.get('AcrossTheCanopy');
-  const validators={...cityChecks,FungalOcean:checkNetwork,Root:validateRoot,Trunk:checkTrunk,PlanetHistory:checkPlanetHistory,WoodValidation:checkWoodValidation,WoodRenewal:checkWoodRenewal,WoodCollapse:checkWoodCollapse,WoodDecay:checkWoodDecay,WoodStructure:checkWoodStructure};
+  const validators={...renderChecks,...cityChecks,FungalOcean:checkNetwork,Root:validateRoot,Trunk:checkTrunk,PlanetHistory:checkPlanetHistory,WoodValidation:checkWoodValidation,WoodRenewal:checkWoodRenewal,WoodCollapse:checkWoodCollapse,WoodDecay:checkWoodDecay,WoodStructure:checkWoodStructure};
   const registered=Object.entries(implementations).map(([id,produce])=>{
     const doc=documents.get(id);
     if(!doc||!root.steps.some(s=>s.use===id))throw Error('Missing factory '+id);

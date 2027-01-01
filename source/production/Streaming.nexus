@@ -8,7 +8,8 @@
     "Entity": "object",
     "GameState": "object",
     "Forest": "object",
-    "TextureGeneration": "object"
+    "TextureGeneration": "object",
+    "WorldHorizon": "object"
   },
   "outputs": {
     "asset": "object"
@@ -25,7 +26,13 @@
         "Entity": "input.Entity",
         "GameState": "input.GameState",
         "Forest": "input.Forest",
-        "TextureGeneration": "input.TextureGeneration"
+        "TextureGeneration": "input.TextureGeneration",
+        "WorldHorizon": "input.WorldHorizon"
+      },
+      "config": {
+        "lookahead": 2.6,
+        "maxPending": 2,
+        "uploadBytes": 4194304
       }
     }
   ],

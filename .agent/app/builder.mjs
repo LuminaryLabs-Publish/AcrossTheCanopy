@@ -29,7 +29,8 @@ function sample(a,result){
     supply:Cohort.supply,demand:Cohort.demand,season:Cohort.season}
   slices.wind={well,history:Skywell.history.hash,transit:a.Transit,plan:Wind,at:rooms.from,deck:Airflow.deck,rim:Airflow.rim}
   slices.fire={profile:well,world:well.world,well:well.id,seed:well.seed,rooms,wind:Wind,fire:Fire}
-  slices.shading={surfaces:PBRMaterials.library,size:TextureGeneration.size,tiles:TextureGeneration.tiles.map(t=>({
+  const cityMaps=TextureGeneration.atlas.city
+  slices.shading={city:{...cityMaps,verified:[cityMaps.albedo,cityMaps.normal].every(m=>Validation.hashes.includes(m.sha256)&&result.blobs.has(m.sha256))},surfaces:PBRMaterials.library,size:TextureGeneration.size,tiles:TextureGeneration.tiles.map(t=>({
     name:t.albedo.id,albedo:t.albedo,normal:t.normalAO,
     verified:[t.albedo,t.normalAO].every(x=>Validation.hashes.includes(x.sha256)&&result.blobs.has(x.sha256))
   }))}

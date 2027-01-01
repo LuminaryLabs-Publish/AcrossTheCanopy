@@ -1,3 +1,4 @@
+import {radiometry,microfacet} from '../forest/highlights.js';
 export const vertex=`#version 300 es
 precision highp float;
 layout(location=0) in vec3 pos;
@@ -64,15 +65,30 @@ flat in vec3 tint,span;
 flat in float kind,burning;
 uniform vec4 clock;
 uniform vec3 eye;
-uniform sampler2D grain;
+uniform sampler2D grain,albedoRough,reliefAO;
+uniform float repeatMetres;
 uniform bool linearTarget;
+uniform float transition;
+uniform vec3 lightScale,origin;
+uniform sampler2D shadeTile;
+uniform highp samplerCube skyReflection;
+uniform vec2 lightCenter;
+uniform float shadowStrength;
+uniform vec4 surfaces[14];
 out vec4 result;
+${radiometry}
+${microfacet}
 float value(vec2 p){return texture(grain,p/256.).r;}
-vec3 light(vec3 c){return linearTarget?c*c:c;}
+
 void main(){
+  if(abs(transition)<1.){
+    float pattern=fract(52.982*fract(dot(gl_FragCoord.xy,vec2(.06711,.00584))));
+    if(transition<0.?pattern< -transition:pattern>=transition)discard;
+  }
   vec3 n=normalize(N),ray=world-eye;
   float dist=length(ray);
   float alpha=1.;
+  vec4 finish=surfaces[int(kind)];
   // Use the actual triangle slope so a steep face never receives a
   // nearly one-dimensional projection of the leaf texture.
   vec3 slope=abs(cross(dFdx(world),dFdy(world)));
@@ -80,13 +96,12 @@ void main(){
   float fleck=value(q*1.74);
   float grainy=value(q*.27);
   float cloud=value(q*.011);
-  float sun=clamp(dot(n,normalize(vec3(.63,.82,-.48))),0.,1.);
+  float sun=clamp(dot(n,normalize(vec3(-.68,1.,.38))),0.,1.);
   float shade=smoothstep(-310.,420.,world.y+cloud*130.-80.);
   float golden=shade*(.78+.34*cloud);
-  vec3 shadeLight=mix(vec3(.28,.4,.49),vec3(.55,.58,.54),shade);
   vec3 albedo=tint;
   vec3 glow=vec3(0.);
-  float rim=1.-abs(dot(n,ray/dist));
+  float rim=clamp(1.-abs(dot(n,ray/max(.001,dist))),0.,1.);
   if(kind==13.){
     vec2 d=tex*2.-1.;
     // Independent twig, leaf and edge scales. Jitter in cluster-local
@@ -100,7 +115,6 @@ void main(){
     if(density<.32+.49*dot(d,d))discard;
     albedo*=.42+.88*small+.35*tuft;
     sun=max(0.,.14+.49*tex.y+.39*twig-.22*d.x);
-    shadeLight*=.63+twig*.45;
     glow+=vec3(.085,.052,.006)*density*golden;
   }else if(kind==2.){
     // Scalloped translucent edges and nested leaf shadows in world metres.
@@ -113,7 +127,6 @@ void main(){
     sun=max(0.,sun+clump*.8-.48);
     float edge=smoothstep(.77,1.,rim)*smoothstep(.42,.75,clump);
     albedo*=.10+clump*1.19+edge*.28+shadow*.29;
-    shadeLight*=.56+.56*n.y+.29*cloud;
     glow+=vec3(.36,.26,.035)*edge*golden;
   }else if(kind==1.){
     float furrows=value(vec2(tex.x*52.,tex.y*3.)+grainy*.54);
@@ -128,13 +141,14 @@ void main(){
     float glass=step(a.x,.245)*step(a.y,.28)*step(abs(n.y),.88);
     if(kind==6.)glass=step(a.x,.448)*step(a.y,.427);
     if(kind>=9.)glass=step(a.x,.37)*step(a.y,.33)*step(abs(n.y),.8);
+    finish=mix(finish,surfaces[6],glass);
     float frame=max(step(.452,a.x),step(.414,a.y));
     albedo*=1.-frame*.52;
     albedo*=.7+.45*tex.y;
     float lit=value(floor(g)*4.31+floor(world.xz*.017));
     albedo=mix(albedo,vec3(.085,.155,.16),glass);
     float panes=step(.025,a.x)*step(.032,a.y);
-    glow+=glass*(.56+.44*panes)*mix(vec3(.12,.19,.22),vec3(1.38,.78,.215),smoothstep(.32,.69,lit)+.05);
+    glow+=glass*(.32+.68*panes)*mix(vec3(.032,.063,.085),vec3(1.72,.76,.164),smoothstep(.41,.76,lit));
     if(kind>=9.)glow+=vec3(.65,.38,.018);
   }else if(kind==4.){
     vec2 tile=tex*vec2(16.,11.);
@@ -145,20 +159,64 @@ void main(){
     alpha=(1.-smoothstep(.23,.98,fade))*smoothstep(.14,.78,puff)*.72;
     glow+=vec3(.26,.22,.16);
   }
-  if(kind==5.||kind==6.||kind==8.){
-    glow+=vec3(1.,.68,.36)*pow(max(0.,dot(reflect(ray/dist,n),normalize(vec3(.58,.78,-.3)))),13.)*.93;
+  vec3 V=-ray/max(dist,.001);
+  if(dot(n,V)<0.)n=-n;
+  float rough=finish.x,metal=finish.y,occlusion=.94;
+  vec3 base=decodeRGB(max(albedo,vec3(.003)));
+  // World-metre texel density. Anchor to instance space for moving blocks.
+  vec3 rel=local*span;
+  vec2 tileUV=(slope.y>=max(slope.x,slope.z)?rel.xz:
+      abs(local.x)>.4999?rel.zy:rel.xy)/repeatMetres;
+  if(kind==1.)tileUV=q*vec2(.35,.095);
+  if(kind==2.||kind==13.)tileUV=q*.39;
+  vec2 dx=dFdx(tileUV),dy=dFdy(tileUV);
+  vec3 px=dFdx(world),py=dFdy(world);
+  if(dist<460.&&kind!=11.){
+    vec4 detail=textureGrad(albedoRough,tileUV,dx,dy);
+    vec4 map=textureGrad(reliefAO,tileUV,dx,dy);
+    vec3 r1=cross(py,n),r2=cross(n,px);
+    vec3 T=r1*dx.x+r2*dy.x,B=r1*dx.y+r2*dy.y;
+    float weight=(1.-smoothstep(170.,460.,dist))*lightScale.z;
+    vec2 grad=map.xy*2.-1.;
+    n=normalize(n+weight*(T*grad.x+B*grad.y)*inversesqrt(max(1.e-14,max(dot(T,T),dot(B,B)))));
+    occlusion=mix(occlusion,map.a,weight);
+    base*=mix(vec3(1.),detail.rgb*1.64,weight);
+    rough=clamp(rough+(detail.a-.5)*weight,.19,.97);
+    metal*=mix(1.,map.a,weight);
   }
-  vec3 amber=vec3(1.12,.846,.47);
-  vec3 color=albedo*(shadeLight+amber*golden*(sun+.094))*(.87+.22*fleck)+glow;
-  color=mix(color,vec3(1.5,.24,.034)*(.78+grainy),burning*(.1+.86*smoothstep(.34,.9,fleck)));
-  // Desaturate airborne layers independently of local warm lights.
-  float optical=dist*.00086+max(0.,min(248.,eye.y+120.)-world.y)*.0016;
-  vec3 mist=mix(vec3(.093,.214,.253),vec3(.96,.796,.53),smoothstep(0.,640.,world.y));
-  color=mix(color,mist,1.-exp(-optical*optical*.77-optical*.16));
-  vec3 dir=ray/dist;
-  float shafts=value(vec2(8.*dir.x-5.*dir.y,39.13))*.62+value(vec2(23.*dir.x-14.375*dir.y,2.77))*.38;
-  color+=smoothstep(.39,.92,shafts)*vec3(.18,.118,.025)*smoothstep(54.,490.,dist)*shade;
-  float flare=pow(max(0.,dot(ray/dist,normalize(vec3(.44,.32,-1.)))),9.);
-  color+=flare*vec3(.47,.24,.052)*smoothstep(0.,1020.,dist);
-  result=vec4(light(max(vec3(.005),color)),alpha);
+  vec3 L=normalize(vec3(-.68,1.,.38));
+  float ndl=max(dot(n,L),0.);
+  bool leaf=kind==2.||kind==13.;
+  float lit=leaf?mix(ndl,sun,.53):ndl;
+  vec3 f0=mix(vec3(.04),base,metal),F;
+  vec3 spec=ggx(n,V,L,rough,f0,F);
+  float outdoor=smoothstep(-310.,460.,world.y+cloud*125.);
+  float canopy=mix(.24,1.,outdoor)*mix(.64,1.1,smoothstep(.12,.93,grainy));
+  vec3 amb=mix(vec3(.059,.115,.145),vec3(.32,.395,.43),outdoor)*(.74+.26*n.y);
+  vec3 sunlight=vec3(1.26,.93,.53)*canopy*lightScale.x;
+  vec3 color=base*(1.-metal)*((1.-F)*lit*sunlight*.31831+amb*lightScale.y*occlusion);
+  vec3 R=reflect(-V,n);
+  vec3 env=mix(vec3(.037,.067,.046),vec3(.56,.68,.83),smoothstep(-.14,.64,R.y))*canopy;
+  if(rough<.49&&dist<640.){
+    vec4 reflection=textureLod(skyReflection,R,0.);
+    env=mix(env,decodeRGB(reflection.rgb),(1.-smoothstep(.69,.94,reflection.a))*(.88-rough));
+  }
+  vec3 Fr=f0+(max(vec3(1.-rough),f0)-f0)*pow(1.-clamp(dot(n,V),0.,1.),5.);
+  color+=spec*sunlight+env*Fr*occlusion*(1.-.64*rough);
+  if(leaf)color+=base*sunlight*finish.z*(.22+.78*pow(max(dot(-V,L),0.),3.));
+  color+=glow*mix(1.14,.31,outdoor);
+  // Backlit crowns warm toward the sun. Keep wet undersides in shade.
+  if(leaf)color+=base*vec3(.58,.37,.095)*pow(max(0.,dot(-V,L)),2.)*outdoor;
+  color=mix(color,vec3(2.9,.24,.019)*(.78+grainy),burning*(.1+.86*smoothstep(.34,.9,fleck)));
+  float optical=dist*.00027+max(0.,min(120.,eye.y)-world.y)*.00112;
+  vec3 mist=mix(vec3(.006,.021,.027),vec3(.24,.28,.238),smoothstep(12.,650.,world.y));
+  float aureole=pow(max(0.,dot(-V,L)),8.);
+  // Occlusion is expressed in the same sheared sun space as volume.js.
+  vec2 suv=((world-origin).xz+vec2(.68,-.38)*(world.y-origin.y)-lightCenter)/144.+.5;
+  float edges=max(abs(suv.x-.5),abs(suv.y-.5));
+  float shadow=textureLod(shadeTile,clamp(suv,.003,.997),0.).r;
+  color*=mix(1.,.52+.48*shadow,(1.-smoothstep(.31,.5,edges))*shadowStrength);
+  mist+=aureole*vec3(.42,.23,.069);
+  color=mix(color,mist,1.-exp(-optical*(.47+.73*optical)));
+  result=vec4(linearTarget?encodeRGB(color):finishFrame(color*1.12),alpha);
 }`;

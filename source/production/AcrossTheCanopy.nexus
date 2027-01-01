@@ -598,6 +598,16 @@
       }
     },
     {
+      "id": "WorldHorizon",
+      "use": "WorldHorizon",
+      "version": "1",
+      "bind": {
+        "job": "input.job",
+        "Skywell": "Skywell.asset",
+        "Transit": "Transit.asset"
+      }
+    },
+    {
       "id": "Streaming",
       "use": "Streaming",
       "version": "1",
@@ -608,7 +618,8 @@
         "Entity": "Entity.asset",
         "GameState": "GameState.asset",
         "Forest": "Forest.asset",
-        "TextureGeneration": "TextureGeneration.asset"
+        "TextureGeneration": "TextureGeneration.asset",
+        "WorldHorizon": "WorldHorizon.asset"
       }
     },
     {

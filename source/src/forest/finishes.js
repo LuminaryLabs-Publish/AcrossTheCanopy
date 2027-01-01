@@ -11,6 +11,9 @@ export const finishes = {
   hemp:     {roughness:.91, metallic:0, relief:.002, repeat:.045},
   fabric:   {roughness:.79, metallic:0, sheen:.19, repeat:.055},
   bronze:   {roughness:.31, metallic:.94, repeat:.34},
+  steel:    {roughness:.32, metallic:.91, repeat:1.9},
+  glass:    {roughness:.19, metallic:0, repeat:1.7},
+  ceramic:  {roughness:.57, metallic:.02, repeat:.54},
   stone:    {roughness:.83, metallic:0, relief:.009, repeat:1.25},
   verdigris:{roughness:.77, metallic:.09, repeat:.66}
 };

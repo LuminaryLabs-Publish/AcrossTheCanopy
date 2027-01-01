@@ -1,18 +1,28 @@
+import {visibleBox} from '../providers/forest-clusters.js';
+import {selectBand} from './lod.js';
+import {detailStream} from './detail-stream.js';
+import {profile} from '../forest/physical.js';
+import {finishes} from '../forest/finishes.js';
 import {pack} from './sections.js';
 export {cityBatch} from './sections.js';
 import {template} from './templates.js';
 import {vertex,fragment} from './shading.js';
 
-export function schedule(w,c,eye,vy,menu){
+const fidelity=profile('LOD'),forecast=profile('Streaming');
+export function schedule(w,c,eye,vy,menu,view={},cache=new Map()){
   if(Math.hypot(eye[0]-w.x,eye[2]-w.z)>w.maxReach+530||eye[1]<w.bottom-480)return [];
   const depth=w.top+c.offset-eye[1],band=Math.max(0,Math.min(c.layers-1,Math.floor(depth/w.height)));
-  const lead=Math.max(-2,Math.min(2,vy*3/w.height));
+  const lead=Math.max(-2,Math.min(2,vy*forecast.lookahead/w.height));
+  const predicted=menu?eye:[eye[0]+(view.vx||0)*forecast.lookahead,
+    eye[1]+lead*w.height,eye[2]+(view.vz||0)*forecast.lookahead];
   const rows=[];
   for(let i=-3;i<=(menu?5:4);i++){
     const j=band+i;
     if(j<0||j>=c.layers)continue;
     const d=Math.abs(i+lead);
-    rows.push({j,lod:d<1.2?0:d<2.3?1:2,rank:Math.abs(i)+d});
+    const prior=cache.get(j)?.lod;
+    const lod=Math.min(selectBand(w,c,j,eye,view,prior),selectBand(w,c,j,predicted,view,prior));
+    rows.push({j,lod,rank:Math.abs(i)+d});
   }
   return rows.sort((a,b)=>a.rank-b.rank);
 }
@@ -32,7 +42,21 @@ function link(gl){
 
 export function streamCity(gl,menu=false){
   const program=link(gl),uniforms={};
-  for(const key of ['vp','origin','eye','clock','grain','linearTarget'])uniforms[key]=gl.getUniformLocation(program,key);
+  for(const key of ['vp','origin','eye','clock','grain','linearTarget','transition','shadeTile','lightCenter','shadowStrength'])uniforms[key]=gl.getUniformLocation(program,key);
+  const keys=['timber','bark','leaf','timber','ceramic','steel','glass','timber','steel','steel','bronze','water','steel','leaf'];
+  const params=keys.flatMap(k=>{
+    const m=finishes[k];
+    return [m.roughness,m.metallic,m.transmission??0,m.repeat];
+  });
+  gl.useProgram(program);
+  gl.uniform4fv(gl.getUniformLocation(program,'surfaces[0]'),params);
+  const detail=detailStream(gl);
+  gl.uniform1f(gl.getUniformLocation(program,'repeatMetres'),detail.repeatMetres);
+  gl.uniform1i(gl.getUniformLocation(program,'albedoRough'),13);
+  gl.uniform1i(gl.getUniformLocation(program,'skyReflection'),11);
+  gl.uniform1i(gl.getUniformLocation(program,'reliefAO'),15);
+  const sun=profile('PBRMaterials');
+  gl.uniform3f(gl.getUniformLocation(program,'lightScale'),sun.sunStrength,sun.indirect,sun.normalGain);
   const shapes=new Map(),cache=new Map();
   function buffer(arr){
     const b=gl.createBuffer();
@@ -45,7 +69,7 @@ export function streamCity(gl,menu=false){
     gl.vertexAttribPointer(index,n,gl.FLOAT,false,stride*4,offset*4);
     gl.vertexAttribDivisor(index,rate);
   }
-  function upload(shape,data){
+  function upload(shape,data,bounds){
     if(!shapes.has(shape)){
       const vertices=template(shape);
       shapes.set(shape,{vbo:buffer(vertices),count:vertices.length/8});
@@ -57,7 +81,7 @@ export function streamCity(gl,menu=false){
     const instances=buffer(data);
     for(let i=0;i<5;i++)attribute(3+i,4,20,i*4,1);
     gl.bindVertexArray(null);
-    return {vao,instances,count,size:data.length/20,shape};
+    return {vao,instances,count,size:data.length/20,shape,bounds};
   }
   const texture=gl.createTexture(),noise=new Uint8Array(65536);
   let rng=84631;
@@ -74,10 +98,12 @@ export function streamCity(gl,menu=false){
   function release(records){
     for(const r of records){gl.deleteVertexArray(r.vao);gl.deleteBuffer(r.instances)}
   }
-  let worker=null,pending=null,ready=null;
+  function drop(item){release(item.records);if(item.previous)release(item.previous)}
+  let worker=null;
+  const pending=new Set(),ready=new Map();
   function stop(){
     worker?.terminate();
-    worker=null;pending=null;ready=null;
+    worker=null;pending.clear();ready.clear();
   }
   if(!menu&&typeof Worker!=='undefined'){
     try{
@@ -85,34 +111,38 @@ export function streamCity(gl,menu=false){
       worker.onerror=stop;
       worker.onmessage=({data})=>{
         if(data.error){stop();return}
-        if(data.key===pending){ready=data;pending=null}
+        if(pending.delete(data.key))ready.set(data.key,data.groups);
       };
     }catch{stop()}
   }
-  function draw({well:w,city:c,origin,seconds,vy},vp,position,time){
+  function draw({well:w,city:c,origin,seconds,vy,vx=0,vz=0},vp,position,time,view={}){
     const eye=position.map((v,i)=>v+origin[i]);
-    const wanted=schedule(w,c,eye,vy,menu),keep=new Set(),mist=[];
+    const wanted=schedule(w,c,eye,vy,menu,{...view,vx,vz},cache),keep=new Set(),mist=[];
     const key=(j,lod)=>w.seed+'/'+j+'/'+lod;
-    if(ready&&!wanted.some(r=>key(r.j,r.lod)===ready.key))ready=null;
-    if(worker&&!pending&&!ready&&cache.size){
-      const request=wanted.find(({j,lod})=>{
-        const current=cache.get(j);
-        return !current||current.seed!==w.seed||current.lod>lod;
-      });
-      if(request){
-        const {j,lod}=request;
-        pending=key(j,lod);
-        try{worker.postMessage({well:w,city:c,j,lod,key:pending})}catch{stop()}
-      }
+    for(const k of ready.keys())if(!wanted.some(r=>k===key(r.j,r.lod)))ready.delete(k);
+    if(worker&&cache.size)for(const {j,lod} of wanted){
+      if(pending.size+ready.size>=forecast.maxPending)break;
+      const current=cache.get(j),id=key(j,lod);
+      if(current?.seed===w.seed&&(current.lod===lod||current.previous)||pending.has(id)||ready.has(id))continue;
+      pending.add(id);
+      try{worker.postMessage({well:w,city:c,j,lod,key:id})}catch{stop();break}
     }
-    let calls=0,instances=0,uploaded=0;
+    let calls=0,instances=0,uploaded=0,culled=0,geometryBytes=0;
     gl.useProgram(program);
     gl.uniformMatrix4fv(uniforms.vp,false,vp);
     gl.uniform3fv(uniforms.origin,origin);gl.uniform3fv(uniforms.eye,eye);
     gl.uniform4f(uniforms.clock,time,seconds,c.liftSeconds,c.tramSeconds);
-    gl.uniform1i(uniforms.linearTarget,menu?0:1);
-    gl.activeTexture(gl.TEXTURE0+14);gl.bindTexture(gl.TEXTURE_2D,texture);gl.uniform1i(uniforms.grain,14);
+    gl.uniform1i(uniforms.linearTarget,view.hdr?1:0);
+    gl.uniform1i(uniforms.shadeTile,view.sky?9:14);
+    gl.uniform2f(uniforms.lightCenter,view.sky?.center[0]??0,view.sky?.center[1]??0);
+    gl.uniform1f(uniforms.shadowStrength,view.sky?1:0);
+    const radial=Math.hypot(eye[0]-w.x,eye[2]-w.z);
+    const detailBytes=detail.tick(wanted.length>0&&
+      (menu||Math.abs(radial-w.radius)<520+Math.hypot(vx,vy,vz)*forecast.lookahead),view.used??0);
+    const detailSize=detail.bind();
+    gl.activeTexture(gl.TEXTURE14);gl.bindTexture(gl.TEXTURE_2D,texture);gl.uniform1i(uniforms.grain,14);
     function issue(r){
+      if(!visibleBox(r.bounds,vp,origin[0],origin[1],origin[2])){culled+=r.size;return}
       gl.bindVertexArray(r.vao);
       gl.drawArraysInstanced(gl.TRIANGLES,0,r.count,r.size);
       calls++;instances+=r.size;
@@ -122,34 +152,48 @@ export function streamCity(gl,menu=false){
       let item=cache.get(j);
       // One new gameplay section per frame. Keep previous detail available
       // until its replacement is ready. Never bake the rest of the well.
-      const available=ready?.key===key(j,lod);
-      if((!item||item.lod>lod||item.seed!==w.seed)&&(menu||uploaded===0)&&
+      const available=ready.has(key(j,lod));
+      if((!item||item.lod!==lod&&!item.previous||item.seed!==w.seed)&&(menu||uploaded===0)&&
         (available||!worker||cache.size===0)){
-        const groups=available?ready.groups:pack(w,c,j,lod,menu);
-        if(available)ready=null;
-        const records=Array.from(groups,([k,v])=>upload(k,v));
-        if(item)release(item.records);
-        item={records,lod,seed:w.seed};
+        const groups=available?ready.get(key(j,lod)):pack(w,c,j,lod,menu);
+        if(available)ready.delete(key(j,lod));
+        for(const [,data] of groups)geometryBytes+=data.byteLength;
+        const records=Array.from(groups,([k,v,bounds])=>upload(k,v,bounds));
+        const previous=item?.seed===w.seed?item.records:null;
+        if(item&&!previous)drop(item);
+        item={records,lod,seed:w.seed,previous,start:time};
         cache.set(j,item);uploaded++;
       }
-      if(item&&item.seed===w.seed)for(const r of item.records){
-        if(r.shape==='vapor')mist.push(r);else issue(r);
+      if(item&&item.seed===w.seed){
+        const fade=item.previous?Math.min(1,Math.max(.0001,(time-item.start)/fidelity.fadeSeconds)):1;
+        if(item.previous&&fade===1){release(item.previous);item.previous=null}
+        const layer=(list,weight)=>{
+          gl.uniform1f(uniforms.transition,weight);
+          for(const r of list)if(r.shape==='vapor')mist.push([r,weight]);else issue(r);
+        };
+        if(item.previous)layer(item.previous,-fade);
+        layer(item.records,fade);
       }
     }
     if(mist.length){
       gl.enable(gl.BLEND);gl.depthMask(false);
       gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);
-      for(const r of mist)issue(r);
+      for(const [r,weight] of mist){gl.uniform1f(uniforms.transition,weight);issue(r)}
       gl.depthMask(true);gl.disable(gl.BLEND);
     }
-    for(const [j,item]of cache)if(!keep.has(j)){release(item.records);cache.delete(j)}
+    for(const [j,item]of cache)if(!keep.has(j)){drop(item);cache.delete(j)}
     gl.bindVertexArray(null);gl.activeTexture(gl.TEXTURE0);
-    return {calls,instances,bands:cache.size,uploaded,worker:!!worker};
+    let residentBytes=0;
+    for(const item of cache.values()){
+      for(const r of item.records)residentBytes+=r.size*80;
+      if(item.previous)for(const r of item.previous)residentBytes+=r.size*80;
+    }
+    return {calls,instances,culled,geometryBytes,residentBytes,textureBytes:detail.bytes,queued:pending.size+ready.size,detailSize,detailBytes,bands:cache.size,uploaded,worker:!!worker};
   }
   return {draw,dispose(){
     stop();
-    for(const item of cache.values())release(item.records);
+    for(const item of cache.values())drop(item);
     for(const {vbo} of shapes.values())gl.deleteBuffer(vbo);
-    gl.deleteTexture(texture);gl.deleteProgram(program);
+    detail.dispose();gl.deleteTexture(texture);gl.deleteProgram(program);
   }};
 }

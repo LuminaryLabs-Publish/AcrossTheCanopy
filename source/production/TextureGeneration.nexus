@@ -16,6 +16,11 @@
       "bind": {
         "job": "input.job",
         "PBRMaterials": "input.PBRMaterials"
+      },
+      "config": {
+        "detailSize": 1024,
+        "coarseSize": 128,
+        "repeatMetres": 4
       }
     }
   ],

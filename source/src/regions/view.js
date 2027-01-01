@@ -1,3 +1,4 @@
+import {sectionScale} from '../city/lod.js';
 import {flightPrefetch,uploadWindow} from './flight-prefetch.js';
 import {poolVapour} from './pool-vapour.js';
 import {canopyMesh,planCanopy} from './dense.js';
@@ -411,8 +412,9 @@ export function openView(canvas, s, safeMode=false) {
     scenery?.flush();
     const queued = performance.now();
 
+    const scale=sectionScale(renderer.mode?.height??2160,frustum?.zoom||1);
     const detail=s.config.living && frustum && regions!==visible ?
-      sections.update(near,terrain,book.day,origin,p,frustum.zoom,regions,drawIds,hold?0:budget.uploads-bytes,latencyMs,windChange):null;
+      sections.update(near,terrain,book.day,origin,p,scale,regions,drawIds,hold?0:budget.uploads-bytes,latencyMs,windChange):null;
     if(detail)bytes+=detail.bytes;
     if(expansive && renderer.groveCards)for(const {site:a} of near){
       const entry=visible.get(a.id);
@@ -450,16 +452,16 @@ export function openView(canvas, s, safeMode=false) {
     groves.sort((a,b)=>a.range-b.range);
     // Never request more captures than the atlas can retain.
     if(groves.length>64)groves.length=64;
-    for(const item of groves)item.zoom=frustum.zoom||1;
+    for(const item of groves)item.zoom=scale;
     renderer.executePass({
       packet: {
         regions,groves,retained,
-        capital:s.rim?.wind.city?{well:s.rim.well,city:s.rim.wind.city,seconds:s.fire?.seconds??0,origin,vy:p.vy}:null,
+        capital:s.rim?.wind.city?{well:s.rim.well,city:s.rim.wind.city,seconds:s.fire?.seconds??0,origin,vy:p.vy,vx:p.vx,vz:p.vz}:null,
         // Section distances include zoom, bank, speed and wind forecasts.
         // A cell or a wood surface can be present before its details arrive.
         prewarmAtlas:!!p.gliding||byFire(s),
         materialDistance:Math.min(detail?.distance??Infinity,
-          near.reduce((best,r)=>Math.min(best,Math.max(0,r.distance-24)),Infinity)/(frustum?.zoom||1),
+          near.reduce((best,r)=>Math.min(best,Math.max(0,r.distance-24)),Infinity)/scale,
           site.well?Math.abs(Math.hypot(p.x-site.well.x,p.z-site.well.z)-site.well.radius):Infinity),
         sunlight: light,
         visible: drawIds,

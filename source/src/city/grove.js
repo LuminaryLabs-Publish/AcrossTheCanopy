@@ -1,5 +1,4 @@
 import {bands} from '../living/rimwatch.js';
-import {horizon} from '../living/orchard.js';
 import {hash} from '../regions/spatial-noise.js';
 
 const {sin,cos,abs,hypot}=Math;
@@ -91,9 +90,7 @@ export function grove(g,w,j,menu,lod){
       if(!menu&&distance>1080)continue;
       crown([tip[0],tip[1],tip[2]+(overhang??0)],r*(menu?1:.8),a,distance<975&&menu&&tip[2]>w.z+310?8:distance<970?5:2);
     }
-    if(menu)for(const {tip,r,a} of horizon(w)){
-      if(abs(tip[0]-w.x)<2700&&tip[2]<w.z+1700&&tip[2]>w.z-2850)crown(tip,r*1.25,a,1);
-    }
+    // The same distant tips now feed the depth-bearing horizon cube.
   }
   for(const {stem,radius} of trees){
     const tip=stem.at(-1);

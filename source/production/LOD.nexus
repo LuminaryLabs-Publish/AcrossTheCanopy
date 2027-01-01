@@ -16,6 +16,11 @@
       "bind": {
         "job": "input.job",
         "Geometry": "input.Geometry"
+      },
+      "config": {
+        "maxErrorPx": 2.2,
+        "hysteresis": 0.18,
+        "fadeSeconds": 0.34
       }
     }
   ],

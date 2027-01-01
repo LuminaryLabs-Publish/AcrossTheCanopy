@@ -40,7 +40,7 @@ export async function exercise(env){
   const {checkpoint}=all
   const get=k=>db.read(checkpoint+'/reports/'+k+'.json')
   assert.ok(get('checkpoint').metrics.resources>0)
-  assert.equal(get('checkpoint').metrics.stages,59)
+  assert.equal(get('checkpoint').metrics.stages,60)
   assert.equal(get('streaming').metrics.missed,0)
   assert.equal(get('structure').metrics.broken.length,0)
   console.log('WorldBuild',get('checkpoint').metrics.output,'stages',get('checkpoint').metrics.stages,'resources',get('checkpoint').metrics.resources)

@@ -11,12 +11,16 @@
     "TextureGeneration",
     "Atmosphere",
     "LOD",
-    "TreeSection"
+    "TreeSection",
+    "WorldHorizon"
   ],
   "files": [
     "source/src/forest/solar.js",
     "source/src/forest/surface.js",
-    "source/src/regions/view.js"
+    "source/src/regions/view.js",
+    "source/src/providers/native.js",
+    "source/src/providers/sky-cache.js",
+    "source/src/city/shading.js"
   ],
   "test": "test/dense.test.js"
 }

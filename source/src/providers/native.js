@@ -1,5 +1,21 @@
+import {radiometry} from '../forest/highlights.js';
+import {profile} from '../forest/physical.js';
 import {medium,drawMedium} from './volume.js';
 import {screen} from '../forest/sky.js';
+
+const exposureProfile=profile('Atmosphere');
+// Evaluate the stable irradiance inputs already used for scattering. No
+// framebuffer readback, no flicker when one bright window fills the frame.
+export function adaptExposure(previous,dt,sky,climate){
+  const {exteriorEV,interiorEV,adaptSeconds}=exposureProfile;
+  const daylight=sky?.daylight??climate?.[0]??.65;
+  const cloud=sky?.conditions?.cloud??0;
+  const depth=Math.min(1,(sky?.atmosphere?.[0]??0)/420);
+  const lit=Math.max(0,Math.min(1,daylight*(1-.32*cloud)*(1-.67*depth)));
+  const ev=interiorEV+(exteriorEV-interiorEV)*lit;
+  if(previous==null||dt<0||dt>.65)return ev;
+  return previous+(ev-previous)*(-Math.expm1(-dt/(adaptSeconds*(ev < previous ? .54 : 1))));
+}
 
 export const UHD = Object.freeze([3840,2160]);
 export function qualityMode(value, width, height, software) {
@@ -40,11 +56,12 @@ uniform mat3 rayFrame;
 uniform vec2 planes, jitter;
 uniform vec3 eye;
 uniform bool valid;
+${radiometry}
 void main() {
   vec2 uv=p*.5+.5;
   float z=texture(currentDepth,uv).r;
   float d=planes.x/(1.-z*(1.-planes.x/planes.y));
-  vec3 c=texture(currentColor,uv).rgb;
+  vec3 c=decodeRGB(texture(currentColor,uv).rgb);
   vec3 ray=rayFrame*vec3(p-jitter,1.);
   vec4 last=lastVP*vec4(eye+ray*d,1.);
   vec2 q=last.xy/max(last.w,.0001)*.5+.5;
@@ -54,8 +71,8 @@ void main() {
     vec3 b=textureOffset(currentColor,uv,ivec2(-1,0)).rgb;
     vec3 e=textureOffset(currentColor,uv,ivec2(0,1)).rgb;
     vec3 f=textureOffset(currentColor,uv,ivec2(0,-1)).rgb;
-    vec3 lo=min(c,min(min(a,b),min(e,f)));
-    vec3 hi=max(c,max(max(a,b),max(e,f)));
+    vec3 lo=min(c,decodeRGB(min(min(a,b),min(e,f))));
+    vec3 hi=max(c,decodeRGB(max(max(a,b),max(e,f))));
     vec3 history=clamp(h.rgb,lo,hi);
     float reject=smoothstep(.004,.025,abs(last.w-h.a)/max(.4,last.w));
     float reactive=smoothstep(.045,.42,length(c-history));
@@ -74,6 +91,7 @@ uniform float exposure;
 uniform bool useMedium;
 uniform sampler2D veil;
 uniform mat3 viewRay;
+${radiometry}
 
 void main(){
   vec2 uv=p*.5+.5;
@@ -90,13 +108,8 @@ void main(){
     vec4 fog=texture(veil,uv);
     c=mix(c,c*fog.a+fog.rgb,weight);
   }
-  // Existing sky, grove cards and materials share an extended sRGB interface.
-  // Preserve middle grey, roll highlights off in linear light and encode once.
-  c=max(vec3(0.),c);
-  vec3 x=mix(c/12.92,pow((c+.055)/1.055,vec3(2.4)),step(vec3(.04045),c))*exposure;
-  vec3 shoulder=max(x-.46,vec3(0.));
-  x=min(x,vec3(.46))+.54*shoulder/(shoulder+.54);
-  vec3 outRGB=mix(12.92*x,1.055*pow(x,vec3(1./2.4))-.055,step(vec3(.0031308),x));
+  // History, aerial scatter and exposure share linear HDR units.
+  vec3 outRGB=finishFrame(max(c,vec3(0.))*exposure);
   float dither=fract(52.982*fract(dot(gl_FragCoord.xy,vec2(.06711,.00584))))-.5;
   color=vec4(outRGB+dither/255.,1.);
 }`;
@@ -138,7 +151,7 @@ export function nativePipeline(gl, program, mode) {
     gl.bindTexture(gl.TEXTURE_2D,tex);
     gl.uniform1i(u(p,name),unit);
   };
-  let frame=0,previous=null;
+  let frame=0,previous=null,ev=null;
   return {
     info:{...mode,format:'RGBA16F',depth:'DEPTH_COMPONENT24',samples:1,history:2,
       fogGrid:[veil.width,veil.height],bufferBytes:width*height*28+veil.width*veil.height*8,temporalAA:true,dynamicResolution:false},
@@ -175,13 +188,14 @@ export function nativePipeline(gl, program, mode) {
       bind(output,'veil',14,veil.texture);
       gl.uniform1i(u(output,'useMedium'),Number(!!sky?.conditions));
       gl.uniformMatrix3fv(u(output,'viewRay'),false,basis);
-      gl.uniform1f(u(output,'exposure'),1.09+.18*(1-(climate?.[0]??.65)));
+      ev=adaptExposure(ev,elapsed-(previous?.elapsed??elapsed),sky,climate);
+      gl.uniform1f(u(output,'exposure'),2**ev);
       gl.drawArrays(gl.TRIANGLES,0,3);
       gl.enable(gl.DEPTH_TEST);
       frame++;
       previous={vp,elapsed,fov:c.fov,yaw:c.yaw,pitch:c.pitch,eye:[...c.position]};
     },
-    reset(){previous=null;frame=0;},
+    reset(){previous=null;frame=0;ev=null;},
     dispose(){
       for (const {fbo,texture} of [scene,veil,...history]){gl.deleteFramebuffer(fbo);gl.deleteTexture(texture);}
       gl.deleteTexture(depth);

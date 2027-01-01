@@ -71,13 +71,24 @@
       }
     },
     {
+      "id": "WorldHorizon",
+      "use": "WorldHorizon",
+      "version": "1",
+      "bind": {
+        "job": "input.job",
+        "Skywell": "Skywell.asset",
+        "Transit": "Transit.asset"
+      }
+    },
+    {
       "id": "MenuLandscape",
       "use": "MenuLandscape",
       "version": "1",
       "bind": {
         "job": "input.job",
         "Skywell": "Skywell.asset",
-        "Transit": "Transit.asset"
+        "Transit": "Transit.asset",
+        "WorldHorizon": "WorldHorizon.asset"
       }
     },
     {

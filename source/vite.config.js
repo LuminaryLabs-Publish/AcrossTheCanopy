@@ -1,3 +1,10 @@
+import {readFileSync} from 'node:fs';
+import {checks} from './src/forest/physical.js';
+const renderConfig=Object.fromEntries(Object.entries(checks).map(([id,verify])=>{
+  const options=JSON.parse(readFileSync(new URL('./production/'+id+'.nexus',import.meta.url),'utf8')).steps[0].config;
+  verify(options);
+  return [id,options];
+}));
 import { defineConfig } from 'vite';
 import {buildId} from './build-id.mjs';
 import { copyFile, mkdir, readFile } from 'node:fs/promises';
@@ -44,7 +51,7 @@ function copyNexusGlRuntime() {
 
 export default defineConfig({
   base: './',
-  define: { __ATC_BUILD__: JSON.stringify(buildId()) },
+  define: { __CANOPY_RENDER__:JSON.stringify(renderConfig), __ATC_BUILD__: JSON.stringify(buildId()) },
   worker: { format: 'es' },
   optimizeDeps: { exclude: ['nexusengine'] },
   build: { assetsDir: 'assets' },

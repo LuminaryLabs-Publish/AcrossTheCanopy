@@ -60,16 +60,18 @@ void main(){
     float clouds=weather.y*smoothstep(crown-28.,crown+26.,q.y)*(1.-above);
     float veil=smoothstep(.21,.92,drift(q+phase));
     float density=.00028+(.0014+.0058*veil)*weather.x+.003*weather.z+.006*clouds*veil;
-    density*=1.-.81*above;
+    // Separate long-range aerial extinction from local wisps. Dense plumes
+    // still use the unscaled heat field in the fungal ocean.
+    density*=mix(.21,.87,1.-weather.w)*(1.-.81*above);
     float plume=0.;
     if(steamDensity>0.){
       plume=steamDensity*vapour(q);
       density+=.030*plume;
     }
     float opacity=1.-exp(-density*advance);
-    vec3 ambient=mix(vec3(.045,.16,.20),vec3(.41,.58,.62),weather.w);
+    vec3 ambient=mix(vec3(.022,.091,.12),vec3(.18,.248,.265),weather.w);
     if(plume>0.)ambient=mix(ambient,vec3(.59,.72,.63),min(1.,plume*11.));
-    light+=visibility*opacity*(ambient+vec3(1.12,.79,.42)*forward*sun);
+    light+=visibility*opacity*(ambient+vec3(.81,.53,.22)*forward*sun);
     visibility*=1.-opacity;
   }
   result=vec4(light,visibility);

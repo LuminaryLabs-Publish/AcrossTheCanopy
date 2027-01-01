@@ -5,7 +5,7 @@ import {menuSequence} from '../../src/menu/sequence.js';
 // outside that bundle. WorldBuild and the title are separate Sequence roots.
 export function menuDocuments(){
   const dir=new URL('./',import.meta.url);
-  const entries=['../Planet.nexus','../Skywell.nexus','../CityLayout.nexus','../Industry.nexus','../Transit.nexus','../Wind.nexus',
+  const entries=['../Planet.nexus','../Skywell.nexus','../CityLayout.nexus','../Industry.nexus','../Transit.nexus','../Wind.nexus','../WorldHorizon.nexus',
     ...readdirSync(dir).filter(f=>f.endsWith('.nexus'))];
   const docs=new Map();
   for(const path of entries){
