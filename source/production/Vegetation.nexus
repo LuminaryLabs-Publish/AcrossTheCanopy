@@ -6,7 +6,8 @@
     "Leaf": "object",
     "Moss": "object",
     "GiantTree": "object",
-    "FoliageCluster": "object"
+    "FoliageCluster": "object",
+    "Fungi": "object"
   },
   "outputs": {
     "asset": "object"
@@ -21,7 +22,8 @@
         "Leaf": "input.Leaf",
         "Moss": "input.Moss",
         "GiantTree": "input.GiantTree",
-        "FoliageCluster": "input.FoliageCluster"
+        "FoliageCluster": "input.FoliageCluster",
+        "Fungi": "input.Fungi"
       }
     }
   ],

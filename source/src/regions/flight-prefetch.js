@@ -24,6 +24,16 @@ function* prepare(config,p){
 // Leave submission time for the visible frame when the browser starts a
 // frame late or simulation has consumed its headroom. Never hold two frames
 // in a row, even on a slow display. Collision queries are always synchronous.
+// Once a primary cell has arrived, don't pair it with a second large
+// backdrop transfer. Reconsider the optional work on the very next draw.
+export function secondaryWindow(){
+  let delayed=false;
+  return (held,elapsed,bytes)=>{
+    const busy=elapsed>4||bytes>=768*1024;
+    delayed=held||(!delayed&&busy);
+    return delayed;
+  };
+}
 export function uploadWindow(){
   let held=false,previous;
   return (frameStart,now)=>{
@@ -31,7 +41,7 @@ export function uploadWindow(){
     // elapsed wall time and the age of the latest callback.
     const gap=now-previous;
     previous=now;
-    held=!held && Number.isFinite(frameStart) && (now-frameStart>5||gap>23);
+    held=!held && Number.isFinite(frameStart) && (now-frameStart>4.5||gap>20);
     return held;
   };
 }

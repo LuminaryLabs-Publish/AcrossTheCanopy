@@ -74,5 +74,16 @@
     "spreadSeconds": 0.42,
     "fallAcceleration": 2,
     "roofDelay": 3
+  },
+  "weave": {
+    "spokes": 9,
+    "maxDrop": 19,
+    "distances": [
+      15,
+      77,
+      166,
+      1000
+    ],
+    "maxInstances": 4608
   }
 }

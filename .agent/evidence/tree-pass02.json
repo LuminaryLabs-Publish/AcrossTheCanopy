@@ -1,0 +1,667 @@
+{
+  "baseline": "b440be238070583bb1f17c4187ec70ab7e707359",
+  "build": "93d9a9fbbb0efca2fa8fadefb876f10a4e50b38a5814e5f01d3622c19690a8c2",
+  "engine": "c4820cd95900292ed1a704b8fbbc41e8580e0e51",
+  "seed": 41731,
+  "day": 1,
+  "specimen": "10:-2:-18/giant1 and its direct offspring",
+  "skeleton": "04e1db8d735db2af26df7752a37c3d405ba895230751ad42cc8fe6fbfd12a4d3",
+  "checkpoints": [
+    {
+      "stage": "TreeBlueprint",
+      "checkpoint": "7dfcb634b7d03625a134634f2276c2f13112e0025e4e1545289cf58601a240d5",
+      "operations": 15,
+      "gates": [
+        "structure",
+        "collapse",
+        "replay"
+      ],
+      "baseTriangles": 4808,
+      "photos": [
+        [
+          "A-crown",
+          0,
+          "f8398f7852556327d607607bd7568e5cb09736acab342632bb559f28b2c37f0b"
+        ],
+        [
+          "A-limb",
+          0,
+          "e5df1eaa804ff6b5523a11d51b085d4e4f53fdedd655315e4ff80e522fc5a705"
+        ],
+        [
+          "A-joint",
+          0,
+          "6dbe0281539b8800481ddebaf633eb04184000065e6aff08a675b6701f0f6d20"
+        ]
+      ]
+    },
+    {
+      "stage": "Vegetation",
+      "checkpoint": "7548369eb7b7a48af5218c1c3b766eecf741633091e325296404bbf89bab612b",
+      "operations": 26,
+      "gates": [
+        "structure",
+        "collapse",
+        "replay",
+        "foliage",
+        "shading"
+      ],
+      "baseTriangles": 10706,
+      "photos": [
+        [
+          "B-crown",
+          451,
+          "b5da216dd855bca813fb9ad9fa58d6eb213c2baf269cfdd9493cd660933ef948"
+        ],
+        [
+          "B-limb",
+          278,
+          "8bb0123b36c6a1385aee87c3e4ffef58c34e31022dedc181eb011da61df30681"
+        ],
+        [
+          "B-joint",
+          163,
+          "aca17194b36498461ddb7af8781547e84ba9b1e776b1ba156c88a270259d12ad"
+        ]
+      ]
+    },
+    {
+      "stage": "TreeSection",
+      "checkpoint": "32c24e5e91a2866ced45e58939effa0fa87d407d063ea6291597b27bc6365173",
+      "operations": 32,
+      "gates": [
+        "structure",
+        "collapse",
+        "replay",
+        "foliage",
+        "shading"
+      ],
+      "baseTriangles": 28390,
+      "photos": [
+        [
+          "C-crown",
+          484,
+          "45f99ec96a7655a8b1ee4211b5ba07e91b2275c2bafbb6306c8e0020e683fdd6"
+        ],
+        [
+          "C-limb",
+          297,
+          "79ccda361bb968d8cc3f6d9fe01d8aa2fd721239c220bb9fc10f963c7f20913e"
+        ],
+        [
+          "C-joint",
+          171,
+          "ec25aff5be3cd8ec19b3501c2090667669f3d665050f940ae661998261a3b322"
+        ]
+      ]
+    }
+  ],
+  "cell": {
+    "beds": 45,
+    "dead": 0,
+    "sprouts": 39,
+    "stored": 26.75682356587777,
+    "recycled": 13.820242268678395,
+    "spokes": 527,
+    "curtains": 155,
+    "links": 24,
+    "bridges": 14,
+    "mats": 0,
+    "density": 0.7204708235458802,
+    "shelter": 0.7262210870525655
+  },
+  "world": {
+    "checkpoint": "b03dc20111cf23e04ebeba0565e19b566e80ba71cbddcd181e012ceb3432fc60",
+    "stages": 61,
+    "gates": {
+      "structure": true,
+      "replay": true
+    }
+  },
+  "grid": {
+    "build": "93d9a9fbbb0efca2fa8fadefb876f10a4e50b38a5814e5f01d3622c19690a8c2",
+    "seed": 41731,
+    "address": [
+      10,
+      -2,
+      -18
+    ],
+    "totals": {
+      "cells": 351,
+      "beds": 12333,
+      "dead": 256,
+      "sprouts": 9289,
+      "curtains": 34264,
+      "links": 5981,
+      "bridges": 2337,
+      "mats": 20
+    },
+    "minimumWoodMargin": 0.45865478515625036,
+    "leafAnchors": 412741,
+    "history": [
+      {
+        "day": 1,
+        "skeleton": "04e1db8d735db2af26df7752a37c3d405ba895230751ad42cc8fe6fbfd12a4d3",
+        "sha": "8f4312c6bea20c80f2d8f37f1ada6b4452c60d3a01b37eee5ad1cb5e7b8ed8ce",
+        "checks": 9
+      },
+      {
+        "day": 61,
+        "skeleton": "e4647c8ec8ac0c3a45a8e571ed332f15817bcc823855cec726d16e16ea601665",
+        "sha": "e0fc00bd552878e9041c0e44864d7c858b6f32ce4f7b2770af67afcdd0e9793c",
+        "checks": 9
+      },
+      {
+        "day": 1,
+        "skeleton": "04e1db8d735db2af26df7752a37c3d405ba895230751ad42cc8fe6fbfd12a4d3",
+        "sha": "8f4312c6bea20c80f2d8f37f1ada6b4452c60d3a01b37eee5ad1cb5e7b8ed8ce",
+        "checks": 9
+      }
+    ]
+  },
+  "coverage": {
+    "method": "Pass 01 crown and layered crown projected on identical 0.72R inner disks using the same leaf atlas at alpha 0.32. Excludes open air and neighboring crowns. All matched targets with active buds.",
+    "views": 29,
+    "pixels": 3094648,
+    "before": 1632543,
+    "after": 891969,
+    "gapReduction": 0.4536321554776811
+  },
+  "views": {
+    "poses": 50,
+    "firstPerson": 43,
+    "sites": 23,
+    "buffer": "3840x2160",
+    "withGrowth": 42,
+    "peak": 3604,
+    "hashes": [
+      "47f478c86b6a1551d9f3a14734c79713a026f9ae183d9aae45c7a6617b3df270",
+      "c32d820d8f8c34d067399088b51ae986d002a01dff76e933b6b5c92be3d848f9",
+      "b42cb1477c1fe573148ec6091fb6830465780d7504fc86f5ee1a926de84b29c1",
+      "18389b00bb55cec2a56f275b7c9dc4c5a1c280934ce41a38fcd45849f6a445a7",
+      "b1858fa62d0630a0a3574ef9e286d9cd8ebe1d32fb56964b888a2837b1ef5fb2",
+      "e8c6f09ccb3fc5ce4f485d51a9576a12b7c43ff917ddd17219fc45fd934696bb",
+      "e88eea464ae4662ab36bdb64e6dd56fffb8c8df94a136b621c810acbda0fb5aa",
+      "95fdadf4eed78161a16ee2b58d95b24b37bf2466bc1c84f60a77cc44c093a815",
+      "84e35f24709dba3a9a45c17b2d013448f4f0ea2023f4535af36a9cab0e084e08",
+      "9c9450a50fc580b58db765c71f16f8f192c3f775e49b535f7a4766e8fd7a036f",
+      "fa4509f15cbb08510a51072cffe5d4f6c272a58a9a49fde062a637a46f5ee143",
+      "99ae7326573d9ef6d4911591dd307e52275e294c9d000f1ce0dbfebb47197266",
+      "fccb865ea80539ca90b0f57d37a5470a2188ba62a126a24f26406f1a3b629be4",
+      "ad27d82d0052b906b0a5c7009ed57c1326a84a8fcabfdd84034532e50c2a28ae",
+      "30924e7fef3f695ff55c0e95455877c5c2dfe2c7d39e09a5102dc825487cfa25",
+      "48abe8f4697221a30ba543ac7030370833eb2d1e2a644e065cedcd8599b8a629",
+      "78d70ff386792ac0714c102271ba748f8d087d94d0d48387a1d57da227d8bf2d",
+      "82a7419b59bfa3a72bebcffd691096cf5882e7b4fb146c65fbffae9802f9b611",
+      "e76d519475f93cf5a8a14677b216ef8c2b4c6e2e9d5051cfd28b6432ddc3222d",
+      "58ecd2427fd7c91e7999e2de5a458fb0a44c40be6e14d076fa82f3a599bc9b83",
+      "8ab910ea75b01d679ae0d88a6dfa6bced848dc307cd8468fc8e909a932a8a8c7",
+      "2af2eb8644f99e78f9246ceb530402078e9623f95812f00511f7965a966021c5",
+      "0e0c915c087750303a31566ba67f5a4669a00fd74c4425a0ea1eca471aab3d06",
+      "8ebf172a3a0de7a5d88e32382a2594df436357025c6df8faf02e0809c9ed446c",
+      "41c3958cd267e6ece33ab0dc3c5201de17b75d4d6b503c6d4675184ac4f04428",
+      "86f151b3c5db567b7566eed0b4745f6c80c7f5588f47f6d42893f0f88f1873f5",
+      "48fa93fce0181e25447a98f61cdf81bae1d602a70fab5b6fc44c5b2992947303",
+      "f702a4100385838f25664b17c2b610b059a88c10421a91e9ecc61b1bea99a128",
+      "7c0fd30cc3ca1c3a3129679ebece5e31e633c76346fdcb853475bad2a4a24411",
+      "a38dc433461aa06a3239831f01caf0f9559fe7167e27820329a971048fe72bf7",
+      "9c9cb7670c9a46c634ffa1d36c9337919d159fdaea4cbc3c724da5b81bb92bd7",
+      "032dd511d11344b8adb01247853a8c26dbefa2674eca3442ef3fe7d6b36eb71e",
+      "bb5508cd8ee99124b94d46fcf3b89cb09a8bf5a72c015d272ffe5d757b66e900",
+      "61609d7ba437b084f3b9a687b744989da3b67cfcd6df87470f10d725e64e8fb4",
+      "a8b9dea03212bf5caa1335d3457bc5e13c8fb3e78259aa2de47e6683b15f1212",
+      "7757cb9c92d46fea34101de40a8f712984b219e46231dffe64a3b36c226c710e",
+      "607f031465f53d243519bc3f1861f743bd7fd0f04e7f1abcc2d0166186177c2c",
+      "ef487d0844d73eef77383550b60e32b7aa65a11d16fb93676fe1d1045b5b97d6",
+      "2e9c8f8181ff35f47afed31cbae905b87a3d66257c4dbde9900eb487d2b92e75",
+      "b4657d1afdf6b977419df42c72356ceb0c30dedc54093d0ebe3db1ccb7f22601",
+      "78a4c4c860d15e5f916ed45a7b457627c41c692bfb516507bbff432502a14385",
+      "b5ee39139626b4a638e766201e71034883271dbf43373ff800ee5ac060986dce",
+      "a74de489c7a59e3b4b5a5a2a1ebdf9d72129fc0905e45e80515384521b08accc",
+      "88e640439b758082449f6d6e8433e4b1aea6ac32a1e36c4af71ff968802acdc5",
+      "0342831cc6a5f689a3d2c8b99a8ac373e26b029818ebe59a6b5968e5de510952",
+      "069b2f618258a4cb5cf65c6e98498755789d3ca892d3a6c45cdcefcc4d33d9e9",
+      "d67d192637a21c97c90a76e1c217a80deda06fc413a358762383202950577510",
+      "8bb7d061b305ba327dab04bcf4c82fc2c78a7c6a4f5565addd4603f272566a91",
+      "d621dc9c08a8e728cac99b173db8703217256ac794d8dbe41a54f88a66c38891",
+      "6501b4af81007a8f44a754353d20077070831e5ee95a3034d5576c4cf86e5a67"
+    ]
+  },
+  "timing": {
+    "lateTransfers": [
+      {
+        "route": "settlement",
+        "frame": 23,
+        "ms": 26,
+        "cpu": 4.2,
+        "gpu": 6.9,
+        "held": false,
+        "addedBytes": 3069120,
+        "textureBytes": 0,
+        "transfers": {
+          "cells": 3069120,
+          "rim": 0,
+          "horizon": 0,
+          "other": 0
+        },
+        "clusters": 2113
+      }
+    ],
+    "gpu": "ANGLE (NVIDIA, NVIDIA GeForce RTX 4070 SUPER (0x00002783) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+    "browser": "159.0.8154.113",
+    "method": "Kit PerformanceLab, full seven-route GPU probe on native offscreen buffers. Physical monitor 2560x1440 at 60 Hz. No display or endurance qualification.",
+    "metrics": [
+      "fps",
+      "onePercentLow",
+      "frameP99",
+      "gpuP99",
+      "streamStalls",
+      "missed"
+    ],
+    "routes": [
+      {
+        "name": "settlement",
+        "seconds": 18,
+        "frames": 1077,
+        "before": [
+          60,
+          43.36,
+          20.7,
+          8.59,
+          0,
+          2
+        ],
+        "firstPass02": [
+          59.89,
+          37.43,
+          22.4,
+          10.36,
+          1,
+          3
+        ],
+        "after": [
+          59.73,
+          31.91,
+          21.8,
+          10.38,
+          1,
+          5
+        ],
+        "worstMs": 70.7,
+        "peakSections": 54,
+        "failed": [
+          "Below 60 FPS",
+          "1% low below 55 FPS"
+        ],
+        "isolated": [
+          59.85,
+          33.11,
+          23.4,
+          10.5,
+          0,
+          9
+        ],
+        "repeatFrames": 1079
+      },
+      {
+        "name": "flight",
+        "seconds": 30,
+        "frames": 1801,
+        "before": [
+          60,
+          44.6,
+          20,
+          9.12,
+          1,
+          2
+        ],
+        "firstPass02": [
+          60,
+          43.85,
+          20.6,
+          8.25,
+          1,
+          3
+        ],
+        "after": [
+          59.97,
+          42.7,
+          20.2,
+          8.96,
+          0,
+          4
+        ],
+        "worstMs": 42.8,
+        "peakSections": 54,
+        "failed": [
+          "Below 60 FPS",
+          "1% low below 55 FPS"
+        ],
+        "isolated": [
+          59.97,
+          42.29,
+          20.4,
+          8.12,
+          0,
+          3
+        ],
+        "repeatFrames": 1801
+      },
+      {
+        "name": "cavern",
+        "seconds": 18,
+        "frames": 1082,
+        "before": [
+          60,
+          47.31,
+          19.3,
+          6.57,
+          0,
+          1
+        ],
+        "firstPass02": [
+          60,
+          48.44,
+          19,
+          6.18,
+          0,
+          0
+        ],
+        "after": [
+          60.01,
+          50.41,
+          18.9,
+          6.17,
+          0,
+          0
+        ],
+        "worstMs": 22.9,
+        "failed": [
+          "1% low below 55 FPS"
+        ]
+      },
+      {
+        "name": "lift",
+        "seconds": 18,
+        "frames": 1082,
+        "before": [
+          60.03,
+          38.61,
+          21.6,
+          7.01,
+          0,
+          4
+        ],
+        "firstPass02": [
+          60.02,
+          38.98,
+          20.9,
+          6.86,
+          0,
+          6
+        ],
+        "after": [
+          60.04,
+          36.61,
+          21.1,
+          7.02,
+          0,
+          7
+        ],
+        "worstMs": 37.9,
+        "failed": [
+          "1% low below 55 FPS"
+        ]
+      },
+      {
+        "name": "storyNormal",
+        "seconds": 18,
+        "frames": 1082,
+        "before": [
+          60,
+          46.53,
+          19.6,
+          6.19,
+          0,
+          1
+        ],
+        "firstPass02": [
+          60.01,
+          42.47,
+          21.8,
+          6.21,
+          0,
+          2
+        ],
+        "after": [
+          60,
+          43.09,
+          19.7,
+          6.17,
+          0,
+          3
+        ],
+        "worstMs": 27.9,
+        "failed": [
+          "Below 60 FPS",
+          "1% low below 55 FPS"
+        ]
+      },
+      {
+        "name": "signal",
+        "seconds": 18,
+        "frames": 1081,
+        "before": [
+          59.84,
+          37.26,
+          20.9,
+          6.75,
+          0,
+          3
+        ],
+        "firstPass02": [
+          60,
+          43.91,
+          21.2,
+          6.7,
+          0,
+          1
+        ],
+        "after": [
+          59.99,
+          42.36,
+          21,
+          6.77,
+          0,
+          3
+        ],
+        "worstMs": 27.7,
+        "failed": [
+          "Below 60 FPS",
+          "1% low below 55 FPS"
+        ]
+      },
+      {
+        "name": "skywell",
+        "seconds": 18,
+        "frames": 1081,
+        "before": [
+          60,
+          45.7,
+          21,
+          9.07,
+          0,
+          0
+        ],
+        "firstPass02": [
+          60.01,
+          40.31,
+          21.4,
+          8.86,
+          0,
+          5
+        ],
+        "after": [
+          59.94,
+          42.29,
+          20.5,
+          8.43,
+          0,
+          1
+        ],
+        "worstMs": 40.3,
+        "peakSections": 0,
+        "failed": [
+          "Below 60 FPS",
+          "1% low below 55 FPS"
+        ],
+        "isolated": [
+          60.01,
+          44.16,
+          20.3,
+          8.12,
+          0,
+          2
+        ],
+        "repeatFrames": 1082
+      }
+    ],
+    "frames": 8286,
+    "protocol": "Native 3840x2160 offscreen. The first six route names and the Skywell route come from the Kit probe. streamStalls counts frames over 25 ms with cell or texture uploads. Timing correlation does not establish cause.",
+    "target": "60 FPS, 55 FPS 1% low, zero transfer-associated stalls. No display qualification."
+  },
+  "passed": [
+    "402 game tests",
+    "Production bundle",
+    "Kit discovery, five workflows, thirteen audit nodes, isolated recovery",
+    "Fixed checkpoint and pose replay with matching Pass 01 skeleton",
+    "Inner crown target >= 40%",
+    "Anchor clearance and Monarch-to-stream hashes on three levels, day 1/61/1"
+  ],
+  "tuning": {
+    "before": "a4891e2d463496323360deae4034067c4d142defc01ec017e25afddc6de72879",
+    "change": "Transfer vertices from worker in the requested origin, translating only the difference at admission. Give high-cost backdrop or distant silhouette work one more turn when the near cell or actors have already consumed the draw budget.",
+    "initialIsolated": [
+      [
+        "settlement",
+        60,
+        42,
+        21.2,
+        10.55,
+        1,
+        1
+      ],
+      [
+        "flight",
+        59.97,
+        43.16,
+        19.8,
+        8.06,
+        1,
+        4
+      ],
+      [
+        "skywell",
+        60,
+        44.18,
+        20.8,
+        8.08,
+        0,
+        1
+      ]
+    ]
+  },
+  "observations": [
+    "The crown and outer spray in frames 10 to 13 are fuller. The canopy changes little on the distant Rimwatch and ocean cameras. Understory is still dark at depth.",
+    "The density metric applies to isolated target crowns. It does not estimate a percentage for the whole forest.",
+    "A repeated fan shape remains visible near some tips. Settlement, rapid flight and Skywell were probed again without photography. The 54-section cap was retained."
+  ],
+  "open": [
+    {
+      "node": "visual",
+      "status": "unverified",
+      "reason": "Awaiting human review of c1600797e81c52df30c83707410b6b2877b157312ba85bc3172831bce5c882b0"
+    },
+    {
+      "node": "hardware",
+      "status": "unverified",
+      "reason": "Diagnostic only. Physical display and endurance still required."
+    },
+    {
+      "node": "pacing",
+      "status": "failed",
+      "reason": "Every primary route missed the 55 FPS 1% low. Settlement had one coincident upload. The longest interval (70.7 ms) had no upload."
+    }
+  ],
+  "kit": {
+    "version": "0.2.0",
+    "gates": [
+      {
+        "node": "checkpoint",
+        "status": "passed",
+        "reason": null
+      },
+      {
+        "node": "replay",
+        "status": "passed",
+        "reason": null
+      },
+      {
+        "node": "structure",
+        "status": "passed",
+        "reason": null
+      },
+      {
+        "node": "ecology",
+        "status": "passed",
+        "reason": null
+      },
+      {
+        "node": "economy",
+        "status": "passed",
+        "reason": null
+      },
+      {
+        "node": "wind",
+        "status": "passed",
+        "reason": null
+      },
+      {
+        "node": "fire",
+        "status": "passed",
+        "reason": null
+      },
+      {
+        "node": "collapse",
+        "status": "passed",
+        "reason": null
+      },
+      {
+        "node": "shading",
+        "status": "passed",
+        "reason": null
+      },
+      {
+        "node": "foliage",
+        "status": "passed",
+        "reason": null
+      },
+      {
+        "node": "visual",
+        "status": "unverified",
+        "reason": "Awaiting human review of c1600797e81c52df30c83707410b6b2877b157312ba85bc3172831bce5c882b0"
+      },
+      {
+        "node": "streaming",
+        "status": "passed",
+        "reason": null
+      },
+      {
+        "node": "hardware",
+        "status": "unverified",
+        "reason": "Diagnostic only. Physical display and endurance still required."
+      }
+    ],
+    "review": "c1600797e81c52df30c83707410b6b2877b157312ba85bc3172831bce5c882b0"
+  }
+}

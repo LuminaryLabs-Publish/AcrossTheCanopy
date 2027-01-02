@@ -26,8 +26,13 @@ out float vHeight;
 void main(){
   float matId=materialShade.x;
   vec3 p=position;
+  bool whorl=originHeight.w<0.;
   float isTree=step(1.01,originHeight.w);
-  p*=max(originHeight.w,0.0001);
+  p*=max(abs(originHeight.w),0.0001);
+  // Wind and contact are resolved in the same coordinates as the rider.
+  // The root of every instanced blade has uv.y=0 and stays fixed.
+  float rot=cos(yawTint.x),sine=sin(yawTint.x);
+  if(whorl)p=vec3(rot*p.x+sine*p.z,p.y,-sine*p.x+rot*p.z)+originHeight.xyz;
   float foliage=max(max(step(0.5,matId)*step(matId,1.5),step(3.5,matId)*step(matId,5.5)),0.0);
   float branchMotion=step(0.0,matId)*step(matId,0.5)*.16;
   float phase=dot(originHeight.xyz,vec3(.071,.113,.053));
@@ -41,6 +46,7 @@ void main(){
   if(sprayLeaf){
     float flex=uv.y*uv.y;
     float oscillate=sin(time*1.5+dot(p.xz,vec2(.37,.45)));
+    if(whorl)flex*=clamp(yawTint.y*.78,.27,.93)*min(1.,abs(originHeight.w));
     p.xz+=flex*(.095+.039*oscillate)*clamp(breeze.xz,vec2(-10.),vec2(10.));
     p.y+=flex*.078*oscillate;
   }
@@ -62,14 +68,14 @@ void main(){
   p.x+=sway;
   float c=cos(yawTint.x),s=sin(yawTint.x);
   vec3 local=vec3(c*p.x+s*p.z,p.y,-s*p.x+c*p.z);
-  vec3 world=local+originHeight.xyz;
+  vec3 world=whorl?p:local+originHeight.xyz;
   vec3 n=vec3(c*normal.x+s*normal.z,normal.y,-s*normal.x+c*normal.z);
   if(matId==5.){
     vec3 axis=normalize(vec3(eye.z-world.z,0.,world.x-eye.x));
     world+=(axis*(uv.x-.5)*2.0+vec3(0.,(.5-uv.y)*2.55,0.))*materialShade.y*originHeight.w;
   }
-  vWorld=world; vNormal=matId==12.?normal:normalize(mix(normal,n,isTree)); vUv=uv;
-  vMaterial=matId; vShade=materialShade.y; vTint=yawTint.y; vHeight=p.y;
+  vWorld=world; vNormal=matId==12.?normal:normalize(mix(normal,n,whorl?1.:isTree)); vUv=uv;
+  vMaterial=matId; vShade=materialShade.y*(whorl?yawTint.y:1.); vTint=yawTint.y; vHeight=p.y;
   gl_Position=vp*vec4(world,1.0);
 }`;
 

@@ -118,13 +118,15 @@ Start with Glass Ferns, seed 41731, day 1, address `[10,-2,-18]`. The preview is
 ```sh
 node .agent/app/runtime.mjs factory '{"node":"checkpoint","run":true,"seed":41731,"day":1,"stage":"TreeBlueprint","address":[10,-2,-18]}'
 node .agent/app/runtime.mjs validate '{"node":"structure","run":true,"checkpoint":"CHECKPOINT_ID"}'
-(cd source && node --test test/organic-tree.test.js)
+(cd source && node --test test/organic-tree.test.js test/woven.test.js)
+node .agent/tests/tree-grid.mjs
+node .agent/tests/tree-cover.mjs
 node .agent/tests/tree-view.mjs ABC
 ```
 
-For the two photo scripts, install Playwright with a hardware-capable Chromium or set `PLAYWRIGHT_MODULE` to its file URL and `CHROME_PATH` to the browser executable. The inspection camera uses the game's renderer and fixed light. Counts in its sidecars cover just the specimen, including maximum section detail at C. The live game streams nearby sections selectively.
+For the photo and coverage scripts, install Playwright with a hardware-capable Chromium or set `PLAYWRIGHT_MODULE` to its file URL and `CHROME_PATH` to the browser executable. The inspection camera uses the game's renderer and fixed light. Counts in its sidecars cover just the specimen, including maximum section detail at C. The live game streams nearby sections selectively.
 
-For the full route set, build the client, then use a default `WorldBuild` checkpoint at `[0,0,0]` from the same revision. The repeat script uses the 50 fixed poses in `references/tree-views.json`. It checks the build, position, view, residency, native buffer and WebGL state before saving under `evidence/tree-pass01/after` in the checkout. A repeat verifies matching hashes before reusing completed photos.
+For the full route set, build the client, then use a default `WorldBuild` checkpoint at `[0,0,0]` from the same revision. The repeat script uses the 50 fixed poses in `references/tree-views.json`. It checks the build, position, view, residency, native buffer and WebGL state before saving under `evidence/tree-pass02/after` in the checkout. A repeat verifies matching hashes before reusing completed photos.
 
 ```sh
 (cd source && npm run build)
@@ -132,3 +134,12 @@ node .agent/tests/tree-repeat.mjs WORLD_CHECKPOINT_ID
 ```
 
 Exit photo mode before timing. Use the profile tool in probe mode with `CANOPY_PROBE_ALL=1` for the seven routes. Only the separate physical display protocol can qualify 4K60.
+
+### Pass 02 · The Woven Forest
+
+Use the same seed, address and day at each stop. TreeBlueprint weighs fallen timber and inherited soil against each pocket's remaining capacity. Vegetation adds cutout clusters, hanging growth and damp undersides. TreeConnections binds both runner endpoints before TreeSection publishes the connected instance buffer. Changing days rebuilds the plan. Camera motion changes only the representation.
+
+- Check support or persistence with `tree-grid.mjs`. It scans 351 cells, checks the two flight lanes and well envelope, and compares Monarch and stream digests on days 1, 61 and 1.
+- Check density with `tree-cover.mjs`. It projects every matched target bud onto a fixed inner disk of radius 0.72R, with the game atlas and 0.32 alpha cutoff. Suppress the new layer for the Pass 01 control. This measures isolated crown gaps, excluding intended open sky and flight paths. Compare the 50 full game photos separately.
+- Review the three fixed camera stops in `evidence/tree-pass02/`. Triangle totals exclude the repeated instances. The near, middle and far instance bands end at 15, 77 and 166 metres. Farther out the cell silhouettes and world horizon take over.
+- Run the seven performance routes without photography. Report frame pacing, concurrent uploads and GPU time independently. A native offscreen buffer alone cannot establish display or endurance performance.

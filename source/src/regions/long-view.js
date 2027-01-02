@@ -144,10 +144,14 @@ export function skylinePatch(seed,pitch,i,k,origin,volume=true,cfg=recipe(seed,v
     for(const {point:p,parent} of tree.buds){
       const [x,y,z]=point(p);
       const r=(8+7*a.density)*(a.well?1:2.45)*(parent.includes('/limb')?.76:1);
-      const edge=n=>[x+r*cos(n*tau/5),y,z+r*sin(n*tau/5)];
+      // Keep the same five ribs but vary the lower contour with local growth.
+      const edge=n=>{
+        const az=n*tau/5,t=.09*cos(az*3+p[0])+.12*a.moisture;
+        return [x+r*(1+t)*cos(az),y-r*t,z+r*(1+t)*sin(az)];
+      };
       for(let n=0;n<5;n++){
         m.tri([x,y+.53*r,z],edge(n),edge(n+1),color);
-        m.tri([x,y-.36*r,z],edge(n+1),edge(n),color);
+        m.tri([x,y-(.36+.32*a.moisture)*r,z],edge(n+1),edge(n),color);
       }
     }
   }
@@ -304,7 +308,13 @@ export function longView(config,cells,scenery){
             bytes+=step.bytes;
             if(step.ready)staged=null;
           }
-          if(!find(id))use=[0,1,2,'outline'].map(n=>prefix+n).find(find)??prefix+'outline';
+          if(!find(id)){
+            const existing=[0,1,2,'outline'].map(n=>prefix+n).find(find);
+            // Preserve the previous silhouette and any urgent approach.
+            // A speculative distant row may wait one frame for its outline.
+            if(!existing&&scenery&&late&&!imminent&&score>880)continue;
+            use=existing??prefix+'outline';
+          }
         }
         for(const key of use===prefix+0&&find('fronds/'+use)?[use,'fronds/'+use]:[use]){
           if(reserve.has(key)){

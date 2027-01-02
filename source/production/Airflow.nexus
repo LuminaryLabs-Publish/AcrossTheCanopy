@@ -5,7 +5,8 @@
     "job": "object",
     "Planet": "object",
     "Biome": "object",
-    "Wind": "object"
+    "Wind": "object",
+    "Cohort": "object"
   },
   "outputs": {
     "asset": "object"
@@ -19,7 +20,8 @@
         "job": "input.job",
         "Planet": "input.Planet",
         "Biome": "input.Biome",
-        "Wind": "input.Wind"
+        "Wind": "input.Wind",
+        "Cohort": "input.Cohort"
       }
     }
   ],

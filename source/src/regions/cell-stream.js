@@ -2,6 +2,12 @@ import {budget} from '../forest/finishes.js';
 import {proxyWood} from './timber.js';
 import {streamMeshes,placeCell} from './cell.js';
 
+// Origin rebases may overtake worker payloads. Never offset the same
+// vertices twice, including a prefetch promoted to the warm reserve.
+export function remainingShift(site,origin,prior=[0,0,0]){
+  return [site.x-origin[0]-prior[0],site.y-origin[1]-prior[1],site.z-origin[2]-prior[2]];
+}
+
 // A turn can evict an entire ward before the camera looks back. Retain only
 // non-hero meshes outside the active stream. Keys never cross a day or a
 // coordinate rebase. The same record identity owns the GPU allocation.
@@ -117,8 +123,8 @@ export function cellStream(config,terrain,renderer,makeWorker=()=>new Worker(new
       if(!payload)return null;
       if(!payload.staged||!origin.every((x,i)=>x===payload.base[i])){
         payload.base=origin;
-        payload.staged={day,lod:0,source:null,woodCount:payload.woodCount,
-          data:placeCell([payload.vertices],site.x-origin[0],site.y-origin[1],site.z-origin[2])};
+        payload.staged={day,lod:0,source:null,woodCount:payload.woodCount,growth:payload.growth,growthBase:[site.x,site.y,site.z],
+          data:placeCell([payload.vertices],...remainingShift(site,origin,payload.shift))};
       }
       return payload.staged;
     },
@@ -190,7 +196,8 @@ export function cellStream(config,terrain,renderer,makeWorker=()=>new Worker(new
         if(worker && !payload && (visible.size||lod>0)){
           if(pending.size+ready.size-Number(ready.has(warm))<2){
             pending.set(id,performance.now());
-            worker.postMessage({address:[site.i,site.j,site.k],lod,day,key:id});
+            worker.postMessage({address:[site.i,site.j,site.k],lod,day,key:id,
+              shift:[site.x-origin[0],site.y-origin[1],site.z-origin[2]]});
           }
           continue;
         }
@@ -199,9 +206,9 @@ export function cellStream(config,terrain,renderer,makeWorker=()=>new Worker(new
         if(hold&&payload&&(old||lod>0))continue;
         // A single oversize near cell may enter alone. Retain its previous
         // representation until the replacement is fully available.
-        if(builds && (bytes+(payload?.vertices.byteLength??0)>budget.uploads/2 ||
+        if(builds && (bytes+(payload?.vertices.byteLength??0)>Math.min(budget.uploads/2,1024*1024) ||
             performance.now()-start>3.5))break;
-        let data,woodCount;
+        let data,woodCount,growth;
         const dx=site.x-origin[0],dy=site.y-origin[1],dz=site.z-origin[2];
         if(payload){
           ready.delete(id);
@@ -211,16 +218,17 @@ export function cellStream(config,terrain,renderer,makeWorker=()=>new Worker(new
             visible.set(site.id,payload.staged);
             continue;
           }
-          data=payload.vertices;
+          data=payload.vertices;growth=payload.growth;
           woodCount=payload.woodCount;
-          for(let i=0;i<data.length;i+=10){data[i]+=dx;data[i+1]+=dy;data[i+2]+=dz;}
+          const [x,y,z]=remainingShift(site,origin,payload.shift);
+          if(x||y||z)for(let i=0;i<data.length;i+=10){data[i]+=x;data[i+1]+=y;data[i+2]+=z;}
         }else{
-          const parts=streamMeshes(config,site,terrain.terrain(site,day),lod);
+          const parts=streamMeshes(config,site,terrain.terrain(site,day),lod,g=>growth=g);
           data=placeCell(Object.values(parts),dx,dy,dz);
           woodCount=parts.wood.length/10;
           observe(performance.now()-start);
         }
-        visible.set(site.id,{data,woodCount,lod,day,
+        visible.set(site.id,{data,woodCount,lod,day,growth,growthBase:[site.x,site.y,site.z],
           source:config.wilds && lod===2 ? ()=>proxyWood(site,terrain.terrain(site,day).stand) : null});
         builds++;
         bytes+=data.byteLength;

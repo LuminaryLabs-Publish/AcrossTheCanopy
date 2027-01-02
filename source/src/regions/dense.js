@@ -1,5 +1,6 @@
 // Shared generator for offline Sequence and streamed local-space cells.
 // World growth owns trunks, taproots and collision. A crown only owns dressing.
+import {wovenPlan,growthFrame} from './woven.js';
 import recipe from '../../data/canopy.json' with {type:'json'};
 import { Joinery, tint, oak, ink } from './village-mesh.js';
 
@@ -66,7 +67,7 @@ export function pendant(out,root,a,length,tile){
 
 // A bounded branch plan. Child attachments and IDs are taken from growStand,
 // never re-rolled by camera distance, worker ordering or a change of LOD.
-export function planCanopy(site,stand){
+export function planCanopy(site,stand,detail=true){
   const climate=habitat(site);
   const buds=[],roots=[];
   for(const t of stand.trees){
@@ -89,7 +90,9 @@ export function planCanopy(site,stand){
         hanging:axis!==t && cos(a*2)>.46 && site.moisture>.27});
     }
   }
-  return {site:site.id,profile:site.profile,climate,roots,buds};
+  const crown={site:site.id,profile:site.profile,climate,roots,buds};
+  if(detail&&site.config?.living)crown.weave=wovenPlan(site,stand,crown);
+  return crown;
 }
 
 // One reproducible spray scaffold per bud. A mid-distance crown keeps the
@@ -126,6 +129,11 @@ export function canopyMesh(plan,lod){
   if(!Number.isInteger(lod)||lod<0||lod>2)throw RangeError('Expected canopy level 0..2');
   const m=new Joinery(256);
   const {climate}=plan;
+  const lattice=growthFrame(plan.weave,lod);
+  if(lattice.length){
+    m.reserve(lattice.length);
+    m.data.set(lattice);m.used=lattice.length;
+  }
   for(const b of plan.buds){
     if(lod===2 && !b.leader)continue;
     if(lod===2)tuft(m,b.at,b.r*.86,b.a,b.tile,b.shade,0);

@@ -23,7 +23,7 @@ function sample(a,result){
     const {structure,skeleton}=TreeBlueprint
     const {sockets,...counts}=structure
     const joins=a.TreeConnections
-    slices.tree={site:Geometry.site,skeleton,...counts,sections:TreeBlueprint.sections.length,
+    slices.tree={site:Geometry.site,skeleton,growth:TreeBlueprint.growth,...counts,sections:TreeBlueprint.sections.length,
       sprays:FoliageCluster?.checks??null,
       contacts:joins?{collars:joins.collars,buds:joins.buds,rootPads:joins.rootPads}:null,
       appearance:a.Vegetation?digest(a.Vegetation):null,

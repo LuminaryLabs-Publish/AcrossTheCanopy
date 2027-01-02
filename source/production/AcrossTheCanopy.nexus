@@ -354,7 +354,8 @@
         "job": "input.job",
         "Branch": "Branch.asset",
         "Geometry": "Geometry.asset",
-        "GiantTree": "GiantTree.asset"
+        "GiantTree": "GiantTree.asset",
+        "TreeBlueprint": "TreeBlueprint.asset"
       }
     },
     {
@@ -376,7 +377,8 @@
         "Leaf": "Leaf.asset",
         "Moss": "Moss.asset",
         "GiantTree": "GiantTree.asset",
-        "FoliageCluster": "FoliageCluster.asset"
+        "FoliageCluster": "FoliageCluster.asset",
+        "Fungi": "Fungi.asset"
       }
     },
     {
@@ -519,7 +521,8 @@
         "job": "input.job",
         "Planet": "Planet.asset",
         "Biome": "Biome.asset",
-        "Wind": "Wind.asset"
+        "Wind": "Wind.asset",
+        "Cohort": "Cohort.asset"
       }
     },
     {

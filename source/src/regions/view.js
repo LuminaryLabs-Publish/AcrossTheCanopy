@@ -1,5 +1,5 @@
 import {sectionScale} from '../city/lod.js';
-import {flightPrefetch,uploadWindow} from './flight-prefetch.js';
+import {flightPrefetch,uploadWindow,secondaryWindow} from './flight-prefetch.js';
 import {poolVapour} from './pool-vapour.js';
 import {canopyMesh,planCanopy} from './dense.js';
 import {sectionStream} from './sections.js';
@@ -182,7 +182,7 @@ export function openView(canvas, s, safeMode=false) {
   const groups=(s.config.caverns||s.config.wilds)?boughs(s.config).groups:[];
   let archOrigin;
   const stats = () => ({ ...renderer.getSnapshot(), stream: stream.stats(), ...report });
-  const defer=uploadWindow();
+  const defer=uploadWindow(),deferSecondary=secondaryWindow();
   function draw(first, still, frameStart) {
     const begin = performance.now(),
       { p, book, site, terrain } = s;
@@ -353,11 +353,12 @@ export function openView(canvas, s, safeMode=false) {
         weather: [...ambient.slice(3), s.elapsed],
       };
       if(timings)timings.actorMs=performance.now()-built;
+      const delay=deferSecondary(hold,performance.now()-begin,bytes);
       const available=(s.config.caverns||s.config.wilds)&&site.spatial.open>80
-        ?new Map():horizon(p,origin,reduced||renderer.software,hold);
+        ?new Map():horizon(p,origin,reduced||renderer.software,delay);
       let far=available;
       if(backdrop){
-        const next=admitBackdrop(available,residentBackdrop,budget.uploads-bytes,hold);
+        const next=admitBackdrop(available,residentBackdrop,budget.uploads-bytes,delay);
         far=residentBackdrop=next.ready;
         bytes+=next.bytes;
         if(timings)timings.backdropBytes=next.bytes;
@@ -387,7 +388,7 @@ export function openView(canvas, s, safeMode=false) {
           if(range>3380 || Math.abs(p.x)>4800 || Math.abs(p.y+2660)>3700)return;
           const tier=detailAt(range/(frustum.zoom||1));
           const lod=tier<=5?0:tier<=6?1:2;
-          if(arches.get(id)?.lod!==lod){
+          if(arches.get(id)?.lod!==lod&&(!delay||!arches.has(id))){
             const task={id:id+'/'+lod,kind:'arch',origin,i,lod};
             const build=()=>archPayload(s.config,task);
             const mesh=scenery?scenery.take(task,range,build):build();
@@ -406,7 +407,7 @@ export function openView(canvas, s, safeMode=false) {
         for(const id of woodIds)if(arches.get(id).garden)plantIds.push('plants/'+id);
       }
       if(timings)timings.beforeRim=performance.now()-built;
-      if(expansive)bytes+=expansive(p,origin,frustum,regions,woodIds,plantIds,groves,latencyMs,windChange,hold,bytes);
+      if(expansive)bytes+=expansive(p,origin,frustum,regions,woodIds,plantIds,groves,latencyMs,windChange,delay,bytes);
       camera.far = s.config.wilds?25400:s.config.cities?10500:reduced ? 1000 : 1480;
     }
     scenery?.flush();

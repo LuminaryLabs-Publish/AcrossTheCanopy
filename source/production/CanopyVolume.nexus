@@ -5,7 +5,8 @@
     "job": "object",
     "Branch": "object",
     "Geometry": "object",
-    "GiantTree": "object"
+    "GiantTree": "object",
+    "TreeBlueprint": "object"
   },
   "outputs": {
     "asset": "object"
@@ -19,7 +20,8 @@
         "job": "input.job",
         "Branch": "input.Branch",
         "Geometry": "input.Geometry",
-        "GiantTree": "input.GiantTree"
+        "GiantTree": "input.GiantTree",
+        "TreeBlueprint": "input.TreeBlueprint"
       }
     }
   ],

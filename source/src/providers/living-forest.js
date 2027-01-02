@@ -22,6 +22,7 @@ import {
   objectTransform, isAnimatedProp,
   uiTexture,
 } from './nexusgl-provider.js';
+import {foliageTemplate,createFoliageBatches} from '../regions/foliage-instances.js';
 import { createHabitat } from '../forest/habitat.js';
 import { createVisibility } from '../forest/visibility.js';
 import { generateTree } from '../forest/generator.js';
@@ -77,6 +78,7 @@ export function createLivingForest(canvas, graphics, expedition = null) {
     if(!uniforms.has(k))uniforms.set(k,gl.getUniformLocation(p,k));
     return uniforms.get(k);
   };
+  const foliageBatches=expedition?.regional?createFoliageBatches():null;
   const meshes = new Map(),
     habitat = createHabitat(expedition?.seed ?? 73, expedition?.exclude),
     select = createVisibility();
@@ -448,6 +450,7 @@ export function createLivingForest(canvas, graphics, expedition = null) {
       c.position[2]+cap.origin[2]-cap.well.z+(cap.vz||0)*lookahead)-cap.well.radius):Infinity;
     const textureUpload=bark?.tick(Math.min(next.materialDistance??0,approach),next.prewarmAtlas)??0;
     draws = triangles = submitted = 0;
+    let woven=0;
     const { forward, right, up } = cameraBasis(c),
       s = Math.tan((c.fov * Math.PI) / 360);
     const vp = viewProjection(c, aspect, 1);
@@ -574,6 +577,16 @@ export function createLivingForest(canvas, graphics, expedition = null) {
         draws++;
       }
       gl.uniform1i(loc(surface,'chaseCutaway'),0);
+      // Opaque trunk and settlement depth is ready before alpha testing.
+      // All visible cells share at most three templates per distance band.
+      if(foliageBatches&&next.sunlight){
+        for(const g of foliageBatches(next,forward)){
+          if(!g.used)continue;
+          const model=meshes.get(g.key)??upload(g.key,foliageTemplate(g.type,g.level));
+          draw(model,g.data.subarray(0,g.used));
+          woven+=g.used/6;
+        }
+      }
       for(const [key] of next.dynamic)draw(meshes.get(key));
     } else {
       for(const mesh of storyActors.fixed)draw(mesh);
@@ -721,7 +734,7 @@ export function createLivingForest(canvas, graphics, expedition = null) {
           Math.round(bounds.width*devicePixelRatio)===w && Math.round(bounds.height*devicePixelRatio)===h &&
           document.visibilityState==='visible' && !gl.isContextLost(),
         software, gpu:gpuMs, sample:gpuSample, geometry:geometry+(city?.residentBytes??0), upload:textureUpload+(city?.detailBytes??0),
-        resident:bark?.state.status==='resident', triangles,draws
+        resident:bark?.state.status==='resident', triangles,draws,woven
       };
     }
   }

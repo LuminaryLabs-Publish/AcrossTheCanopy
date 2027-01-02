@@ -14,7 +14,8 @@ assert.equal(d.recipe.seed,ref.seed)
 assert.deepEqual(d.recipe.address,[0,0,0])
 assert.equal(d.recipe.day,1)
 const start=slot(db.slice(id,d,'capture').start,ref.seed)
-const folder=resolve('evidence/tree-pass01/after')
+const prior=local('evidence/tree-pass01.json').views.hashes
+const folder=resolve('evidence/tree-pass02/after')
 mkdirSync(folder,{recursive:true})
 const queue=ref.rows.slice(),results=[]
 const windows=Math.min(3,Math.max(1,Number(process.argv[3])||1))
@@ -52,7 +53,7 @@ const photo=async(browser,url,r)=>{
       const gl=document.querySelector('.forest-layer').getContext('webgl2'),f=window.__CANOPY_FRAME__
       return {build:window.__CANOPY_BUILD__,position:[p.x,p.y,p.z],first,site:site.id,yaw,pitch,
         day:book.day,gliding:p.gliding,revision:f.revision,triangles:f.triangles,draws:f.draws,
-        native:f.native&&!f.software&&f.resident,buffer:[gl.drawingBufferWidth,gl.drawingBufferHeight],
+        instances:f.woven,native:f.native&&!f.software&&f.resident,buffer:[gl.drawingBufferWidth,gl.drawingBufferHeight],
         lost:gl.isContextLost(),glError:gl.getError()}
     })
     assert.ok([...row.position,row.yaw,row.pitch].every((v,i)=>Math.abs(v-pose[i])<.0001),'Drift '+JSON.stringify(row))
@@ -61,7 +62,7 @@ const photo=async(browser,url,r)=>{
     const jpg=await page.screenshot({scale:'device',type:'jpeg',quality:97,timeout:90000})
     assert.deepEqual(errors,[])
     writeFileSync(file+'.jpg',jpg)
-    const result={...r,...row,checkpoint:id,bytes:jpg.length,sha:sha(jpg)}
+    const result={...r,...row,original:prior[r.n-1],checkpoint:id,bytes:jpg.length,sha:sha(jpg)}
     writeFileSync(file+'.json',JSON.stringify(result,null,2))
     console.log(n,r.label,Math.round(jpg.length/1024)+' KiB')
     return result

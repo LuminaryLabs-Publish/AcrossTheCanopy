@@ -38,7 +38,11 @@ self.onmessage=({data})=>{
     self.postMessage({key,card:data.card,vertices,bounds:bounds(vertices)},[vertices.buffer]);
     return;
   }
-  const meshes=streamMeshes(config,site,record,lod);
-  const vertices=placeCell(Object.values(meshes),0,0,0);
-  self.postMessage({key,vertices,woodCount:meshes.wood.length/10},[vertices.buffer]);
+  let growth;
+  const meshes=streamMeshes(config,site,record,lod,g=>growth=g);
+  // Most transfers are ready to upload as soon as they arrive. Reserve
+  // requests without an origin still use canonical local coordinates.
+  const shift=data.shift??[0,0,0];
+  const vertices=placeCell(Object.values(meshes),...shift);
+  self.postMessage({key,vertices,shift,growth,woodCount:meshes.wood.length/10},growth?[vertices.buffer,growth.buffer]:[vertices.buffer]);
 };
