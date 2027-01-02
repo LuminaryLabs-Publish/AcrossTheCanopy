@@ -21,7 +21,7 @@ export const schema={
   audit:{type:'boolean'},workflow:{type:'string',enum:[...new Set(names.map(k=>index[k].workflow))]},
   node:{type:'string',enum:['all',...names]},checkpoint:{type:'string',pattern:'^[a-f0-9]{64}$'},
   retry:{type:'boolean'},stage:{type:'string',enum:['FungalOcean','Root','Trunk','WoodStructure','WoodDecay',
-    'WoodCollapse','WoodRenewal','WoodValidation','PlanetHistory','WorldBuild']},
+    'WoodCollapse','WoodRenewal','WoodValidation','PlanetHistory','TreeBlueprint','Vegetation','TreeSection','WorldBuild']},
   seed:{type:'integer',minimum:0,maximum:4294967295},day:{type:'integer',minimum:0,maximum:1000000},
   scenario:{type:'string',enum:['warning','flying','landed','torn','nursery']},
   address:{type:'array',minItems:3,maxItems:3,items:{type:'integer'}}

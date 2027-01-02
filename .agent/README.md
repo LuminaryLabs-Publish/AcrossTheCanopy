@@ -37,7 +37,7 @@ The last command requires an unresolved node. Correct the input or provider firs
 
 Use `workflow` instead of `node` for a whole named workflow. Use `audit:true` with a specific query for free-text routing. When a summary gives a failing node, use its exact name. The route directory is `contracts/audits.json`. Only selected factory steps and their QualityContract checks enter the projected Monarch sequence. Non-audit calls retain the original tools below.
 
-WorldBuilder accepts `seed`, three integer cell coordinates in `address`, `day`, `scenario` and `stage`. Stops are FungalOcean, Root, Trunk, WoodStructure, WoodDecay, WoodCollapse, WoodRenewal, WoodValidation, PlanetHistory and WorldBuild (default). Use a populated grove for WorldBuild. The checkpoint stores compact per-node facts under ignored `evidence/workflows/ID/`. It contains no baked mesh buffers. A partial stop cannot certify later stages. The 64px production map samples test contracts only.
+WorldBuilder accepts `seed`, three integer cell coordinates in `address`, `day`, `scenario` and `stage`. Stops are FungalOcean, Root, Trunk, WoodStructure, WoodDecay, WoodCollapse, WoodRenewal, WoodValidation, PlanetHistory, TreeBlueprint, Vegetation, TreeSection and WorldBuild (default). Use a populated grove for WorldBuild. The checkpoint stores compact per-node facts under ignored `evidence/workflows/ID/`. It contains no baked mesh buffers. A partial stop cannot certify later stages. The 64px production map samples test contracts only.
 
 ## Evidence and acceptance
 
@@ -104,3 +104,31 @@ The first journey uses the existing regional save. Each subsequent campaign keep
 app/AcrossTheCanopyKit.nexus sequences Bootstrap, Router and 15 original documents. Audit projections use the same entry point plus the selected workflow documents and QualityContract. app/runtime.mjs owns the registered providers and isolates writes from sequence evaluation. tools/server.mjs exposes the same contracts over newline-delimited JSON-RPC. The CLI accepts the tool suffix and optional JSON arguments. Tests launch the configured MCP command, enumerate skills and tools, replay Forest and run focused checks. The game evidence baseline is evidence/rimwatch.json. Refresh it only from measured outcomes. Treat a changed build as unverified until reconciled.
 
 The Skywell is an irregular opening through overlapping crowns. A solid-looking canopy viewed from above must still permit side flight among trees. The ring of exposed stems is a known visual gap. Preserve working movement while correcting forest growth, then verify visual density across detail levels.
+
+## Check the same tree at three stops
+
+Start with Glass Ferns, seed 41731, day 1, address `[10,-2,-18]`. The preview isolates `10:-2:-18/giant1` and its direct children. All three recipes project the required dependencies from the same production graph. Use the same input and compare the skeleton digest in `facts/tree.json` before comparing images.
+
+| Stop | Run and inspect |
+| --- | --- |
+| A · `TreeBlueprint` | Structure, collapse and replay. Check parent sockets and overlapping span endpoints. |
+| B · `Vegetation` | Repeat A, then shading and foliage. Inspect the near and middle cutout widths and the common skeleton. |
+| C · `TreeSection` | Repeat B. Check `TreeConnections` contacts and confirm streamed mesh hashes agree with the production output. |
+
+```sh
+node .agent/app/runtime.mjs factory '{"node":"checkpoint","run":true,"seed":41731,"day":1,"stage":"TreeBlueprint","address":[10,-2,-18]}'
+node .agent/app/runtime.mjs validate '{"node":"structure","run":true,"checkpoint":"CHECKPOINT_ID"}'
+(cd source && node --test test/organic-tree.test.js)
+node .agent/tests/tree-view.mjs ABC
+```
+
+For the two photo scripts, install Playwright with a hardware-capable Chromium or set `PLAYWRIGHT_MODULE` to its file URL and `CHROME_PATH` to the browser executable. The inspection camera uses the game's renderer and fixed light. Counts in its sidecars cover just the specimen, including maximum section detail at C. The live game streams nearby sections selectively.
+
+For the full route set, build the client, then use a default `WorldBuild` checkpoint at `[0,0,0]` from the same revision. The repeat script uses the 50 fixed poses in `references/tree-views.json`. It checks the build, position, view, residency, native buffer and WebGL state before saving under `evidence/tree-pass01/after` in the checkout. A repeat verifies matching hashes before reusing completed photos.
+
+```sh
+(cd source && npm run build)
+node .agent/tests/tree-repeat.mjs WORLD_CHECKPOINT_ID
+```
+
+Exit photo mode before timing. Use the profile tool in probe mode with `CANOPY_PROBE_ALL=1` for the seven routes. Only the separate physical display protocol can qualify 4K60.

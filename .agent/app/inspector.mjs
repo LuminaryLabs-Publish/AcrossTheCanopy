@@ -5,11 +5,16 @@ import {newBook,validBook,workshopState,visitor} from '../../source/src/regions/
 const unique=list=>new Set(list).size===list.length
 const point=v=>v.length===3&&v.every(Number.isFinite)
 export function structure(d,c,checkpoint){
+  if(d.tree&&!d.well){
+    if(!['TreeBlueprint','Vegetation','TreeSection'].includes(checkpoint.stage))throw Error('Incomplete world evidence')
+    const {checks,...metrics}=d.tree
+    return {metrics,checks:{...checks,site:d.tree.site===checkpoint.recipe.address.join(':'),coverage:d.tree.axes>0}}
+  }
   const {well:w,sections,decks,market,hosts}=d
   const bad=decks.filter(({tree,pin,at})=>!(Number.isInteger(tree)&&tree>=0&&tree<w.stems&&point(at)&&
     pin.length===4&&axis(w,tree,at[1]).every((v,i)=>Math.abs(v-pin[i])<1e-5)))
   return {metrics:{site:d.site,sections:sections.length,decks:decks.length,broken:bad.slice(0,3).map(x=>x.id)},
-    checks:{history:w.world===checkpoint.recipe.seed&&d.history.hash===checkpoint.history?.hash,
+    checks:{...d.tree?.checks,history:w.world===checkpoint.recipe.seed&&d.history.hash===checkpoint.history?.hash,
       units:d.scale==='metres'&&w.top-w.bottom===w.sections*w.height,
       well:d.forest.well===d.settlement&&d.settlement===w.id&&d.forest.stems===w.stems,
       market:!!market.tree&&point(market.pin)&&point(market.at),

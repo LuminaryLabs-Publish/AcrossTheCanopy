@@ -351,7 +351,7 @@ function collectFaces(faces) {
 }
 
 /** Hero wood, closed in position space. Branch IDs resolve within a tree. */
-export function joinedWood(trees, out, dense = false, relief) {
+export function joinedWood(trees, out, dense = false, relief, streamed = false) {
   const faces = [],
     surfaces = new Map(),
     wraps = [];
@@ -359,8 +359,8 @@ export function joinedWood(trees, out, dense = false, relief) {
   for (const tree of trees) {
     const small = tree.role === 'sapling';
     const trunk = sweep(
-      refine(tree.path, small ? 4 : dense ? 7 : 4.5),
-      small ? 7 : dense ? 14 : 22,
+      streamed ? tree.path : refine(tree.path, small ? 4 : dense ? 7 : 4.5),
+      streamed ? (small ? 6 : 14) : small ? 7 : dense ? 14 : 22,
       (tree.seed >>> 0) * 0.001,
       0,
       small ? 0.055 : 0.115,
@@ -387,7 +387,7 @@ export function joinedWood(trees, out, dense = false, relief) {
       const root = branch.role === 'root';
       const sides = clamp(Math.round(5 + path[0][3] * 2.4), 5, dense ? 8 : 12);
       const child = sweep(
-        refine(path, dense ? 5.5 : 3.3),
+        streamed ? path : refine(path, dense ? 5.5 : 3.3),
         sides,
         phase + surfaces.size,
         0,

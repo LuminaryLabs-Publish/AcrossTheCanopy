@@ -1,7 +1,7 @@
 // Only the existing production graph authors a world. Persist audit slices, never meshes.
 import {createHash} from 'node:crypto'
 import {worldFactory} from '../../source/production/world.mjs'
-export const stages=['FungalOcean','Root','Trunk','WoodStructure','WoodDecay','WoodCollapse','WoodRenewal','WoodValidation','PlanetHistory','WorldBuild']
+export const stages=['FungalOcean','Root','Trunk','WoodStructure','WoodDecay','WoodCollapse','WoodRenewal','WoodValidation','PlanetHistory','TreeBlueprint','Vegetation','TreeSection','WorldBuild']
 const digest=x=>createHash('sha256').update(JSON.stringify(x)).digest('hex')
 
 function sample(a,result){
@@ -19,9 +19,36 @@ function sample(a,result){
     events:WoodCollapse.events.length,pieces:WoodCollapse.logs.length,validation:WoodValidation?.summary??null
   }
   if(!Geometry)return slices
+  if(TreeBlueprint){
+    const {structure,skeleton}=TreeBlueprint
+    const {sockets,...counts}=structure
+    const joins=a.TreeConnections
+    slices.tree={site:Geometry.site,skeleton,...counts,sections:TreeBlueprint.sections.length,
+      sprays:FoliageCluster?.checks??null,
+      contacts:joins?{collars:joins.collars,buds:joins.buds,rootPads:joins.rootPads}:null,
+      appearance:a.Vegetation?digest(a.Vegetation):null,
+      checks:{sockets:sockets.length===counts.axes,continuity:counts.seams+counts.axes===TreeBlueprint.sections.length,
+        host:!a.Vegetation||a.Vegetation.skeleton===skeleton,
+        cutouts:!a.Vegetation||FoliageCluster.checks.every(c=>!c.closed&&c.width<=1.561),
+        joined:!joins||(joins.skeleton===skeleton&&joins.collars>=counts.branches&&
+          joins.rootPads===counts.saplings&&joins.foliage===digest(a.Vegetation.canopy))}}
+    if(!Object.values(slices.tree.checks).every(Boolean))throw Error('Tree handoff failed')
+    if(!Settlement){
+      slices.structure={tree:slices.tree}
+      if(!a.Vegetation)return slices
+      slices.foliage={attachments:FoliageCluster.attachments,meshes:FoliageCluster.meshes,orchard:FoliageCluster.orchard,
+        sectionHash:TreeSection?.orchard??a.Vegetation.orchard.hash,levels:LOD.levels}
+      const city=TextureGeneration.atlas.city
+      const ok=m=>result.blobs?.has(m.sha256)
+      slices.shading={city:{...city,verified:ok(city.albedo)&&ok(city.normal)},surfaces:PBRMaterials.library,
+        size:TextureGeneration.size,tiles:TextureGeneration.tiles.map(t=>({name:t.albedo.id,albedo:t.albedo,normal:t.normalAO,
+          verified:ok(t.albedo)&&ok(t.normalAO)}))}
+      return slices
+    }
+  }
   const {well,rooms}=Skywell
   slices.capture={start:a.GameState}
-  slices.structure={well,decks:rooms.decks,market:Skywell.market,settlement:Settlement.well,
+  slices.structure={tree:slices.tree,well,decks:rooms.decks,market:Skywell.market,settlement:Settlement.well,
     forest:Forest.rim,history:Geometry.history,scale:Geometry.units,site:Geometry.site,hosts:Forest.hosts,
     sections:TreeBlueprint.sections.map(s=>[s.id,s.tree,s.radius])}
   slices.economy={town:Community.town,people:Community.people,landing:Community.landing,
@@ -50,12 +77,13 @@ export async function generate({seed=41731,stage='WorldBuild',address=[0,0,0],da
   const recipe={seed,address,day,scenario,size:64}
   const runner=worldFactory()
   const method={FungalOcean:'ocean',Root:'roots',Trunk:'trunks',WorldBuild:'build'}[stage]
-  const r=method?await runner[method](recipe):await runner.wood(stage,recipe)
+  const r=method?await runner[method](recipe):['TreeBlueprint','Vegetation','TreeSection'].includes(stage)?
+    await runner.tree(stage,recipe):await runner.wood(stage,recipe)
   const assets=r.world?.assets??r.assets??{FungalOcean:r.ocean,Root:r.roots,Trunk:r.trunks}
   const trace=r.stages??[...Object.keys(assets),'WorldBuild']
   const data=sample(assets,r)
   const descriptor={version:1,build,engine,stage,recipe,stages:trace,output:r.receipt.output,lock:digest(r.lock),
-    history:assets.PlanetHistory?.history??null,resources:r.world?.validation.verified??0,
+    history:assets.PlanetHistory?.history??null,resources:r.world?.validation.verified??r.blobs?.size??0,
     slices:Object.fromEntries(Object.entries(data).map(([k,v])=>[k,digest(v)]))}
   if(trace.at(-1)!==stage||!/^sha256:[a-f0-9]{64}$/.test(descriptor.output))throw Error('Invalid production stop')
   return {id:digest(descriptor),descriptor,data}

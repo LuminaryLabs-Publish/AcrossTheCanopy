@@ -5,7 +5,8 @@
     "job": "object",
     "TreeBlueprint": "object",
     "LOD": "object",
-    "FoliageCluster": "object"
+    "FoliageCluster": "object",
+    "TreeConnections": "object"
   },
   "outputs": {
     "asset": "object"
@@ -19,7 +20,8 @@
         "job": "input.job",
         "TreeBlueprint": "input.TreeBlueprint",
         "LOD": "input.LOD",
-        "FoliageCluster": "input.FoliageCluster"
+        "FoliageCluster": "input.FoliageCluster",
+        "TreeConnections": "input.TreeConnections"
       }
     }
   ],

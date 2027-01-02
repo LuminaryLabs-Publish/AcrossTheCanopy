@@ -1,0 +1,35 @@
+{
+  "id": "TreeConnections",
+  "version": "1",
+  "inputs": {
+    "job": "object",
+    "TreeBlueprint": "object",
+    "Vegetation": "object",
+    "GiantTree": "object",
+    "CanopyVolume": "object",
+    "LOD": "object",
+    "Wind": "object"
+  },
+  "outputs": {
+    "asset": "object"
+  },
+  "steps": [
+    {
+      "id": "make",
+      "use": "canopy.TreeConnections",
+      "version": "1",
+      "bind": {
+        "job": "input.job",
+        "TreeBlueprint": "input.TreeBlueprint",
+        "Vegetation": "input.Vegetation",
+        "GiantTree": "input.GiantTree",
+        "CanopyVolume": "input.CanopyVolume",
+        "LOD": "input.LOD",
+        "Wind": "input.Wind"
+      }
+    }
+  ],
+  "publish": {
+    "asset": "make.asset"
+  }
+}

@@ -7,7 +7,8 @@
     "Vegetation": "object",
     "Fungi": "object",
     "Creatures": "object",
-    "Skywell": "object"
+    "Skywell": "object",
+    "TreeConnections": "object"
   },
   "outputs": {
     "asset": "object"
@@ -23,7 +24,8 @@
         "Vegetation": "input.Vegetation",
         "Fungi": "input.Fungi",
         "Creatures": "input.Creatures",
-        "Skywell": "input.Skywell"
+        "Skywell": "input.Skywell",
+        "TreeConnections": "input.TreeConnections"
       }
     }
   ],

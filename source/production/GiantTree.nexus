@@ -6,7 +6,8 @@
     "Bark": "object",
     "Branch": "object",
     "Root": "object",
-    "LOD": "object"
+    "LOD": "object",
+    "TreeBlueprint": "object"
   },
   "outputs": {
     "asset": "object"
@@ -21,7 +22,8 @@
         "Bark": "input.Bark",
         "Branch": "input.Branch",
         "Root": "input.Root",
-        "LOD": "input.LOD"
+        "LOD": "input.LOD",
+        "TreeBlueprint": "input.TreeBlueprint"
       }
     }
   ],

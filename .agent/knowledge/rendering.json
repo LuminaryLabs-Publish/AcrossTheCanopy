@@ -11,12 +11,18 @@
     "TextureGeneration",
     "Atmosphere",
     "LOD",
+    "TreeBlueprint",
+    "Vegetation",
+    "TreeConnections",
     "TreeSection",
     "WorldHorizon"
   ],
   "files": [
     "source/src/forest/solar.js",
     "source/src/forest/surface.js",
+    "source/src/regions/tree-connections.js",
+    "source/src/regions/dense.js",
+    "source/src/regions/sections.js",
     "source/src/regions/view.js",
     "source/src/providers/native.js",
     "source/src/providers/sky-cache.js",

@@ -1,0 +1,236 @@
+{
+  "baseline": "712f1f8f5f074c7314e6f592185354fde88e7af3",
+  "build": "8e16f8d7e9f88b68f949f9dfafb6b9fbd8a3231766dd0c1047adc3a4931ce4d7",
+  "engine": "c4820cd95900292ed1a704b8fbbc41e8580e0e51",
+  "seed": 41731,
+  "day": 1,
+  "specimen": "10:-2:-18/giant1",
+  "axis": "limb9",
+  "skeleton": "04e1db8d735db2af26df7752a37c3d405ba895230751ad42cc8fe6fbfd12a4d3",
+  "checkpoints": [
+    {
+      "stage": "TreeBlueprint",
+      "id": "3d607f62966cd6bf8daf25cda1a9e1dd95e9b81d7cc11da6634a71cd33308e7e",
+      "stages": 15,
+      "gates": ["structure","collapse","replay"],
+      "specimenTriangles": 2594,
+      "photos": [
+        ["A-crown","0886f67425d9411a92cb918a543de1fdb62132ba01ed33086d249bfa21b3cecf"],
+        ["A-limb","c13f1f2ebe86bc495747b387832fd8ec562d9dd2a88ff25aa7362c273748a84e"],
+        ["A-joint","53fba2ab289b57e91015ab3c6ab0431b53fb7b07650176983ad3735f39cd0aa8"]
+      ]
+    },
+    {
+      "stage": "Vegetation",
+      "id": "981c7e193171d9dfa0f389d4ac2f2dca791ad481a49390172ae15b100e60bbb3",
+      "stages": 25,
+      "gates": ["structure","collapse","replay","foliage","shading"],
+      "specimenTriangles": 7832,
+      "photos": [
+        ["B-crown","afa5f069b3b4d4c1c1297a6275d32744b91c0750b7745f12c455ea16ad75622c"],
+        ["B-limb","3cab89d020b79fdf7c94d19d39236606211c344c798d086fb4eb7fba80ff0c74"],
+        ["B-joint","4e5de27461ccf230d17a38945a21e4382195eb3a5b4a1c49b629b62be756d591"]
+      ]
+    },
+    {
+      "stage": "TreeSection",
+      "id": "ac7c8cafd34ba483a2f6aebacabd7960f1d2b88ca165ea22ae061d9d3e24b3b3",
+      "stages": 31,
+      "gates": ["structure","collapse","replay","foliage","shading"],
+      "specimenTriangles": 25436,
+      "photos": [
+        ["C-crown","5a00f62353aa31915a4775e7f0e794ce94307bf03b105f14d4b078580901d731"],
+        ["C-limb","534324130d4e34f1fe7f31602bd271b0c83dd831c849985f916400a16bb8defc"],
+        ["C-joint","7a35b74ff93d9c5574d6088f547cfd3e5c63a031f9b25f5174799bc1954329c6"]
+      ]
+    },
+    {
+      "stage": "WorldBuild",
+      "id": "f97c758f421f413fe5a8eb28d07089ae86154e8bb1095b448cf97096c1ab0093",
+      "stages": 61,
+      "gates": ["structure","replay"]
+    }
+  ],
+  "cell": {
+    "address": [
+      10,
+      -2,
+      -18
+    ],
+    "trees": 16,
+    "axes": 155,
+    "sections": 257,
+    "seams": 102,
+    "collars": 139,
+    "buds": 81,
+    "rootPads": 12
+  },
+  "live": {
+    "tests": 396,
+    "matchedBytes": ["wood","canopy"],
+    "levels": [0,1,2],
+    "woodSweep": {
+      "cells": 351,
+      "branches": 29396,
+      "positionRange": "x -6..6, y 0/-2/-6, z -4..4",
+      "errors": 0
+    }
+  },
+  "focus": {
+    "source": "evidence/foliage-712f1f8/manifest.json",
+    "before": {
+      "width": 8.012,
+      "planes": 23,
+      "closed": 48
+    },
+    "after": {
+      "width": 1.56,
+      "planes": 129,
+      "closed": 0
+    }
+  },
+  "views": {
+    "method": "tree-view.mjs uses fixed light and camera on the isolated tree with direct children. tree-repeat.mjs replays frozen gliding saves on the production build.",
+    "references": "references/tree-views.json",
+    "compared": 50,
+    "firstPerson": 43,
+    "sites": 23,
+    "native": [3840,2160],
+    "errors": 0,
+    "hashes": ["ebec2b34898b28a799d3ccc6c6fa2154537f9bd60b4d66906365a21b02e75e7e","a1d7b209d394572f0fa4fa07a0874d9cd86c021f0802bc64f4038362b7f109b8","a8c5de764fb9fd9fd83adeae6448427b5687a62b9c7fea16fa20fa21dc86bf91","b797c49fbef1e283d629f3d7d3258d5dfb62b96cbe40e953213161120940e871","2f2dc87fbfecfecb1f2af534c0906d2a90429fdeafa61ef5b8f233e9d0602f1d","9b3b44fa1be1ef666849c045d53a2b251f70727e50c2eb39386a87fe0b3a587b","efbfa044f65c6630eac8153b83d788ba0715af49e4f8d09b067ca842226b405d","437189de0e3a215c27a1e42879dcf4c7ad264c80f464f1017939bcd1994e3f87","d12c589665466e4ba6d6345fecb9db63ef1f2ee31e6bbc104b10d7fed9298616","3f92f268b72c6d2c1cfe292587b586ebe2e6fc03152ba2f71c1ffe13e460bd1e","2020982bd4e2bc551b627713d2176af31c68640fda2ff1a87d1c1753d34878fe","8927f7a0f569dde1e12bab670e7b9c0ede72ce93c86ce16e2345625073773096","d7d0bc4b4e88725f3ff1ca51e5704d36587e942f266dd4b7dd6167fefae3175b","2472ca2715d56ad5d7b50997d9bbf94fcf42b98b9a83be894d568879b6c4103a","07668b227bfc98f5a2845a35061cd5aad450a6630b5a9fd8c3254742f5ee66af","28e15afb1f39a95d38ea1ef5ed6d671063635a82dbe5a761640c9b62772a213d","a471d0bd015e54ce20f5b8cd05286c902ad2d7ae33a2fcd3c7a81b4d4f1c5dac","362f01d047314d36a9e18e77112f315fd606a8d4d290c8669bf2cdd2797e0720","5157159557e85ff40a2bd5a0aa1128269cbe99d371aaeb6320b3a522bab9e81f","24392dbf0477a427fc9069394996004c62413bc1b14012917142b58350c0bfc7","34940eb102bf427b2d8f4bd104b657158c79e8615dd8a55dfd77fad0cbfe86e6","ba7c9a70e85215d5c163f5b8df3e01e253b2dccb01e700339038374766cfc57c","4838b6bb62bc950b1dc5e43fd072361d50d72c6cd0032139f7e11631b9d912e7","e6cca2de909df5648817080c53ab0dc4c22feee063415460e75e3368aa34eb32","be7bacd142591efc1db51741a8844dc8479feb4c060024616d78c909112eadf9","41999e3712c8d9130581914e179a75c5a8ab5c8ccd05690cafc927d69e130ced","ce81ff1c5d240f680df60526ac6bfb4aa99317237f62833f4187364f8747386b","74b3a23752ed84a6afbe0d76eb60b48e0985419ebf0b9630909eaed04ae59060","00e9d777e959a3fc0690a9b748e8671f3d5a5e79d514c536a6342c8f6caf4417","3ba6434a5eb485e2f8916e4bd2d9b94616d2efa8b84fe807ec8b9bb9ddd3467c","0ce23fb15d1cd852f1e8463cd4dac99da6aa1254c62b62431e08d53c3006d463","5535706f1d8981f7ac954618d937b2c3ae5d32e421320b9a7ccd4b36027faf35","7caf93bb35edbab4b10814af50d004e4c1c1db85151046657b5c006874f78a34","291d66fc78087ffdb251dd69fb580a453e70b734377af36bf89099970a1924b8","7db8adc3e6d6d101bf13a384a409098f0d7dc1774dc42bc848dc94bf8c87d239","9cb7f3d88611e785c76940527b6ef0b9f21d9d80657597cac69e3b0006c6c82f","7d7af13e1ebf369c265d63b9a107192a3a116bb793e20020e7118b14dfe306c1","cbe89af12bf88452f352c0c22a5b778085be0c3e79df13522b1cfac05f95254d","184f2faf6e43bded5b0cc3fb01f06a52c47a95265f824ca69bb4b4e1e036f5af","9f4baac37e0d128df05fc0c9c02ed17992fa001af781058e758da650ffb06ee0","9ad67b20e6840fb21ee7c733215ce2d5702588c82a063e32ce029086ec959a38","6c22a08dff5dc23a2f3ad67b0a0ab4e161695220ccb53124abf66cc02fdf9ef7","0b0fe640757b4a0dd875d842dd1fee6ada2c63c9e2093a508e3d06a5ba2620b9","3bb8d3cce00422d13667b51ff56a6a144972fba5165b2118f588eadd44d35808","b09fef5b28827e0b6882c82310315cc178e8a3b147bacd70c8437535e0d6a08d","a847e30ee1db47ffb71705f4956e15183fef61b1e5da7a3de58e5089863b1aea","baa1f132e66e4ccbb03a218eff023a02052a1c6f041fe54343d674d39e63ffdb","a2ed18aa2ad2be4a163db6e4d9cd3c8b2f716ccd27a3f66b4f1e75106db06650","e698027be6609a414f11fa8b6f6b3749c2b0193e10bd565f15dbea8028790b6e","abde11380f263f5fc234c698152eea9e3e7d8d0937cc9a9ac8e894c117110ce9"],
+    "visualLab": [
+      ["overhead","190623eee9cb9ccab3fbafe663ae18dc044480bf363a13ddbd902e24260bb832"],
+      ["oblique","cddcf0ea0ec6d4d697c7f179b4338ba144c8790afa8d393392e8ac755421fdd3"],
+      ["flight","fb0e9a517e88067d9c4c0a2b6a704a00dbf1ab1c8fd981a1a316ab8c53351c7a"],
+      ["stacking","b1dec87a802453a5b64e22bc5324f3d9dd0037a5c7f689d151ee2e53e2f21777"],
+      ["fungalOcean","67c235a32867f0f1e8a1c43900ee4fdcfcb7bde21899b2e3e9e3580c72494fd4"]
+    ]
+  },
+  "timing": {
+    "gpu": "ANGLE (NVIDIA, NVIDIA GeForce RTX 4070 SUPER (0x00002783) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+    "browser": "159.0.8154.113",
+    "method": "Kit PerformanceLab, full seven-route GPU probe on native offscreen buffers. Physical monitor 2560x1440 at 60 Hz. No display or endurance qualification.",
+    "before": "7b5e402e00fc3572f49372648e74961c83ad9e045ad069d8ce49010480605ea3",
+    "metrics": ["fps","onePercentLow","frameP99","gpuP99","streamStalls","missed"],
+    "routes": [
+      {
+        "name": "settlement",
+        "seconds": 18,
+        "frames": 1082,
+        "before": [59.96,39.63,21.1,9.92,0,5],
+        "after": [60,43.36,20.7,8.59,0,2],
+        "worstMs": 31.2,
+        "failed": ["1% low below 55 FPS"]
+      },
+      {
+        "name": "flight",
+        "seconds": 30,
+        "frames": 1802,
+        "before": [60,46.9,20,8.74,0,1],
+        "after": [60,44.6,20,9.12,1,2],
+        "worstMs": 30.2,
+        "failed": ["1% low below 55 FPS"]
+      },
+      {
+        "name": "cavern",
+        "seconds": 18,
+        "frames": 1082,
+        "before": [60,48.89,19,6.12,0,0],
+        "after": [60,47.31,19.3,6.57,0,1],
+        "worstMs": 31.2,
+        "failed": ["Below 60 FPS","1% low below 55 FPS"]
+      },
+      {
+        "name": "lift",
+        "seconds": 18,
+        "frames": 1082,
+        "before": [60.05,37.16,21.8,6.91,0,7],
+        "after": [60.03,38.61,21.6,7.01,0,4],
+        "worstMs": 37.3,
+        "failed": ["1% low below 55 FPS"]
+      },
+      {
+        "name": "storyNormal",
+        "seconds": 18,
+        "frames": 1082,
+        "before": [60,44.99,19.7,6.19,0,1],
+        "after": [60,46.53,19.6,6.19,0,1],
+        "worstMs": 26.6,
+        "failed": ["Below 60 FPS","1% low below 55 FPS"]
+      },
+      {
+        "name": "signal",
+        "seconds": 18,
+        "frames": 1079,
+        "before": [59.9,43.79,21.2,6.76,0,2],
+        "after": [59.84,37.26,20.9,6.75,0,3],
+        "worstMs": 62.2,
+        "failed": ["Below 60 FPS","1% low below 55 FPS"]
+      },
+      {
+        "name": "skywell",
+        "seconds": 18,
+        "frames": 1082,
+        "before": [60,40,21.8,8.9,0,2],
+        "after": [60,45.7,21,9.07,0,0],
+        "worstMs": 22.9,
+        "failed": ["Below 60 FPS","1% low below 55 FPS"]
+      }
+    ],
+    "flightRepeat": {
+      "frames": 1802,
+      "metrics": [60,44.36,20,8.86,2,3],
+      "worstMs": 28.6
+    },
+    "slowUpload": {
+      "route": "flight",
+      "site": "0:0:-16",
+      "frame": 896,
+      "intervalMs": 30.2,
+      "cellBytes": 473760,
+      "cpuSubmitMs": 12.8,
+      "gpuMs": 8.49
+    },
+    "repeatedUploads": [
+      {
+        "site": "0:0:-16",
+        "frame": 1424,
+        "intervalMs": 26.6,
+        "cellBytes": 174496
+      },
+      {
+        "site": "36:0:-16",
+        "frame": 1664,
+        "intervalMs": 28.6,
+        "cellBytes": 902064
+      }
+    ],
+    "previousFlights": [
+      {
+        "frames": 1802,
+        "metrics": [60,43.63,20.5,8.09,0,2],
+        "worstMs": 30.7
+      },
+      {
+        "frames": 1801,
+        "metrics": [59.97,42.69,20,8.24,0,5],
+        "worstMs": 32.8
+      }
+    ],
+    "comparison": "Before columns come from the original seven-route report. Two additional 30-second flights used the same browser and GPU on a separate clean build from 712f1f8. Upload-correlated frames have a presentation interval over 25 ms and nonzero cell or texture transfers."
+  },
+  "passed": ["checkpoint","replay","structure","ecology","economy","wind","fire","collapse","shading","foliage","streaming"],
+  "open": [
+    {
+      "node": "visual",
+      "status": "unverified",
+      "reason": "Awaiting human review of b99580c46e046dbba0874a5b7cbe8b1855d2de6fb70da002cdcc73aea004c196"
+    },
+    {
+      "node": "hardware",
+      "status": "unverified",
+      "reason": "Diagnostic only. Physical display and endurance still required."
+    }
+  ],
+  "observations": ["Shots 10–12 expose branches that were previously behind opaque crown facets. The underside looks thinner in 11, 16 and 24.","Softer tapered sprays in 23, 25 and 29. Bright distant silhouettes in 8 and the abrupt boundary in 37–39 remain visible.","The isolated C preview shows all specimen sections at full detail. Play selects sections by distance. Visual approval remains open."]
+}

@@ -1,6 +1,6 @@
 import {groundCover} from './environment.js';
 import {crownLimits} from './silhouette.js';
-import { joinedWood, simpleWood, unit, between, offset, distance } from './timber-wood.js';
+import { joinedWood, simpleWood, unit, between, offset, distance, difference, cross } from './timber-wood.js';
 
 const tau = 2 * Math.PI;
 function dice(seed) {
@@ -293,12 +293,35 @@ function distant(out, trees, site) {
     if (t.role === 'fallen' && out.cursor / 30 < 188) simpleWood(sample(t.path, 3), 3, out);
 }
 
+// Child trees remain separate solids. Their roots wrap around the exact
+// bearing station chosen in growth.js, so a fallen host works as well.
+function rootPads(out,trees){
+  const hosts=new Map(trees.flatMap(t=>[t,...t.branches]).map(t=>[t.id,t.path]));
+  for(const child of trees){
+    if(!child.generation)continue;
+    const path=hosts.get(child.hostId);
+    const foot=child.path[0];
+    const j=path?.findIndex(p=>distance(p,foot)<1e-6)??-1;
+    if(j<0)throw Error('Missing root contact '+child.id);
+    const support=path[j][3],radius=foot[3];
+    const axis=unit(difference(path[Math.min(j+1,path.length-1)],path[Math.max(0,j-1)]));
+    const normal=unit(cross(axis,Math.abs(axis[1])>.94?[1,0,0]:[0,1,0]));
+    const lift=unit(cross(normal,axis));
+    for(const sign of [-1,1]){
+      const start=offset(foot,unit(difference(child.path[1],foot)),support+radius*.84);
+      const elbow=offset(offset(foot,normal,sign*.72*support),lift,.79*support);
+      const end=offset(offset(foot,normal,sign*.79*support),axis,sign*support*.38);
+      simpleWood([[...start,.41*radius],[...elbow,.34*radius],[...end,.075*radius]],5,out,0,true);
+    }
+  }
+}
+
 /** Build a Float32 triangle stream in the forest provider's 10-float format.
  * lod 0: continuous unions, layered foliage and epiphytes
  * lod 1: exposed axes, reduced crowns and dominant hanging structures
  * lod 2: broad silhouette, without view-dependent geometry
  */
-export function timber(site, stand, lod = 0, streamed = false) {
+export function timber(site, stand, lod = 0, streamed = false, stage = 'connected') {
   const trees = stand?.trees;
   if (![0, 1, 2].includes(lod) || !Array.isArray(trees) || !Number.isInteger(site?.seed)) {
     throw new TypeError('timber requires a seeded site, stand and lod 0..2');
@@ -312,7 +335,9 @@ export function timber(site, stand, lod = 0, streamed = false) {
     distant(out, trees, site);
     return out.buffer.slice(0, out.cursor);
   }
-  if (!lod && !streamed) joinedWood(trees, out, old >= 3 || trees.length > 7, site.r8);
+  const living = streamed && closeAxes;
+  if (!lod && (!streamed || (living && stage === 'connected')))
+    joinedWood(trees, out, old >= 3 || trees.length > 7, site.r8, streamed);
   else {
     for (const t of trees) {
       const small = t.role === 'sapling';
@@ -326,7 +351,10 @@ export function timber(site, stand, lod = 0, streamed = false) {
       }
     }
   }
-  // Retain lateral lobes, bud positions and the high-detail leaf outline.
+  if (!lod && living && stage === 'connected') rootPads(out,trees);
+  if (stage === 'structure') return out.buffer.slice(0, out.cursor);
+  // Each live crown has one owner. Only the distant proxy and legacy
+  // recipes need their own rosettes. Keep bark, roots and fungi here.
   const foliage=streamed?1:preserve?0:lod;
   const budget = foliage ? 3000 : out.cursor / 30 + 11800;
   // Preserve a low-cost cloud at every terminal even in a mature stand.
@@ -334,7 +362,7 @@ export function timber(site, stand, lod = 0, streamed = false) {
   let fineBudget = budget - out.cursor / 30 - 10 * tipCount - 1200;
   const hanging = [7, 12].includes(site.profile);
   const drape = site.r8 ? 0.48 + 1.12 * (site.r8.drape ?? 0.5) : 1;
-  for (const t of trees) {
+  if (!living || lod===2) for (const t of trees) {
     if (t.role === 'fallen') continue;
     // One stressed younger cohort thins while the older host retains its crown.
     if(t.generation && stand.cohort && (t.seed%100)/100<stand.cohort.decline*.75)continue;

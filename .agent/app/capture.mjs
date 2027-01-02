@@ -12,7 +12,7 @@ export async function withPreview(fn){
     preview:{port:4281,strictPort:true,host:'127.0.0.1'}})
   try{return await fn('http://127.0.0.1:4281/')}finally{await server.close()}
 }
-function slot(start,seed){
+export function slot(start,seed){
   const config=makeConfig(seed,currentRecipe)
   const db=new Map(),storage={setItem:(k,v)=>db.set(k,v),getItem:k=>db.get(k)??null}
   const game=journey(config,storage,{persistentCanopy:true,opening:true,start})

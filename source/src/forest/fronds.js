@@ -46,6 +46,10 @@ export function frondMap(gl) {
     ctx.beginPath();
     ctx.rect(-504, -8, 1008, 1009);
     ctx.clip();
+    // Keep the outer leaves away from tile edges, including the last mip
+    // before the crown is replaced by a proxy. Ground all four stems at UV 0.
+    ctx.translate(0,-13);
+    ctx.scale([.94,.91,.57,.88][tile],.94);
     if (tile === 0)
       for (let k = -3; k < 4; k++) {
         const tall = 902 - Math.abs(k) * 108 + rand() * 49,
@@ -123,14 +127,15 @@ export function frondMap(gl) {
         }
       }
     if (tile === 3)
-      for (let n = 0; n < 440; n++) {
-        const x = (rand() - 0.5) * 973,
-          y = rand() * 86,
-          l = (0.3 + 0.7 * rand()) * (935 - Math.abs(x) * 1.2),
-          a = 1.57 + (rand() - 0.5) * 0.5 - 0.00036 * x;
+      for (let n = 0; n < 68; n++) {
+        // A tuft fans out of one bearing point rather than a wide strip.
+        const x = (rand() - .5) * 16,
+          y = rand() * 6,
+          a = PI*.5 + (rand() - .5)*1.52,
+          l = (0.44 + .56*rand()) * (940-430*Math.abs(cos(a)));
         const hue = 69 + rand() * 45,
           light = 20 + rand() * 19;
-        blade(x, y, a, l, 7 + rand() * 22, hue, light);
+        blade(x, y, a, l, 5 + rand() * 14, hue, light);
         for (let j = 1; j < 8; j++)
           blade(
             x + (cos(a) * l * j) / 9,

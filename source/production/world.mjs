@@ -1,3 +1,4 @@
+import {inspectSkeleton,connectionPlan,inspectWhorls} from '../src/regions/tree-connections.js';
 import {worldHorizon} from '../src/providers/world-horizon.js';
 import {finishMaps} from '../src/city/finish-maps.js';
 import {checks as renderChecks} from '../src/forest/physical.js';
@@ -64,15 +65,16 @@ const ports={
   Bark:['TextureGeneration'],Branch:['Variation','Skywell'],Root:['FungalOcean'],Trunk:['Root','FungalOcean'],PlanetHistory:["Planet","FungalOcean","Root","Trunk","WoodStructure","WoodDecay","WoodCollapse","WoodRenewal","WoodValidation"],WoodValidation:["Trunk","WoodStructure","WoodDecay","WoodCollapse","WoodRenewal"],WoodRenewal:["WoodCollapse","FungalOcean","Root"],WoodCollapse:["WoodDecay","FungalOcean"],WoodDecay:["WoodStructure","FungalOcean","Trunk"],WoodStructure:["Trunk"],Leaf:['TextureGeneration','Variation'],
   Moss:['Variation','PBRMaterials'],Fungi:['Variation','LOD'],Timber:['TextureGeneration'],
   Rope:['PBRMaterials'],Fabric:['PBRMaterials'],Metalwork:['PBRMaterials'],Fasteners:['Metalwork','Timber'],
-  GiantTree:['Bark','Branch','Root','LOD'],CanopyVolume:['Branch','Geometry','GiantTree'],
+  GiantTree:['Bark','Branch','Root','LOD','TreeBlueprint'],
+  TreeConnections:['TreeBlueprint','Vegetation','GiantTree','CanopyVolume','LOD','Wind'],CanopyVolume:['Branch','Geometry','GiantTree'],
   FoliageCluster:['CanopyVolume','LOD'],Vegetation:['Leaf','Moss','GiantTree','FoliageCluster'],
   Buildings:['Timber','Metalwork','Fabric','Fasteners','LOD'],Bridges:['Timber','Fasteners','Rope','LOD'],
   Platforms:['Timber','Fasteners','LOD'],Characters:['Fabric','Metalwork'],Creatures:['Variation','PBRMaterials'],
-  Glider:['Characters','Rope','Fabric','Fasteners'],Forest:['GiantTree','Vegetation','Fungi','Creatures','Skywell'],
+  Glider:['Characters','Rope','Fabric','Fasteners'],Forest:['GiantTree','Vegetation','Fungi','Creatures','Skywell','TreeConnections'],
   Settlement:['Buildings','Bridges','Platforms','Characters','Glider','Skywell','Forest','Transit'],Biome:['Variation','Forest'],
   Cohort:['Forest','Biome'],Airflow:['Planet','Biome','Wind'],Community:['Settlement','Campaign','Cohort'],
   Atmosphere:['Biome','PBRMaterials','Airflow','FungalOcean'],Region:['Atmosphere','Settlement','Forest','Biome','Cohort','Community','Campaign'],
-  Optimization:['Region','LOD'],TreeBlueprint:['Branch','Geometry'],TreeSection:['TreeBlueprint','LOD','FoliageCluster'],
+  Optimization:['Region','LOD'],TreeBlueprint:['Branch','Geometry'],TreeSection:['TreeBlueprint','LOD','FoliageCluster','TreeConnections'],
   Entity:['TreeBlueprint','Community'],Encounter:['Campaign','Skywell','Wind','Fire'],GameState:['Campaign','Encounter'],
   WorldHorizon:['Skywell','Transit'],
   Streaming:['Optimization','TreeSection','Entity','GameState','Forest','TextureGeneration','WorldHorizon'],Validation:['Streaming','Region'],
@@ -181,15 +183,18 @@ export function worldFactory(documents=loadDocuments()) {
     Fabric:({PBRMaterials})=>pigment('fabric',PBRMaterials.library),
     Metalwork:({PBRMaterials:{library}})=>({...pigment('bronze',library),weathered:library.verdigris}),
     Fasteners:({Metalwork,Timber})=>({pin:Metalwork.material,socket:Timber.material,radius:.038}),
-    GiantTree:({LOD,Root,Branch,Bark})=>({meshes:family('wood',LOD.levels),rootCount:Root.paths.length,
+    GiantTree:({LOD,Root,Branch,Bark,TreeBlueprint})=>({skeleton:TreeBlueprint.skeleton,
+      meshes:LOD.levels.map(l=>mesh('wood-'+l,timber(state.site,state.terrain.stand,l,true,'fidelity'))),rootCount:Root.paths.length,
       nursery:Branch.nursery,orchard:Branch.orchard,branchCount:Branch.limbs.length,finish:Bark,trees:state.terrain.stand.trees.map(t=>t.id)}),
     CanopyVolume({Branch,Geometry,GiantTree}){
       if(Branch.seed!==state.site.seed||Geometry.site!==state.site.id)throw Error('Mismatched host stand');
       return {...planCanopy(state.site,state.terrain.stand),orchard:GiantTree.orchard};
     },
     FoliageCluster({CanopyVolume,LOD}){
+      const checks=[];
       const meshes=state.config.living?LOD.levels.flatMap(l=>{
         const data=canopyMesh(CanopyVolume,l);
+        if(l<2)checks.push(inspectWhorls(data));
         const out=data.length?[mesh('canopy-'+l,data)]:[];
         if(CanopyVolume.orchard.count){
           const m=new Joinery(2048);
@@ -199,9 +204,9 @@ export function worldFactory(documents=loadDocuments()) {
         }
         return out;
       }):[];
-      return {meshes,orchard:CanopyVolume.orchard,attachments:CanopyVolume.roots.length};
+      return {meshes,checks,orchard:CanopyVolume.orchard,attachments:CanopyVolume.roots.length};
     },
-    Vegetation:({GiantTree,Leaf,Moss,FoliageCluster})=>({hosts:GiantTree.trees,foliage:Leaf,understory:Moss,orchard:FoliageCluster.orchard,canopy:FoliageCluster.meshes}),
+    Vegetation:({GiantTree,Leaf,Moss,FoliageCluster})=>({skeleton:GiantTree.skeleton,hosts:GiantTree.trees,foliage:Leaf,understory:Moss,orchard:FoliageCluster.orchard,canopy:FoliageCluster.meshes}),
     Buildings:({LOD,Timber,Metalwork,Fabric,Fasteners})=>({meshes:[...family('village',LOD.levels),...family('streets',LOD.levels)],
       palette:[Timber.material,Metalwork.material,Fabric.material],joint:Fasteners}),
     Bridges:({LOD,Rope,Fasteners,Timber})=>({deck:Timber.material,meshes:family('bridge',LOD.levels),handline:Rope,joint:Fasteners}),
@@ -211,8 +216,8 @@ export function worldFactory(documents=loadDocuments()) {
     Creatures:({Variation,PBRMaterials})=>({seed:Variation.seed,humidity:PBRMaterials.humidity,bind:mesh('moths',moths(state.site,0))}),
     Glider:({Characters,Rope,Fasteners,Fabric})=>({wing:Fabric.material,pilot:Characters.bind.sha256,line:Rope.material,pin:Fasteners.radius,
       deployed:mesh('rig',regionalPilot({x:0,y:0,z:0,facing:0,vy:0,wings:1,gliding:true},0,true,false))}),
-    Forest:({GiantTree,Vegetation,Fungi,Creatures,Skywell})=>({
-      nursery:GiantTree.nursery,orchard:Vegetation.orchard,rim:{well:Skywell.well.id,sections:Skywell.well.sections,stems:Skywell.well.stems},wood:GiantTree.meshes,hosts:Vegetation.hosts,
+    Forest:({GiantTree,Vegetation,Fungi,Creatures,Skywell,TreeConnections})=>({
+      nursery:GiantTree.nursery,orchard:Vegetation.orchard,rim:{well:Skywell.well.id,sections:Skywell.well.sections,stems:Skywell.well.stems},wood:TreeConnections.wood,hosts:Vegetation.hosts,
       understory:[...Fungi.meshes,...Vegetation.canopy],pollinators:Creatures.bind}),
     Settlement:({Buildings,Platforms,Bridges,Characters,Glider,Skywell,Forest,Transit})=>({
       city:Transit,
@@ -254,12 +259,23 @@ export function worldFactory(documents=loadDocuments()) {
       const plan=blueprint(state.site,state.terrain.stand);
       if(plan.site!==Geometry.site||Branch.seed!==state.site.seed||
         new Set(plan.sections.map(x=>x.id)).size!==plan.sections.length)throw Error('Ambiguous tree address');
-      return plan;
+      const structure=inspectSkeleton(state.terrain.stand,plan)
+      const skeleton=digest(JSON.stringify([structure.sockets,plan.sections]))
+      return {...plan,structure,skeleton};
     },
-    TreeSection({TreeBlueprint,LOD,FoliageCluster}){
+    TreeConnections({TreeBlueprint,Vegetation,GiantTree,CanopyVolume,LOD,Wind}){
+      if(TreeBlueprint.skeleton!==Vegetation.skeleton||GiantTree.skeleton!==TreeBlueprint.skeleton||
+        Vegetation.hosts.length!==TreeBlueprint.structure.trees)throw Error('Tree lineage changed')
+      const contacts=connectionPlan(state.terrain.stand,CanopyVolume)
+      const wood=LOD.levels.map(l=>l?GiantTree.meshes[l]:
+        mesh('wood-0',timber(state.site,state.terrain.stand,0,true,'connected')))
+      return {...contacts,skeleton:TreeBlueprint.skeleton,wood,wind:Wind.well??null,
+        foliage:digest(JSON.stringify(Vegetation.canopy))}
+    },
+    TreeSection({TreeBlueprint,LOD,FoliageCluster,TreeConnections}){
       const first=TreeBlueprint.sections[0];
       return {orchard:FoliageCluster.orchard.hash,count:TreeBlueprint.sections.length,example:first?.id??null,
-        shells:LOD.levels.map(l=>mesh('shell-'+l,timber(state.site,state.terrain.stand,l,!!state.config.living))),
+        skeleton:TreeConnections.skeleton,shells:TreeConnections.wood.map((m,i)=>({...m,id:'shell-'+i})),
         meshes:first?LOD.levels.map(l=>mesh('section-'+l,sectionMesh(first,l))):[]};
     },
     Entity({TreeBlueprint,Community}){
@@ -309,7 +325,15 @@ export function worldFactory(documents=loadDocuments()) {
   const wood=root.steps.slice(4,root.steps.findIndex(s=>s.id==='Campaign')).map(({id},i)=>({
     ...root,id:id+'Stop',steps:root.steps.slice(0,5+i),outputs:{asset:'object'},publish:{asset:id+'.asset'}
   }));
-  const runner=installFactories(registered,new Map([...documents,...[stop,rooted,trunk,...wood].map(d=>[d.id,d])]));
+  // Project only the required producers, in the production document's order.
+  const treeStops=['TreeBlueprint','Vegetation','TreeSection'].map(target=>{
+    const needed=new Set([target])
+    for(const {id} of [...root.steps].reverse())if(needed.has(id))
+      for(const dep of ports[id])needed.add(dep)
+    return {...root,id:target+'Stop',steps:root.steps.filter(s=>needed.has(s.id)),
+      outputs:{asset:'object'},publish:{asset:target+'.asset'}}
+  })
+  const runner=installFactories(registered,new Map([...documents,...[stop,rooted,trunk,...wood,...treeStops].map(d=>[d.id,d])]));
   async function prefix(which,input) {
       if(active)throw Error('Use a separate factory instance for concurrent builds');
       checkGraph(root,documents);
@@ -320,7 +344,8 @@ export function worldFactory(documents=loadDocuments()) {
         const result=await runner.produce(which.id,normalize(input),()=>{state=null;blobs=null;});
         return {ocean:state.assets.FungalOcean,...(which===stop?{}:{roots:state.assets.Root}),
           ...(which===trunk?{trunks:result.outputs.asset}:{}),
-          ...(wood.includes(which)?{assets:state.assets,wood:result.outputs.asset}:{}),stages:Object.keys(state.assets),receipt:result.receipt,lock:result.lock};
+          ...(wood.includes(which)?{assets:state.assets,wood:result.outputs.asset}:{}),
+          ...(treeStops.includes(which)?{assets:state.assets,blobs}:{}),stages:Object.keys(state.assets),receipt:result.receipt,lock:result.lock};
       } finally {active=false;state=null;blobs=null;}
   }
   return {
@@ -332,6 +357,11 @@ export function worldFactory(documents=loadDocuments()) {
       const target=wood.find(d=>d.id===id+'Stop');
       if(!target)throw Error('Unknown timber stop '+id);
       return prefix(target,input);
+    },
+    tree:(id,input={})=>{
+      const target=treeStops.find(d=>d.id===id+'Stop')
+      if(!target)throw Error('Unknown tree stop '+id)
+      return prefix(target,input)
     },
     async build(input) {
       if(active)throw Error('Use a separate factory instance for concurrent builds');

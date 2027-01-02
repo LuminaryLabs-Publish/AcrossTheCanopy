@@ -3,6 +3,7 @@
 import {canopyRules,spray} from './dense.js';
 import { Joinery, tint } from './village-mesh.js';
 import { placeCell } from './cell.js';
+import {between,cross,difference,unit,offset} from './timber-wood.js';
 
 const detail=canopyRules.detail;
 
@@ -47,6 +48,15 @@ export function selectSection(section, eye, prior = -1, zoom = 1, result = {}) {
   return result;
 }
 
+// Orient each socket across its local wood axis, including horizontal limbs.
+function socket(p,q,t,angle,depth){
+  const along=unit(difference(q,p));
+  const side=unit(cross(along,Math.abs(along[1])>.9?[0,0,1]:[0,1,0]));
+  const normal=offset(side.map(v=>v*Math.cos(angle)),cross(side,along),Math.sin(angle));
+  const center=between(p,q,t);
+  return offset(center,normal,center[3]*depth);
+}
+
 // Detail is additive to the continuous wood and crown shell. A coarser selection
 // always keeps a prefix of the same fronds. Tip vertices share a physical stem.
 export function sectionMesh(section, level) {
@@ -54,29 +64,31 @@ export function sectionMesh(section, level) {
   const out = new Joinery(96);
   const {points,seed,crown,role} = section;
   const count = detail.sprays[level];
-  // Attached moss ridges inherit the exact same control points at both ends
-  // of a span. The core wood never disappears when this relief streams out.
+  // Moss breaks into overlapping hummocks with both ends inside the bark.
   if(level<=2&&role!=='twig'){
     for(let i=0;i<points.length-1;i++){
       const p=points[i],q=points[i+1];
-      const a=role==='trunk'?.2:1.3;
-      const rib=([x,y,z,r])=>[x+.83*r*Math.cos(a),y+.83*r*Math.sin(a),z+.17*r];
-      const width=r=>Math.min(.37,r*.23);
-      out.rod(rib(p),rib(q),width(p[3]),tint(0x617931,8),5,width(q[3]));
+      const a=seed*.037+i*2.4;
+      const width=Math.min(.31,(p[3]+q[3])*.074);
+      const center=socket(p,q,.44,a,.976);
+      const moss=tint(i%2?0x485926:0x53642b,8);
+      out.rod(socket(p,q,.09,a-.18,.71),center,width*.21,moss,4,width);
+      out.rod(center,socket(p,q,.88,a+.24,.70),width,moss,4,width*.11);
     }
   }
   const twig = tint(0x66432b,7);
   for(let i=0;i<count;i++){
     const angle=seed*.011+i*2.399963;
     const along = (i*.618+seed/4294967296)%1;
-    const axis=points[Math.floor(along*(points.length-1))];
-    const [x,y,z,r]=axis;
+    const u=along*(points.length-1),j=Math.floor(u);
+    const p=points[j],q=points[j+1];
     const c=Math.cos(angle),s=Math.sin(angle);
     const trailing = role==='root'||i%5===0;
     const d = trailing ? -1 : 1;
-    const base=[x+c*r*.78,y,z+s*r*.78];
-    const length=(crown?1.45:.61)*(.72+.48*along);
-    const tip=[x+c*(r+length),y+d*length*.51,z+s*(r+length)];
+    const base=socket(p,q,u-j,angle,.68);
+    const length=(crown?.76:.45)*(.68+.48*along);
+    const [x,y,z]=socket(p,q,u-j,angle,1.08);
+    const tip=[x+c*length,y+d*length*.51,z+s*length];
     out.rod(base,tip,.025,twig,3,.009);
     spray(out,tip,angle,length*1.22,d*length*.84,length*1.25,(i+seed)%4,.96);
     for (const sign of [-1,1]) {

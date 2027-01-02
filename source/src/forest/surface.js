@@ -157,7 +157,9 @@ void illuminate(){
       vec2 atlas=(vec2(mod(tile,2.),floor(tile*.5))+clamp(vUv,.003,.997))*.5;
       vec4 leaf=texture(botanical,atlas);
       if(leaf.a<.32)discard;
-      pigment=leaf.rgb/max(.78,leaf.a)*vec3(.82,.98,.86)*(.7+.43*vUv.y);
+      // A common moisture tint spans the seam between adjacent cards.
+      vec3 hue=mix(vec3(.64,.85,.748),vec3(.989,1.02,.70),clusters);
+      pigment=leaf.rgb/max(.78,leaf.a)*hue*(.59+.54*vUv.y);
       n=faceforward(n,-ray,n);
     }
     float proximity=1.-smoothstep(8.,68.,distance(eye,vWorld));
@@ -454,6 +456,14 @@ void illuminate(){
     vec3 rooted=vWorld+forestOrigin;
     vec4 scales=texture(fibres,rooted.xz*.09+rooted.y*vec2(.016,-.03));
     vec3 strata=texture(fibres,(rooted.xz+rooted.y*vec2(.07,.31))*.55).rgb;
+    if(id==0.&&closeWeight>0.){
+      // Break up longitudinal repetition at a branch junction without
+      // stretching the bark UVs across the opening or changing its normal.
+      vec2 phloem=rooted.xz*vec2(.21,.19)+rooted.y*vec2(.016,.056);
+      vec3 knots=texture(barkMap,phloem+.035*strata.rg).rgb;
+      base=mix(base,knots,closeWeight*smoothstep(.25,.78,scales.g)*.54);
+      base*=1.+closeWeight*(strata.b-.5)*.53;
+    }
     base*=.68+.60*strata.r+.16*strata.g;
     base*=.42+.75*scales.b+.29*scales.r;
     base=mix(base,vec3(.082,.145,.045),smoothstep(.52,.77,scales.a+.24*strata.b-.12)*.80);

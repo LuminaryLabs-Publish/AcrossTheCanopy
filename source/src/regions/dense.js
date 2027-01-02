@@ -16,12 +16,15 @@ export function habitat(site) {
 
 // Material IDs 31..34 index the shared mipmapped epiphyte sheet. The bottom
 // edge stays fixed under wind/contact. Do not infer UVs from altitude.
-export function spray(out,base,angle,length,rise,width,tile,tone) {
+export function spray(out,base,angle,length,rise,width,tile,tone,roll=0) {
   const [x,y,z]=base, dx=cos(angle), dz=sin(angle);
   const tx=x+dx*length, ty=y+rise, tz=z+dz*length;
-  const sx=-dz*width*.5, sz=dx*width*.5;
+  // Turn each blade about its own midrib. UV=0 is still the socket.
+  const h=Math.hypot(length,rise)||1, tilted=sin(roll)*width*.5;
+  const sx=-dz*width*.5*cos(roll)-dx*rise/h*tilted;
+  const sz=dx*width*.5*cos(roll)-dz*rise/h*tilted, sy=length/h*tilted;
   const mark=out.used;
-  out.quad([x-sx,y,z-sz],[tx-sx,ty,tz-sz],[tx+sx,ty,tz+sz],[x+sx,y,z+sz],[0,0,31+tile,tone]);
+  out.quad([x-sx,y-sy,z-sz],[tx-sx,ty-sy,tz-sz],[tx+sx,ty+sy,tz+sz],[x+sx,y+sy,z+sz],[0,0,31+tile,tone]);
   for(let i=mark;i<out.used;i+=10){
     const j=(i-mark)/10;
     out.data[i+6]=Number(j===2||j>=4);
@@ -56,7 +59,7 @@ export function pendant(out,root,a,length,tile){
   for(let i=1;i<=3;i++){
     const tip=[root[0]+length*.05*sin(a+i),root[1]-length*i/3,root[2]+length*.045*cos(i+a)];
     out.rod(prior,tip,min(.08,length*.012),tint(0x435d32,7),3,.025);
-    spray(out,prior,a+i*1.85,length*.14,-length*.5,length*.31,(tile+i)%4,.76);
+    spray(out,prior,a+i*1.85,length*.14,-length*.5,min(1.56,length*.31),(tile+i)%4,.76);
     prior=tip;
   }
 }
@@ -89,21 +92,44 @@ export function planCanopy(site,stand){
   return {site:site.id,profile:site.profile,climate,roots,buds};
 }
 
+// One reproducible spray scaffold per bud. A mid-distance crown keeps the
+// same ribs and the first two leaves of each whorl. Nothing floats in a hull.
+function growCrown(m,b,climate,lod) {
+  const {at,r,a,shade,tile}=b;
+  const count=max(5,min(9,Math.round(7*climate.density)+(b.leader?1:0)));
+  const stem=tint(0x695336,7);
+  for(let i=0;i<count;i++){
+    const f=a+spiral*i;
+    const reach=r*(.57+.19*cos(3.7*f));
+    const slope=(i%3===0?-.34:.23)+.23*sin(f*2);
+    const joint=[at[0]+cos(f)*reach,at[1]+r*slope,at[2]+sin(f)*reach];
+    const radius=min(.11,.025*r);
+    m.rod(at,joint,radius,stem,3,radius*.28);
+    for(let j=0;j<(lod?2:3);j++){
+      const t=[1,.48,.73][j];
+      const origin=joint.map((v,k)=>at[k]+(v-at[k])*t);
+      const phase=f+j*spiral;
+      const leaves=lod?2:6;
+      for(let k=0;k<leaves;k++){
+        const turn=phase+k*spiral;
+        const span=min(k<3?2.7:1.84,r*(.36+.19*cos(turn)**2));
+        const rise=span*(.66*sin(turn*1.4)+slope*.64);
+        spray(m,origin,turn,span,rise,min(1.56,span*(.74+.27*sin(phase)**2)),
+          (tile+i+k+j)%4,shade*(.82+.14*cos(turn)+.15*t),1.23*sin(turn*2.12));
+      }
+    }
+  }
+  if(!lod&&b.hanging)pendant(m,at,a,min(8,r*climate.drape),tile);
+}
+
 export function canopyMesh(plan,lod){
   if(!Number.isInteger(lod)||lod<0||lod>2)throw RangeError('Expected canopy level 0..2');
   const m=new Joinery(256);
   const {climate}=plan;
   for(const b of plan.buds){
     if(lod===2 && !b.leader)continue;
-    const {at:[x,y,z],r,a,shade,tile}=b;
-    const layers=lod===2?1:Math.max(1,Math.round((lod===0?4:2)*climate.density));
-    for(let i=0;i<layers;i++){
-      const f=a+i*spiral;
-      const u=i?.61*r:0;
-      const pos=[x+cos(f)*u,y+r*(i?.21*sin(f*2):0),z+sin(f)*u];
-      tuft(m,pos,r*(i?.54:.86),f,tile,shade*(.93+.14*cos(f*3)),lod===0?5:lod===1?2:0);
-    }
-    if(!lod&&b.hanging)pendant(m,[x,y-r*.15,z],a,min(9,r*climate.drape),tile);
+    if(lod===2)tuft(m,b.at,b.r*.86,b.a,b.tile,b.shade,0);
+    else growCrown(m,b,climate,lod);
   }
   return m.finish();
 }
